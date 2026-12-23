@@ -1,0 +1,398 @@
+-- Клиент: управление, камера, фонарик, реакции на события сервера.
+local ContextActionService = game:GetService("ContextActionService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+
+local plr = Players.LocalPlayer
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+local UI = require(script:WaitForChild("UI"))
+local Sounds = require(script:WaitForChild("Sounds"))
+local Weather = require(script:WaitForChild("Weather"))
+local Gardener = require(script:WaitForChild("GardenerView"))
+local World = require(script:WaitForChild("World"))
+if not game:IsLoaded() then
+	game.Loaded:Wait() -- карта должна прийти целиком
+end
+local Net = ReplicatedStorage:WaitForChild("Net") :: RemoteEvent
+local Act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
+local State = ReplicatedStorage:WaitForChild("GameState")
+local map = workspace:WaitForChild("Map")
+
+task.spawn(function() -- сброс персонажа не нужен: он ломал бы погоню
+	for _ = 1, 10 do
+		if pcall(function()
+			StarterGui:SetCore("ResetButtonCallback", false)
+		end) then
+			break
+		end
+		task.wait(1)
+	end
+end)
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+end)
+
+local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local hum: Humanoid? = nil
+local sprinting, crouching = false, false
+local stamina, winded = Config.StaminaMax, false
+local bobT, offY = 0, 0
+local lastStep = 0
+local view: CFrame? = nil -- камера в укрытии
+local yaw, pitch = 0, 0
+local scareCam: CFrame? = nil
+local scareStart = 0
+
+---------------------------------------------------------------- фонарик
+local torch = Instance.new("Part")
+torch.Name = "Torch"
+torch.Size = Vector3.new(0.2, 0.2, 0.2)
+torch.Transparency = 1
+torch.Anchored = true
+torch.CanCollide = false
+torch.CanQuery = false
+torch.CanTouch = false
+local beam = Instance.new("SpotLight")
+beam.Face = Enum.NormalId.Front
+beam.Angle = 52
+beam.Range = 58
+beam.Brightness = 2.4
+beam.Color = Color3.fromRGB(255, 240, 214)
+beam.Shadows = true
+beam.Parent = torch
+local halo = Instance.new("PointLight") -- едва заметная подсветка вокруг, чтобы не играть вслепую
+halo.Range = 11
+halo.Brightness = 0.22
+halo.Color = Color3.fromRGB(170, 185, 215)
+halo.Parent = torch
+torch.Parent = workspace
+local torchOn = true
+Act:FireServer("Flash", true)
+
+-- фонарики напарников
+local function mateTorch(p: Player)
+	if p == plr then
+		return
+	end
+	local function apply()
+		local head = p.Character and p.Character:FindFirstChild("Head")
+		if not head then
+			return
+		end
+		local l = head:FindFirstChild("MateTorch") :: SpotLight?
+		if not l then
+			local n = Instance.new("SpotLight")
+			n.Name = "MateTorch"
+			n.Angle, n.Range, n.Brightness = 52, 45, 1.8
+			n.Color = beam.Color
+			n.Parent = head
+			l = n
+		end
+		(l :: SpotLight).Enabled = p:GetAttribute("Flash") == true and not p:GetAttribute("Hidden")
+	end
+	p:GetAttributeChangedSignal("Flash"):Connect(apply)
+	p:GetAttributeChangedSignal("Hidden"):Connect(apply)
+	p.CharacterAdded:Connect(function(ch)
+		ch:WaitForChild("Head", 10)
+		apply()
+	end)
+	apply()
+end
+Players.PlayerAdded:Connect(mateTorch)
+for _, p in Players:GetPlayers() do
+	mateTorch(p)
+end
+
+---------------------------------------------------------------- управление
+local function setCrouch(on: boolean)
+	if crouching ~= on then
+		crouching = on
+		Act:FireServer("Crouch", on)
+	end
+end
+local Pass, Sink = Enum.ContextActionResult.Pass, Enum.ContextActionResult.Sink
+ContextActionService:BindAction("Sprint", function(_, st)
+	sprinting = st == Enum.UserInputState.Begin
+	if sprinting then
+		setCrouch(false)
+	end
+	return Pass
+end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+ContextActionService:BindAction("Crouch", function(_, st)
+	if st == Enum.UserInputState.Begin and not view then
+		setCrouch(not crouching)
+	end
+	return Pass
+end, true, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
+ContextActionService:BindAction("Torch", function(_, st)
+	if st == Enum.UserInputState.Begin then
+		torchOn = not torchOn
+		Sounds.play("Unlock", nil, 0.3, 2.2)
+		Act:FireServer("Flash", torchOn)
+	end
+	return Pass
+end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
+ContextActionService:SetTitle("Sprint", "Бег")
+ContextActionService:SetTitle("Crouch", "Красться")
+ContextActionService:SetTitle("Torch", "Свет")
+ContextActionService:SetPosition("Sprint", UDim2.new(1, -80, 1, -90))
+ContextActionService:SetPosition("Crouch", UDim2.new(1, -150, 1, -80))
+ContextActionService:SetPosition("Torch", UDim2.new(1, -90, 1, -160))
+
+---------------------------------------------------------------- укрытие
+local function unhide()
+	view = nil
+	UI.hide(false)
+	ContextActionService:UnbindAction("Leave")
+	ProximityPromptService.Enabled = true
+	if not scareCam then
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	end
+end
+local function enterHide(cf: CFrame)
+	view = cf
+	yaw, pitch = 0, 0
+	setCrouch(false)
+	UI.hide(true, touch)
+	ProximityPromptService.Enabled = false
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+	Sounds.play("Rustle")
+	task.delay(0.5, function() -- чтобы то же нажатие E не выгнало сразу
+		if view == cf then
+			ContextActionService:BindAction("Leave", function(_, st)
+				if st == Enum.UserInputState.Begin then
+					Act:FireServer("LeaveHide")
+				end
+				return Sink
+			end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
+			ContextActionService:SetTitle("Leave", "Выйти")
+			ContextActionService:SetPosition("Leave", UDim2.new(1, -200, 1, -150))
+		end
+	end)
+end
+
+---------------------------------------------------------------- персонаж
+local function onCharacter(ch: Model)
+	hum = ch:WaitForChild("Humanoid") :: Humanoid
+	stamina, winded = Config.StaminaMax, false
+	setCrouch(false)
+	scareCam = nil
+	Gardener.endScare()
+	unhide()
+	UI.closeNote()
+	workspace.CurrentCamera.CameraSubject = hum
+	if State:GetAttribute("Phase") == "Playing" then
+		UI.clearCard()
+		UI.showHud(true)
+		UI.black(1, 2)
+	end
+end
+
+---------------------------------------------------------------- события сервера
+local function refresh()
+	UI.status(State:GetAttribute("Keys") :: number, Config.KeysTotal, State:GetAttribute("Lives") :: number, State:GetAttribute("GateOpen") == true)
+end
+State.AttributeChanged:Connect(refresh)
+refresh()
+
+local handlers: { [string]: (...any) -> () } = {
+	Hide = enterHide,
+	Unhide = unhide,
+	Toast = function(text)
+		UI.toast(text)
+	end,
+	Note = function(id)
+		ProximityPromptService.Enabled = false
+		Sounds.play("Rustle", nil, 0.7, 1.4)
+		UI.note(Config.Notes[id].Title, Config.Notes[id].Text, function()
+			ProximityPromptService.Enabled = view == nil
+		end)
+	end,
+	KeyTaken = function(name, n, total, pos)
+		Sounds.at("Key", pos)
+		Sounds.play("Key", nil, 0.4)
+		UI.toast(n >= total and "Последний ключ. К калитке!" or `{name} находит ключ — {n} из {total}`)
+		if n >= 2 then
+			task.delay(1.5, function()
+				Weather.strike(true)
+			end)
+		end
+	end,
+	GateOpened = function()
+		Sounds.at("Unlock", Vector3.new(0, 5, 176), 1.5)
+		Sounds.play("Alert", nil, 1)
+		UI.toast("Калитка открыта. Он знает.", 5)
+		task.spawn(Weather.strike, true)
+	end,
+	Caught = function()
+		UI.closeNote()
+		UI.showHud(false)
+		local cam = workspace.CurrentCamera
+		scareCam, scareStart = cam.CFrame, os.clock()
+		unhide()
+		cam.CameraType = Enum.CameraType.Scriptable
+		Gardener.jumpscare(scareCam :: CFrame)
+		Sounds.play("Scream")
+		task.wait(1.25)
+		UI.cutBlack()
+		local left = State:GetAttribute("Lives") :: number
+		if left > 0 then
+			UI.card("ОН НАШЁЛ ВАС", `Попыток осталось: {left}`, UI.RED)
+		end
+	end,
+	Escaped = function()
+		UI.showHud(false)
+		UI.black(0, 1.5)
+		UI.card("ВЫ СБЕЖАЛИ", "Калитка скрипнула и закрылась за спиной.\nВ окне чердака погас свет.")
+	end,
+	RoundStart = function()
+		UI.cutBlack()
+	end,
+}
+Net.OnClientEvent:Connect(function(kind, ...)
+	local h = handlers[kind]
+	if h then
+		h(...)
+	end
+end)
+State:GetAttributeChangedSignal("Phase"):Connect(function()
+	local p = State:GetAttribute("Phase")
+	if p == "Lost" then
+		UI.showHud(false)
+		UI.black(0, 1)
+		UI.card("САД ОСТАВИЛ ВАС СЕБЕ", "Новая ночь начнётся через несколько секунд.", UI.RED)
+	elseif p == "Won" and not plr:GetAttribute("Escaped") then
+		UI.showHud(false)
+		UI.black(0, 1)
+		UI.card("ВЫ НЕ УСПЕЛИ", "Кто-то выбрался, но калитка снова заперта.", UI.RED)
+	end
+end)
+
+---------------------------------------------------------------- калитка: створки
+local leaves = {}
+for _, n in { "LeafL", "LeafR" } do
+	local m = (map :: any).Gate:WaitForChild(n)
+	local hinge = m:WaitForChild("Hinge").CFrame
+	local list = {}
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then
+			table.insert(list, { p, hinge:ToObjectSpace(p.CFrame) })
+		end
+	end
+	table.insert(leaves, { hinge = hinge, list = list, sign = n == "LeafL" and -1 or 1, a = 0 })
+end
+
+---------------------------------------------------------------- запуск мира
+UI.card(
+	Config.GameTitle,
+	touch and "Найдите пять ключей и откройте калитку за лабиринтом.\n\nОн слышит бег. Крадитесь. Прячьтесь."
+		or "Найдите пять ключей и откройте калитку за лабиринтом.\n\nShift — бег      C — красться      F — фонарик      E — взаимодействие\n\nОн слышит бег. Лучше играть в наушниках."
+)
+Weather.start(map)
+Gardener.start()
+World.start()
+task.wait(6)
+if plr.Character then
+	onCharacter(plr.Character)
+end
+plr.CharacterAdded:Connect(onCharacter)
+task.delay(3, function()
+	UI.toast("Входная дверь ведёт в сад. Осмотрите дом или сразу идите в лабиринт.", 6)
+end)
+
+---------------------------------------------------------------- каждый кадр
+local heartT, dangerK = 0, 0
+local tint = Instance.new("ColorCorrectionEffect")
+tint.Name = "Danger"
+tint.Parent = Lighting
+
+RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+	local cam = workspace.CurrentCamera
+	Gardener.update(dt)
+
+	if scareCam then
+		local e = os.clock() - scareStart
+		local s = math.max(0, 0.12 - e * 0.05)
+		cam.CFrame = scareCam * CFrame.Angles((math.random() - 0.5) * s, (math.random() - 0.5) * s, (math.random() - 0.5) * s)
+		cam.CFrame = CFrame.lookAt(cam.CFrame.Position, cam.CFrame.Position + Vector3.new(cam.CFrame.LookVector.X, (math.random() - 0.5) * s, cam.CFrame.LookVector.Z))
+	elseif view then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		local d = UserInputService:GetMouseDelta()
+		yaw = math.clamp(yaw - d.X * 0.003, -0.75, 0.75)
+		pitch = math.clamp(pitch - d.Y * 0.003, -0.3, 0.3)
+		cam.CFrame = view * CFrame.new(0, math.sin(os.clock() * 1.6) * 0.03, 0) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
+	end
+
+	-- движение, выносливость, покачивание
+	local h = hum
+	if h and h.Parent and h.RootPart and not view and not scareCam then
+		local v = h.RootPart.AssemblyLinearVelocity
+		local sp = Vector3.new(v.X, 0, v.Z).Magnitude
+		local run = sprinting and not crouching and not winded and h.MoveDirection.Magnitude > 0.1
+		if run then
+			stamina = math.max(0, stamina - dt)
+			if stamina <= 0 then
+				winded = true
+			end
+		else
+			stamina = math.min(Config.StaminaMax, stamina + Config.StaminaRegen * dt)
+			if winded and stamina > Config.StaminaMax * 0.35 then
+				winded = false
+			end
+		end
+		h.WalkSpeed = run and Config.SprintSpeed or crouching and Config.CrouchSpeed or Config.WalkSpeed
+		bobT += sp * dt * 0.62
+		offY += ((crouching and -1.9 or 0) - offY) * math.min(1, dt * 9)
+		local amp = math.clamp(sp / 18, 0, 1) * 0.16
+		h.CameraOffset = Vector3.new(math.cos(bobT * 0.5) * amp * 0.6, offY + math.sin(bobT) * amp, 0)
+		-- половицы скрипят под ногами
+		if sp > 6.5 and bobT - lastStep > 6.28 then
+			lastStep = bobT
+			if World.inHouse(h.RootPart.Position) and math.random() < (run and 0.35 or 0.14) then
+				Sounds.at("Creak", h.RootPart.Position - Vector3.new(0, 2, 0), 0.6, 0.9 + math.random() * 0.5)
+			end
+		end
+	end
+	UI.stamina(stamina / Config.StaminaMax)
+
+	-- фонарик немного отстаёт от взгляда и сбоит рядом с Садовником
+	local c = cam.CFrame
+	local goal = c * CFrame.new(0.5, -0.5, 0)
+	torch.CFrame = torch.CFrame:Lerp(goal, 1 - math.exp(-dt * 14)).Rotation + goal.Position
+	local dist = (Gardener.position + Vector3.new(0, 4, 0) - c.Position).Magnitude
+	local awake = Gardener.state ~= "Idle"
+	local glitch = awake and dist < 26 and math.noise(os.clock() * 9, 3.3) > 0.12
+	beam.Enabled = (torchOn and not view and not glitch) or scareCam ~= nil
+	halo.Enabled = not view
+
+	-- близость опасности: сердце, цвет, виньетка
+	local near = awake and math.clamp(1 - (dist - 8) / 42, 0, 1) or 0
+	if Gardener.state == "Chase" and dist < 60 then
+		near = math.max(near, 0.7)
+	end
+	dangerK += (near - dangerK) * math.min(1, dt * 2)
+	UI.danger(dangerK)
+	tint.Saturation = -0.35 * dangerK
+	tint.Contrast = 0.12 * dangerK
+	heartT -= dt
+	if dangerK > 0.12 and heartT <= 0 and not scareCam then
+		heartT = 1.15 - 0.72 * dangerK
+		Sounds.play("Heart", nil, 0.3 + dangerK)
+	end
+
+	local open = State:GetAttribute("GateOpen") and 1.75 or 0
+	for _, l in leaves do
+		if math.abs(open - l.a) > 0.002 then
+			l.a += (open - l.a) * (1 - math.exp(-dt * 1.4))
+			for _, q in l.list do
+				q[1].CFrame = l.hinge * CFrame.Angles(0, l.a * l.sign, 0) * q[2]
+			end
+		end
+	end
+end)
