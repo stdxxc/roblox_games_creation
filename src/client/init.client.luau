@@ -15,6 +15,7 @@ local Sounds = require(script:WaitForChild("Sounds"))
 local Weather = require(script:WaitForChild("Weather"))
 local Gardener = require(script:WaitForChild("GardenerView"))
 local World = require(script:WaitForChild("World"))
+local Steps = require(script:WaitForChild("Steps"))
 if not game:IsLoaded() then
 	game.Loaded:Wait() -- карта должна прийти целиком
 end
@@ -60,15 +61,23 @@ torch.CanQuery = false
 torch.CanTouch = false
 local beam = Instance.new("SpotLight")
 beam.Face = Enum.NormalId.Front
-beam.Angle = 52
-beam.Range = 58
-beam.Brightness = 2.4
+beam.Angle = 84
+beam.Range = 60
+beam.Brightness = 5
 beam.Color = Color3.fromRGB(255, 240, 214)
 beam.Shadows = true
 beam.Parent = torch
+local spill = Instance.new("SpotLight") -- мягкий широкий отсвет вокруг основного луча
+spill.Face = Enum.NormalId.Front
+spill.Angle = 150
+spill.Range = 38
+spill.Brightness = 1.3
+spill.Color = beam.Color
+spill.Shadows = false
+spill.Parent = torch
 local halo = Instance.new("PointLight") -- едва заметная подсветка вокруг, чтобы не играть вслепую
-halo.Range = 11
-halo.Brightness = 0.22
+halo.Range = 18
+halo.Brightness = 0.5
 halo.Color = Color3.fromRGB(170, 185, 215)
 halo.Parent = torch
 torch.Parent = workspace
@@ -89,7 +98,7 @@ local function mateTorch(p: Player)
 		if not l then
 			local n = Instance.new("SpotLight")
 			n.Name = "MateTorch"
-			n.Angle, n.Range, n.Brightness = 52, 45, 1.8
+			n.Angle, n.Range, n.Brightness = 84, 55, 3.5
 			n.Color = beam.Color
 			n.Parent = head
 			l = n
@@ -148,18 +157,18 @@ ContextActionService:SetPosition("Torch", UDim2.new(1, -90, 1, -160))
 ---------------------------------------------------------------- укрытие
 local function unhide()
 	view = nil
-	UI.hide(false)
+	UI.hide(nil)
 	ContextActionService:UnbindAction("Leave")
 	ProximityPromptService.Enabled = true
 	if not scareCam then
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 	end
 end
-local function enterHide(cf: CFrame)
+local function enterHide(cf: CFrame, kind: string)
 	view = cf
 	yaw, pitch = 0, 0
 	setCrouch(false)
-	UI.hide(true, touch)
+	UI.hide(kind, touch)
 	ProximityPromptService.Enabled = false
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
 	Sounds.play("Rustle")
@@ -294,9 +303,11 @@ UI.card(
 	touch and "Найдите пять ключей и откройте калитку за лабиринтом.\n\nОн слышит бег. Крадитесь. Прячьтесь."
 		or "Найдите пять ключей и откройте калитку за лабиринтом.\n\nShift — бег      C — красться      F — фонарик      E — взаимодействие\n\nОн слышит бег. Лучше играть в наушниках."
 )
+Lighting.ExposureCompensation += Config.Brightness
 Weather.start(map)
 Gardener.start()
 World.start()
+Steps.start()
 task.wait(6)
 if plr.Character then
 	onCharacter(plr.Character)
@@ -369,6 +380,7 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	local awake = Gardener.state ~= "Idle"
 	local glitch = awake and dist < 26 and math.noise(os.clock() * 9, 3.3) > 0.12
 	beam.Enabled = (torchOn and not view and not glitch) or scareCam ~= nil
+	spill.Enabled = beam.Enabled
 	halo.Enabled = not view
 
 	-- близость опасности: сердце, цвет, виньетка

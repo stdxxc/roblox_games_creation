@@ -37,26 +37,44 @@ local Config = {
 		NearBias = 0.6, -- доля патрульных точек рядом с игроками
 	},
 
+	Brightness = 0, -- общая яркость картинки: 0.5 светлее, -0.5 темнее
+
 	LightningFlashes = true, -- поставьте false, если вспышки мешают
 	RainAmount = 1, -- 0..1, уменьшите для слабых устройств
 
-	-- Id — ваш звук ("rbxassetid://..."). Пока пусто, играет запасной звук из самого движка.
-	-- Готовые файлы лежат в assets/sounds, как их загрузить — в README.
+	-- ID загруженного файла assets/sounds/SoundPack.ogg, например "rbxassetid://123456789".
+	-- Пока пусто, играют простые звуки самого движка (Fallback).
+	-- Pack — громкость записи из набора, Volume и Speed — громкость и высота запасного звука.
+	SoundPack = "",
 	Sounds = {
-		Rain = { Id = "", Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.35, Speed = 0.8, Loop = true },
-		Drone = { Id = "", Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.18, Speed = 0.22, Loop = true },
-		Chase = { Id = "", Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.5, Speed = 0.45, Loop = true },
-		Thunder = { Id = "", Fallback = "rbxasset://sounds/collide.wav", Volume = 0.8, Speed = 0.25 },
-		Creak = { Id = "", Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.5, Speed = 0.4 },
-		Door = { Id = "", Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Speed = 0.55 },
-		Step = { Id = "", Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.7, Speed = 0.6 },
-		Breath = { Id = "", Fallback = "rbxasset://sounds/action_swim.mp3", Volume = 0.35, Speed = 0.35, Loop = true },
-		Heart = { Id = "", Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.6, Speed = 0.45 },
-		Scream = { Id = "", Fallback = "rbxasset://sounds/uuhhh.mp3", Volume = 1.6, Speed = 0.45 },
-		Alert = { Id = "", Fallback = "rbxasset://sounds/uuhhh.mp3", Volume = 0.8, Speed = 0.3 },
-		Key = { Id = "", Fallback = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.5, Speed = 0.8 },
-		Unlock = { Id = "", Fallback = "rbxasset://sounds/action_jump.mp3", Volume = 0.7, Speed = 0.6 },
-		Rustle = { Id = "", Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Speed = 0.8 },
+		Rain = { Pack = 0.75, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.55, Speed = 1.9, Loop = true },
+		RoofRain = { Pack = 0.6, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.45, Speed = 1.1, Loop = true },
+		Wind = { Pack = 0.45, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.3, Speed = 0.55, Loop = true },
+		Drone = { Pack = 0.4, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.16, Speed = 0.22, Loop = true },
+		Chase = { Pack = 0.45, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.5, Speed = 0.45, Loop = true },
+		Thunder = { Pack = 1.5, Fallback = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 1.5, Speed = 0.55 },
+		ThunderFar = { Pack = 0.9, Fallback = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.7, Speed = 0.28 },
+		Creak = { Pack = 0.6, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.5, Speed = 0.4 },
+		Door = { Pack = 0.7, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Speed = 0.55 },
+		Groan = { Pack = 0.6, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.5, Speed = 0.2 },
+		Knock = { Pack = 0.6, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.5, Speed = 0.8 },
+		Drip = { Pack = 0.4, Fallback = "rbxasset://sounds/volume_slider.ogg", Volume = 0.25, Speed = 1.3 },
+		Owl = { Pack = 0.35, Fallback = "", Volume = 0.35, Speed = 1 },
+		Gust = { Pack = 0.5, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.4, Speed = 0.8 },
+		Step = { Pack = 1.7, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 2.2, Speed = 0.42 },
+		WoodSneak = { Pack = 0.07, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.05, Speed = 1.5 },
+		WoodWalk = { Pack = 0.2, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.14, Speed = 1.2 },
+		WoodRun = { Pack = 0.42, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.34, Speed = 0.95 },
+		GrassSneak = { Pack = 0.07, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.04, Speed = 1.9 },
+		GrassWalk = { Pack = 0.2, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.12, Speed = 1.6 },
+		GrassRun = { Pack = 0.42, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.3, Speed = 1.25 },
+		Breath = { Pack = 0.6, Fallback = "rbxasset://sounds/action_swim.mp3", Volume = 0.35, Speed = 0.35, Loop = true },
+		Heart = { Pack = 0.6, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.5, Speed = 0.45 },
+		Scream = { Pack = 1.6, Fallback = "rbxasset://sounds/ouch.ogg", Volume = 1.6, Speed = 0.4 },
+		Alert = { Pack = 0.9, Fallback = "rbxasset://sounds/ouch.ogg", Volume = 0.8, Speed = 0.25 },
+		Key = { Pack = 0.6, Fallback = "rbxasset://sounds/volume_slider.ogg", Volume = 0.5, Speed = 0.8 },
+		Unlock = { Pack = 0.8, Fallback = "rbxasset://sounds/action_jump.mp3", Volume = 0.7, Speed = 0.6 },
+		Rustle = { Pack = 0.4, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Speed = 0.8 },
 	},
 
 	Notes = {

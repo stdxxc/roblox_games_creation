@@ -1,8 +1,9 @@
--- Проигрывание звуков из Config.Sounds: свой Id, а если он пуст — запасной звук движка.
+-- Проигрывание звуков: кусок из общего SoundPack, а если он не загружен — запасной звук движка.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+local Pack = require(ReplicatedStorage.Shared:WaitForChild("SoundPack")) :: any
 
 local Sounds = {}
 
@@ -10,14 +11,25 @@ function Sounds.make(name: string, parent: Instance?): Sound
 	local def = Config.Sounds[name]
 	local s = Instance.new("Sound")
 	s.Name = name
-	local own = def.Id ~= ""
-	s.SoundId = own and def.Id or def.Fallback
-	s.Volume = def.Volume
+	local variants = Pack[name]
+	local own = Config.SoundPack ~= "" and variants ~= nil
+	s.SoundId = own and Config.SoundPack or def.Fallback
+	if own then
+		local v = variants[math.random(#variants)]
+		local r = NumberRange.new(v[1], v[2])
+		s.PlaybackRegionsEnabled = true
+		s.PlaybackRegion = r
+		s.LoopRegion = r
+	end
+	s.Volume = own and def.Pack or def.Volume
 	s.PlaybackSpeed = own and 1 or def.Speed
 	s.Looped = def.Loop == true
 	s.RollOffMode = Enum.RollOffMode.InverseTapered
 	s.RollOffMinDistance = 8
 	s.RollOffMaxDistance = 90
+	if name == "Step" then -- тяжёлые шаги Садовника слышно издалека и поверх своих
+		s.RollOffMinDistance, s.RollOffMaxDistance = 14, 85
+	end
 	s.Parent = parent or SoundService
 	return s
 end

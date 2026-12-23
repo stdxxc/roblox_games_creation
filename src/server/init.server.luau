@@ -224,7 +224,7 @@ for _, m in CollectionService:GetTagged("HideSpot") do
 			root.Anchored = true
 			root.CFrame = model.Inside.CFrame
 			setVisible(plr.Character :: Model, false)
-			Net:FireClient(plr, "Hide", model.View.CFrame, model:GetAttribute("Label"))
+			Net:FireClient(plr, "Hide", model.View.CFrame, model:GetAttribute("Kind"))
 			if brain:sawRecently(plr) then
 				local e = model.Exit.Position
 				brain:dragOut(plr, e - Vector3.new(0, 3, 0))

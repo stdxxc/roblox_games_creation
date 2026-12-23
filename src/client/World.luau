@@ -47,6 +47,8 @@ type Rock = { model: Model, pivot: CFrame, swing: boolean }
 local rocks: { Rock } = {}
 local scarecrows: { { model: Model, pivot: CFrame } } = {}
 
+local INSIDE = { "Creak", "Creak", "Creak", "Groan", "Groan", "Knock", "Drip", "Drip", "Gust" }
+local OUTSIDE = { "Rustle", "Rustle", "Rustle", "Owl", "Gust", "Gust", "Drip", "Creak" }
 local function inHouse(p: Vector3): boolean
 	return math.abs(p.X) < 36 and math.abs(p.Z) < 24
 end
@@ -114,12 +116,12 @@ function World.start()
 			local t = os.clock()
 			for _, f in flames do
 				local p = f.part.Position
-				local near = (p - cam).Magnitude < 120
+				local near = (p - cam).Magnitude < 105
 				f.light.Enabled = near
 				if near then
 					local v = p - g
-					local snuff = awake and math.abs(v.Y) < 9 and v.Magnitude < 22
-					f.k += ((snuff and 0 or 1) - f.k) * (snuff and 0.35 or 0.06)
+					local snuff = awake and math.abs(v.Y) < 9 and v.Magnitude < 16
+					f.k += ((snuff and 0.12 or 1) - f.k) * (snuff and 0.35 or 0.06)
 					f.light.Brightness = f.base * f.k * (0.86 + 0.28 * math.noise(t * 3.1, f.seed))
 					f.part.Transparency = f.t + (1 - f.t) * (1 - f.k)
 				end
@@ -143,15 +145,16 @@ function World.start()
 		end
 	end)
 
-	-- дом скрипит сам по себе, сад шуршит
+	-- дом и сад живут своей жизнью: повтор в списке = звучит чаще
 	task.spawn(function()
 		while true do
-			task.wait(math.random(5, 14))
+			task.wait(math.random() * 6 + 3)
 			local ch = Players.LocalPlayer.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
 				local off = Vector3.new(math.random(-18, 18), math.random(0, 12), math.random(-18, 18))
-				Sounds.at(inHouse(root.Position) and "Creak" or "Rustle", root.Position + off, 0.8, 0.7 + math.random() * 0.5)
+				local list = inHouse(root.Position) and INSIDE or OUTSIDE
+				Sounds.at(list[math.random(#list)], root.Position + off * 1.4, 0.7 + math.random() * 0.4, 0.85 + math.random() * 0.3)
 			end
 		end
 	end)

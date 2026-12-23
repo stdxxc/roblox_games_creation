@@ -13,6 +13,10 @@ local pos, look = Vector3.zero, Vector3.new(0, 0, 1)
 local lastPos = Vector3.zero
 local phase, speed, headYaw = 0, 0, 0
 local stepSide = 1
+local eyeLight: SpotLight
+local eyeBeams: { Beam } = {}
+-- темп шагов зависит только от того, заметил ли он игрока, а не от расстояния до вас
+local CALM_STEP, CHASE_STEP = 0.8, 0.36
 local breath: Sound, chase: Sound
 local audio: BasePart
 local scare: { cam: CFrame, start: number }? = nil
@@ -31,6 +35,33 @@ function View.start()
 				table.insert(parts, p)
 			end
 		end
+	end
+	-- глаза светят туда, куда повёрнута голова
+	local gaze = (model :: any).Head.Gaze :: BasePart
+	eyeLight = Instance.new("SpotLight")
+	eyeLight.Face = Enum.NormalId.Front
+	eyeLight.Angle = 46
+	eyeLight.Range = 48
+	eyeLight.Brightness = 5
+	eyeLight.Color = Color3.fromRGB(235, 242, 255)
+	eyeLight.Shadows = true
+	eyeLight.Parent = gaze
+	for _, s in { -1, 1 } do
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Position = Vector3.new(s * 0.28, 0, 0.08)
+		b.Position = Vector3.new(s * 1.5, -1.2, -15)
+		a.Parent, b.Parent = gaze, gaze
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.Width0, beam.Width1 = 0.16, 4.5
+		beam.FaceCamera = true
+		beam.Segments = 1
+		beam.LightEmission = 1
+		beam.LightInfluence = 0
+		beam.Color = ColorSequence.new(eyeLight.Color)
+		beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.35, 0.86), NumberSequenceKeypoint.new(1, 1) })
+		beam.Parent = gaze
+		table.insert(eyeBeams, beam)
 	end
 	model.Parent = workspace
 	audio = Instance.new("Part")
@@ -87,12 +118,14 @@ function View.update(dt: number)
 	local chasing = View.state == "Chase"
 	local base = CFrame.lookAt(pos, pos + look)
 	local t = os.clock()
-	phase += speed * dt * 0.52
+	if speed > 1.5 then
+		phase += dt * math.pi / (chasing and CHASE_STEP or CALM_STEP)
+	end
 	local walk = math.clamp(speed / 8, 0, 1)
 	local s = math.sin(phase)
 	if walk > 0.3 and math.sign(s) ~= stepSide then
 		stepSide = math.sign(s)
-		Sounds.play("Step", audio, chasing and 1.2 or 0.8, 0.85 + math.random() * 0.25)
+		Sounds.play("Step", audio, chasing and 1.25 or 1, 0.94 + math.random() * 0.1)
 	end
 
 	-- голова следит за вами, если вы рядом
@@ -120,6 +153,10 @@ function View.update(dt: number)
 		base = CFrame.lookAt(p, p - flat) * CFrame.new(0, -7.35, 0)
 		lean, arm, headYaw, walk = 0, 2.2, 0, 0
 		shake = 0.09
+	end
+	eyeLight.Brightness = scare and 0 or 5 -- в скримере не слепим, лицо должно быть видно
+	for _, b in eyeBeams do
+		b.Enabled = scare == nil
 	end
 	local bob = CFrame.new(0, math.abs(math.cos(phase)) * 0.22 * walk, 0)
 	local torso = bob * CFrame.Angles(lean + math.sin(t * 1.7) * 0.02, 0, s * 0.05 * walk)

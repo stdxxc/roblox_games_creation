@@ -53,11 +53,20 @@ local HouseF, FurnF, GroundF, MazeF, YardF, DoorsF, HideF, SpotsF, RainF, NotesF
 	folder("House"), folder("Furniture"), folder("Ground"), folder("Maze"), folder("Yard"), folder("Doors"),
 	folder("HideSpots"), folder("KeySpots"), folder("RainZones"), folder("Notes"), folder("Gate")
 
+local BRIGHT = true
 local all = {} -- всё, что участвует в проверках
 local cur = HouseF
 -- o: name, t(ransparency), nc (без коллизии), nq (не мешает лучам), shape, class, parent, refl, shadow
 local function P(size, cf, color, mat, o)
 	o = o or {}
+	if BRIGHT and mat ~= M.Neon and mat ~= M.Glass then
+		-- осветляем палитру, не трогая чистый чёрный (глаза, щели)
+		local g = (color.R + color.G + color.B) / 3
+		local function lift(v)
+			return (v + (g - v) * 0.18) ^ 0.85 -- чуть светлее и чуть бледнее
+		end
+		color = Color3.new(lift(color.R), lift(color.G), lift(color.B))
+	end
 	local p = Instance.new(o.class or "Part")
 	p.Name = o.name or "Part"
 	p.Anchored = true
@@ -395,7 +404,7 @@ end
 B(-39.2, 39.2, 47, 47.7, -0.6, 0.6, C.iron, M.CorrodedMetal, { nc = true })
 for _, x in { -36.6, 36.6 } do -- чердачные окна: тусклый свет, виден из сада
 	local p = P(V(0.3, 4, 4), CFrame.new(x, 35, 0), rgb(120, 84, 44), M.Neon, { shape = "Cylinder", nc = true, name = "AtticWindow", t = 0.35 })
-	light(p, rgb(255, 160, 80), 22, 0.7, true)
+	light(p, rgb(255, 160, 80), 34, 1.6, true)
 	B(x - 0.25, x + 0.25, 33, 37, -0.12, 0.12, C.dark, M.Wood, { nc = true })
 	B(x - 0.25, x + 0.25, 34.88, 35.12, -2, 2, C.dark, M.Wood, { nc = true })
 end
@@ -456,7 +465,7 @@ local function candle(x, y, z, bright, range)
 	P(V(0.7, 0.3, 0.3), CFrame.new(x, y + 0.35, z) * UP, C.wax, M.SmoothPlastic, { shape = "Cylinder", nc = true })
 	P(V(0.12, 0.8, 0.8), CFrame.new(x, y + 0.05, z) * UP, C.iron, M.CorrodedMetal, { shape = "Cylinder", nc = true })
 	local f = P(V(0.2, 0.42, 0.2), CFrame.new(x, y + 0.9, z), rgb(255, 190, 110), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, range or 17, bright or 0.9, true)
+	light(f, C.candle, (range or 17) * 1.7, (bright or 0.9) * 1.9, true)
 end
 local function lantern(cf)
 	local b = at(cf)
@@ -468,7 +477,22 @@ local function lantern(cf)
 		end
 	end
 	local f = b(0.3, 0.5, 0.3, 0, 0.6, 0, rgb(255, 180, 100), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, 22, 1, true)
+	light(f, C.candle, 38, 2.4, true)
+end
+-- настенная лампа с жестяным отражателем; cf стоит у стены, -Z смотрит в комнату
+local function sconce(x, y, z, deg)
+	local b = at(pose(x, y, z, deg))
+	b(0.7, 1.5, 0.15, 0, 0, 0, C.iron, M.CorrodedMetal, { nc = true, nq = true })
+	b(0.15, 0.15, 0.7, 0, -0.4, -0.35, C.iron, M.CorrodedMetal, { nc = true, nq = true })
+	b(0.6, 0.1, 0.6, 0, 0.75, -0.6, C.iron, M.CorrodedMetal, { nc = true, nq = true })
+	local f = b(0.35, 0.7, 0.35, 0, 0.1, -0.65, rgb(255, 196, 120), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
+	light(f, C.candle, 28, 1.5, true)
+end
+local function lampPost(x, z, h)
+	h = h or 8
+	B(x - 0.18, x + 0.18, 0, h, z - 0.18, z + 0.18, C.iron, M.CorrodedMetal, { nc = true, nq = true })
+	B(x - 0.4, x + 0.4, 0, 0.6, z - 0.4, z + 0.4, C.stone, M.Slate, { nc = true, nq = true })
+	lantern(CFrame.new(x, h, z))
 end
 local function rug(x, z, y, sx, sz, color)
 	P(V(sx, 0.08, sz), CFrame.new(x, y + 0.04, z), color, M.Fabric, { nc = true })
@@ -541,10 +565,11 @@ end
 ---------------------------------------------------------------- укрытия
 -- cf: точка на полу, -Z смотрит наружу. depth: расстояние до точки выхода
 local hideInfo = {}
-local function hide(cf, label, viewY, viewZ, exitZ, promptY)
+local function hide(cf, kind, label, viewY, viewZ, exitZ, promptY)
 	local m = new("Model", "HideSpot", HideF)
 	m:AddTag("HideSpot")
 	m:SetAttribute("Label", label)
+	m:SetAttribute("Kind", kind) -- что видно изнутри, см. UI.hide
 	ghost("View", cf * CFrame.new(0, viewY, viewZ), m)
 	ghost("Exit", cf * CFrame.new(0, 3, exitZ), m)
 	ghost("PromptPart", cf * CFrame.new(0, promptY or 3.5, viewZ), m)
@@ -563,7 +588,7 @@ local function wardrobe(cf)
 			b(1.5, 0.12, 0.1, s * 1.1, 5.4 + i * 0.4, -1.58, rgb(14, 11, 10), M.Wood, { nc = true })
 		end
 	end
-	hide(cf, "Шкаф", 5.2, -1.7, -3.8)
+	hide(cf, "Closet", "Шкаф", 5.2, -1.7, -3.8)
 end
 local function bed(cf, color, w, hs)
 	hs = hs or 1
@@ -575,7 +600,7 @@ local function bed(cf, color, w, hs)
 	b(1.6, 0.5, w - 1.4, 3.3 * hs, 3.2, 0, rgb(150, 144, 130), M.Fabric)
 	b(0.4, 5.5, w + 0.2, 4.6 * hs, 2.75, 0, C.dark, M.Wood)
 	b(0.4, 3.4, w + 0.2, -4.6 * hs, 1.7, 0, C.dark, M.Wood)
-	hide(cf, "Под кроватью", 1.0, -w / 2 - 0.1, -w / 2 - 2.4, 2)
+	hide(cf, "Bed", "Под кроватью", 1.0, -w / 2 - 0.1, -w / 2 - 2.4, 2)
 end
 local function barrel(cf, label, d)
 	d = d or 4
@@ -584,7 +609,7 @@ local function barrel(cf, label, d)
 	for _, y in { 0.8, 2.6, 4.4 } do
 		P(V(0.3, d + 0.2, d + 0.2), cf * CFrame.new(0, y, 0) * UP, C.iron, M.CorrodedMetal, { shape = "Cylinder", nc = true })
 	end
-	hide(cf, label or "Бочка", 4.6, -2.2, -4)
+	hide(cf, "Barrel", label or "Бочка", 4.6, -2.2, -4)
 end
 
 ---------------------------------------------------------------- точки ключей и записки
@@ -625,7 +650,7 @@ do -- люстра
 		P(V(0.25, 0.7, 0.25), CFrame.new(math.cos(a) * 2.8, 15.5, 6 + math.sin(a) * 2.8), C.wax, M.SmoothPlastic, { nc = true })
 	end
 	local g = P(V(0.4, 0.4, 0.4), CFrame.new(0, 15.6, 6), rgb(255, 180, 100), M.Neon, { nc = true, nq = true, name = "Flame" })
-	light(g, C.candle, 30, 0.8, true, true)
+	light(g, C.candle, 46, 1.8, true, true)
 end
 chair(pose(9.5, 1, 20, 120), true)
 -- гостиная
@@ -637,7 +662,7 @@ do -- камин
 	b(4.6, 6, 1.8, 0, 9, 0.3, C.brick, M.Brick)
 	b(3.6, 3, 0.2, 0, 1.6, -1.2, rgb(12, 10, 10), M.Slate, { nc = true })
 	local e = b(2.2, 0.3, 0.4, 0, 0.3, -1.4, rgb(255, 96, 30), M.Neon, { nc = true, nq = true, name = "Embers" })
-	light(e, rgb(255, 110, 50), 20, 1.1, true)
+	light(e, rgb(255, 110, 50), 34, 2.4, true)
 end
 do -- диван и кресло
 	local function sofa(cf, w)
@@ -661,7 +686,7 @@ end
 candle(-28, 5.6, 22.2)
 wardrobe(pose(-14.2, 1, 21, 90))
 spot("House", -26, 3.5, 7)
-painting(pose(-24, 8, 0.8, 180), 4, 3)
+painting(pose(-17.5, 8, 0.6, 180), 3.4, 3)
 -- столовая
 tableAt(pose(-24, 1, -12, 0), 12, 3.2, 4.4, C.wood)
 for i, x in { -28, -24, -20 } do
@@ -778,7 +803,30 @@ candle(17.8, 17, -22)
 wardrobe(pose(24.5, 14, -21.8, 180))
 spot("House", 19.4, 17.5, -22)
 
+---------------------------------------------------------------- лампы на стенах
+for _, y in { 8, 21 } do
+	for _, s in { -1, 1 } do
+		sconce(s * 11.3, y, -9, s * 90)
+		sconce(s * 11.3, y, 20.5, s * 90)
+	end
+	sconce(-24, y, 23.2, 0)
+	sconce(24, y, 23.2, 0)
+	sconce(-24, y, -23.2, 180)
+	sconce(-17, y, -0.7, 0)
+	sconce(20, y, 0.7, 180)
+end
+sconce(-29, 8, 0.7, 180)
+sconce(-17, 21, 0.7, 180)
+sconce(17, 8, -0.7, 0)
+sconce(35.2, 8, -17.6, 90)
+sconce(12.7, 21, -11, -90)
+sconce(35.2, 21, -8, 90)
+
 ---------------------------------------------------------------- чердак
+for _, x in { -24, 0, 24 } do -- лампы, подвешенные к балкам
+	P(V(0.08, 2.4, 0.08), CFrame.new(x, 37.6, 0), C.iron, M.Metal, { nc = true, nq = true })
+	lantern(CFrame.new(x, 35, 0))
+end
 for _, x in { -36 + 12, 0, 24 } do
 	for _, z in { -9, 9 } do
 		B(x - 0.4, x + 0.4, 27, 39, z - 0.4, z + 0.4, C.dark, M.Wood)
@@ -1073,7 +1121,7 @@ for i, e in dead do
 				CFrame.Angles(rr(-0.4, 0.4), rr(0, 3), 0))
 		end
 		b(4.4, 5, 2.8, 0, 2.5, 0.2, rgb(34, 54, 28), M.LeafyGrass)
-		hide(cf, "Густой куст", 3.6, -2, -4.2)
+		hide(cf, "Bush", "Густой куст", 3.6, -2, -4.2)
 	else
 		pedestal("Maze", bx, bz)
 	end
@@ -1105,10 +1153,16 @@ for _, q in { { 3, 2 }, { 11, 5 }, { 3, 9 }, { 10, 11 }, { 12, 9 } } do
 		barrel(cf, "Садовая бочка", 3.2)
 	end
 end
-for _, q in { { 2, 1 }, { 12, 1 }, { 7, 3 }, { 2, 6 }, { 12, 6 }, { 5, 8 }, { 7, 10 }, { 9, 4 } } do
-	local x, z = cx(q[1]) + 3.4, cz(q[2]) + 3.4
-	B(x - 0.15, x + 0.15, 0, 6, z - 0.15, z + 0.15, C.iron, M.CorrodedMetal, { nc = true })
-	lantern(CFrame.new(x, 6, z))
+for r = 1, ROWS do -- фонарь примерно в каждой пятой клетке: от одного видно следующий
+	for c = 1, COLS do
+		if (c + 2 * r) % 5 == 0 and not inPlaza(c, r) then
+			lampPost(cx(c) + 3.3, cz(r) + 3.3, 7.4)
+		end
+	end
+end
+for _, s in { -1, 1 } do
+	lampPost(cx(7) + s * 11, cz(6) - 11)
+	lampPost(cx(7) + s * 11, cz(6) + 11)
 end
 
 ---------------------------------------------------------------- деревья
@@ -1143,6 +1197,14 @@ for i = 1, 95 do -- лес за оградой
 			or (math.abs(x) < 11 and z > 170)
 	until not inside
 	pine(x, z, rr(26, 44))
+end
+
+---------------------------------------------------------------- фонари вдоль дорожек
+for _, q in {
+	{ 12, 41 }, { -12, 41 }, { 34, 41 }, { -34, 41 }, { 58, 40.5 }, { -58, 40.5 }, { 45, 10 }, { -45, 10 }, { 66, -16 }, { 82, -8 }, { 74, 10 }, { 72, 30 }, { 100, -17 },
+	{ 44, -38 }, { -62, -8 }, { -80, -8 }, { -98, -8 }, { -74, 30 }, { -46, -36 }, { 14, -36 }, { -14, -36 }, { 11, 160 }, { -11, 160 }, { 6, 200 }, { -6, 200 },
+} do
+	lampPost(q[1], q[2])
 end
 
 ---------------------------------------------------------------- огород
@@ -1302,7 +1364,7 @@ do
 	b(4.4, 0.6, 8.4, 0.9, 2.9, 0.4, C.stone, M.Marble, { nc = true }, CFrame.Angles(0, 0.2, 0))
 	spot("Yard", -96, 4, 22)
 	candle(-94.6, 3.2, 27)
-	hide(CFrame.new(-96, 0, 24) * CFrame.Angles(0, rad(-90), 0), "Саркофаг", 2.4, -2.3, -4.2)
+	hide(CFrame.new(-96, 0, 24) * CFrame.Angles(0, rad(-90), 0), "Tomb", "Саркофаг", 2.4, -2.3, -4.2)
 	spot("Yard", -60, 1.2, -15.5)
 	-- качели на дереве
 	local m = new("Model", "Swing", YardF)
@@ -1355,7 +1417,10 @@ do
 	end
 	ghost("PromptPart", CFrame.new(0, 4.6, 175), GateF)
 	ghost("EscapeZone", CFrame.new(0, 5, 184), GateF, V(12, 10, 8))
-	lantern(CFrame.new(-6.4, 7, 174.6))
+	for _, s in { -1, 1 } do
+		P(V(0.9, 0.2, 1.4), CFrame.new(s * 6.4, 6.9, 174.8), C.iron, M.CorrodedMetal, { nc = true })
+		lantern(CFrame.new(s * 6.4, 7, 174.4))
+	end
 	path(-3.5, 3.5, 154, 250)
 	-- невидимый коридор за калиткой
 	for _, s in { -1, 1 } do
@@ -1510,6 +1575,7 @@ table.insert(out, "\t},\n}\n")
 fs.writeFile("src/shared/NavData.luau", table.concat(out, "\n"))
 
 ---------------------------------------------------------------- реквизит: ключ и Садовник
+BRIGHT = false -- Садовник остаётся тёмным
 local Props = Instance.new("Folder")
 Props.Name = "Props"
 do
@@ -1551,8 +1617,9 @@ do
 	h(1.05, 0.7, 1, 0, 6.95, -0.1, sack, M.Fabric)
 	for _, s in { -1, 1 } do
 		h(0.34, 0.26, 0.1, s * 0.28, 7.45, -0.72, rgb(6, 5, 5), M.SmoothPlastic)
-		h(0.11, 0.11, 0.08, s * 0.28, 7.45, -0.78, rgb(255, 214, 150), M.Neon, nil, nil, "Eye")
+		h(0.2, 0.17, 0.08, s * 0.28, 7.45, -0.78, rgb(255, 255, 255), M.Neon, nil, nil, "Eye")
 	end
+	h(0.1, 0.1, 0.1, 0, 7.45, -0.9, rgb(255, 255, 255), M.SmoothPlastic, nil, nil, "Gaze").Transparency = 1 -- отсюда клиент светит по взгляду
 	h(0.85, 0.09, 0.1, 0, 6.98, -0.68, rgb(12, 8, 8), M.SmoothPlastic)
 	for i = -3, 3 do
 		h(0.05, 0.32, 0.08, i * 0.13, 6.98, -0.71, rgb(24, 18, 14), M.Fabric)

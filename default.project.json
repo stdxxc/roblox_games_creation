@@ -12,14 +12,14 @@
     },
     "Lighting": {
       "$properties": {
-        "Technology": "Future", "ClockTime": 0.4, "GeographicLatitude": 35, "Brightness": 0.9,
-        "Ambient": [0.045, 0.05, 0.07], "OutdoorAmbient": [0.13, 0.155, 0.21],
+        "Technology": "Future", "ClockTime": 0.4, "GeographicLatitude": 35, "Brightness": 2.2,
+        "Ambient": [0.25, 0.255, 0.3], "OutdoorAmbient": [0.35, 0.39, 0.49],
         "ColorShift_Top": [0.35, 0.45, 0.65], "EnvironmentDiffuseScale": 0.25, "EnvironmentSpecularScale": 0.6,
-        "ExposureCompensation": 0.25, "GlobalShadows": true, "ShadowSoftness": 0.35
+        "ExposureCompensation": 0.5, "GlobalShadows": true, "ShadowSoftness": 0.35
       },
-      "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.42, "Offset": 0, "Color": [0.2, 0.23, 0.29], "Decay": [0.08, 0.09, 0.12], "Glare": 0, "Haze": 2.4 } },
+      "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.3, "Offset": 0, "Color": [0.3, 0.34, 0.42], "Decay": [0.14, 0.16, 0.2], "Glare": 0, "Haze": 1.6 } },
       "Sky": { "$className": "Sky", "$properties": { "StarCount": 0, "CelestialBodiesShown": false } },
-      "Grade": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": -0.28, "Contrast": 0.12, "Brightness": 0, "TintColor": [0.9, 0.96, 1] } },
+      "Grade": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": -0.14, "Contrast": 0.05, "Brightness": 0, "TintColor": [0.9, 0.96, 1] } },
       "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.55, "Size": 28, "Threshold": 1.3 } }
     },
     "ReplicatedStorage": {
@@ -32,7 +32,10 @@
         "CameraMode": "LockFirstPerson", "CharacterUseJumpPower": false, "CharacterJumpHeight": 0,
         "CharacterWalkSpeed": 10, "EnableMouseLockOption": false, "CharacterMaxSlopeAngle": 60
       },
-      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" },
+        "RbxCharacterSounds": { "$path": "src/RbxCharacterSounds.client.luau" }
+      }
     },
     "SoundService": { "$properties": { "AmbientReverb": "StoneCorridor", "RespectFilteringEnabled": true } },
     "Players": { "$properties": { "CharacterAutoLoads": false, "RespawnTime": 3 } }
