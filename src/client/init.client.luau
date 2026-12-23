@@ -304,6 +304,7 @@ UI.card(
 		or "Найдите пять ключей и откройте калитку за лабиринтом.\n\nShift — бег      C — красться      F — фонарик      E — взаимодействие\n\nОн слышит бег. Лучше играть в наушниках."
 )
 Lighting.ExposureCompensation += Config.Brightness
+Sounds.prepare()
 Weather.start(map)
 Gardener.start()
 World.start()

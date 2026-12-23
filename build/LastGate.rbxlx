@@ -2096,7 +2096,7 @@ local Config = {
 	-- ID загруженного файла assets/sounds/SoundPack.ogg, например "rbxassetid://123456789".
 	-- Пока пусто, играют простые звуки самого движка (Fallback).
 	-- Pack — громкость записи из набора, Volume и Speed — громкость и высота запасного звука.
-	SoundPack = "",
+	SoundPack = "rbxassetid://79534322188614",
 	Sounds = {
 		Rain = { Pack = 0.75, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.55, Speed = 1.9, Loop = true },
 		RoofRain = { Pack = 0.6, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.45, Speed = 1.1, Loop = true },
@@ -4070,6 +4070,7 @@ UI.card(
 		or "Найдите пять ключей и откройте калитку за лабиринтом.\n\nShift — бег      C — красться      F — фонарик      E — взаимодействие\n\nОн слышит бег. Лучше играть в наушниках."
 )
 Lighting.ExposureCompensation += Config.Brightness
+Sounds.prepare()
 Weather.start(map)
 Gardener.start()
 World.start()
@@ -4381,19 +4382,48 @@ return View
             <string name="Name">Sounds</string>
             <string name="Source"><![CDATA[-- Проигрывание звуков: кусок из общего SoundPack, а если он не загружен — запасной звук движка.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local Pack = require(ReplicatedStorage.Shared:WaitForChild("SoundPack")) :: any
 
 local Sounds = {}
+local packReady = false
+
+-- Проверяет, что набор доступен (прошёл модерацию, есть права). Иначе остаёмся на запасных звуках.
+function Sounds.prepare()
+	if Config.SoundPack == "" then
+		return
+	end
+	local finished = false
+	task.spawn(function()
+		local probe = Instance.new("Sound")
+		probe.SoundId = Config.SoundPack
+		local ok, err = pcall(function()
+			ContentProvider:PreloadAsync({ probe }, function(_, status)
+				if status == Enum.AssetFetchStatus.Success then
+					packReady = true
+				end
+			end)
+		end)
+		if not ok or not packReady then
+			warn("SoundPack недоступен, играют запасные звуки", err or "")
+		end
+		finished = true
+	end)
+	local start = os.clock()
+	while not finished and os.clock() - start < 8 do
+		task.wait(0.1)
+	end
+end
 
 function Sounds.make(name: string, parent: Instance?): Sound
 	local def = Config.Sounds[name]
 	local s = Instance.new("Sound")
 	s.Name = name
 	local variants = Pack[name]
-	local own = Config.SoundPack ~= "" and variants ~= nil
+	local own = packReady and variants ~= nil
 	s.SoundId = own and Config.SoundPack or def.Fallback
 	if own then
 		local v = variants[math.random(#variants)]

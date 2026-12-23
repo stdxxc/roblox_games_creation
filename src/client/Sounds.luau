@@ -1,18 +1,47 @@
 -- Проигрывание звуков: кусок из общего SoundPack, а если он не загружен — запасной звук движка.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local Pack = require(ReplicatedStorage.Shared:WaitForChild("SoundPack")) :: any
 
 local Sounds = {}
+local packReady = false
+
+-- Проверяет, что набор доступен (прошёл модерацию, есть права). Иначе остаёмся на запасных звуках.
+function Sounds.prepare()
+	if Config.SoundPack == "" then
+		return
+	end
+	local finished = false
+	task.spawn(function()
+		local probe = Instance.new("Sound")
+		probe.SoundId = Config.SoundPack
+		local ok, err = pcall(function()
+			ContentProvider:PreloadAsync({ probe }, function(_, status)
+				if status == Enum.AssetFetchStatus.Success then
+					packReady = true
+				end
+			end)
+		end)
+		if not ok or not packReady then
+			warn("SoundPack недоступен, играют запасные звуки", err or "")
+		end
+		finished = true
+	end)
+	local start = os.clock()
+	while not finished and os.clock() - start < 8 do
+		task.wait(0.1)
+	end
+end
 
 function Sounds.make(name: string, parent: Instance?): Sound
 	local def = Config.Sounds[name]
 	local s = Instance.new("Sound")
 	s.Name = name
 	local variants = Pack[name]
-	local own = Config.SoundPack ~= "" and variants ~= nil
+	local own = packReady and variants ~= nil
 	s.SoundId = own and Config.SoundPack or def.Fallback
 	if own then
 		local v = variants[math.random(#variants)]

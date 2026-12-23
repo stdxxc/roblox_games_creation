@@ -45,7 +45,7 @@ local Config = {
 	-- ID загруженного файла assets/sounds/SoundPack.ogg, например "rbxassetid://123456789".
 	-- Пока пусто, играют простые звуки самого движка (Fallback).
 	-- Pack — громкость записи из набора, Volume и Speed — громкость и высота запасного звука.
-	SoundPack = "",
+	SoundPack = "rbxassetid://79534322188614",
 	Sounds = {
 		Rain = { Pack = 0.75, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.55, Speed = 1.9, Loop = true },
 		RoofRain = { Pack = 0.6, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.45, Speed = 1.1, Loop = true },
