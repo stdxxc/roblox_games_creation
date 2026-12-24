@@ -8,7 +8,7 @@ local Sounds = require(script.Parent.Sounds)
 
 local Hands = {}
 local SHOW, FADE, COOLDOWN = 4.2, 0.5, 40
-local GLOW, DARK = Color3.fromRGB(58, 112, 190), Color3.fromRGB(8, 12, 22)
+local GLOW, DARK = Color3.fromRGB(110, 175, 255), Color3.fromRGB(8, 12, 22)
 local busyUntil = 0
 
 local function find(): BasePart?

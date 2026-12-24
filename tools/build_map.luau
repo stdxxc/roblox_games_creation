@@ -300,15 +300,15 @@ local function lineRoom(x0, x1, z0, z1, y0, y1, paper, paperMat)
 		wall("z", x1, z0 + 0.3, z1 - 0.3, band[1], band[2], band[5], band[3], band[4], o, x1 - ins(x1))
 	end
 end
-lineRoom(-12, 12, -24, 24, 1, 13, rgb(96, 82, 58), M.Fabric)
-lineRoom(-36, -12, 0, 24, 1, 13, rgb(52, 70, 58), M.Fabric)
-lineRoom(-36, -12, -24, 0, 1, 13, rgb(92, 44, 42), M.Fabric)
-lineRoom(12, 36, 0, 24, 1, 13, rgb(76, 60, 46), M.Fabric)
+lineRoom(-12, 12, -24, 24, 1, 13, rgb(96, 82, 58), M.Plaster)
+lineRoom(-36, -12, 0, 24, 1, 13, rgb(52, 70, 58), M.Plaster)
+lineRoom(-36, -12, -24, 0, 1, 13, rgb(92, 44, 42), M.Plaster)
+lineRoom(12, 36, 0, 24, 1, 13, rgb(76, 60, 46), M.Plaster)
 lineRoom(12, 36, -24, 0, 1, 13, rgb(112, 116, 106), M.Concrete)
-lineRoom(-12, 12, -24, 24, 14, 26, rgb(88, 76, 58), M.Fabric)
-lineRoom(-36, -12, 0, 24, 14, 26, rgb(74, 52, 70), M.Fabric)
-lineRoom(-36, -12, -24, 0, 14, 26, rgb(80, 92, 104), M.Fabric)
-lineRoom(12, 36, 0, 24, 14, 26, rgb(98, 88, 62), M.Fabric)
+lineRoom(-12, 12, -24, 24, 14, 26, rgb(88, 76, 58), M.Plaster)
+lineRoom(-36, -12, 0, 24, 14, 26, rgb(74, 52, 70), M.Plaster)
+lineRoom(-36, -12, -24, 0, 14, 26, rgb(80, 92, 104), M.Plaster)
+lineRoom(12, 36, 0, 24, 14, 26, rgb(98, 88, 62), M.Plaster)
 lineRoom(12, 36, -24, 0, 14, 26, rgb(70, 66, 60), M.WoodPlanks)
 
 -- окна
@@ -324,7 +324,7 @@ for _, op in openings do
 		local plane = b(w - 0.6, h - 0.6, 0.05, 0, 0, -side * 0.95, rgb(84, 122, 176), M.SmoothPlastic, { t = 1, nc = true, nq = true, shadow = false, name = "MoonPlane", parent = glass })
 		local moon = new("SurfaceLight", "Moon", plane)
 		moon.Face = side > 0 and Enum.NormalId.Front or Enum.NormalId.Back
-		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(120, 156, 225), 24, 1.5, 100, false
+		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(120, 156, 225), 20, 0.6, 100, false
 		glass:SetAttribute("Out", side)
 		for _, s in { -1, 1 } do
 			b(0.4, h + 0.8, 1.4, s * w / 2, 0, 0, C.trim, M.Wood, { nc = true })
@@ -474,8 +474,8 @@ cur = FurnF
 local function candle(x, y, z, bright, range)
 	P(V(0.7, 0.3, 0.3), CFrame.new(x, y + 0.35, z) * UP, C.wax, M.SmoothPlastic, { shape = "Cylinder", nc = true })
 	P(V(0.12, 0.8, 0.8), CFrame.new(x, y + 0.05, z) * UP, C.iron, M.CorrodedMetal, { shape = "Cylinder", nc = true })
-	local f = P(V(0.2, 0.42, 0.2), CFrame.new(x, y + 0.9, z), rgb(255, 150, 62), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, (range or 17) * 1.1, (bright or 0.9) * 0.85, true)
+	local f = P(V(0.2, 0.42, 0.2), CFrame.new(x, y + 0.9, z), rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
+	light(f, C.candle, (range or 17) * 1.1, (bright or 0.9) * 0.6, true)
 end
 local function lantern(cf)
 	local b = at(cf)
@@ -486,7 +486,7 @@ local function lantern(cf)
 			b(0.08, 1.3, 0.08, x, 0.7, z, C.iron, M.CorrodedMetal, { nc = true })
 		end
 	end
-	local f = b(0.3, 0.5, 0.3, 0, 0.6, 0, rgb(255, 140, 52), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
+	local f = b(0.3, 0.5, 0.3, 0, 0.6, 0, rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
 	light(f, C.candle, 22, 1.3, true)
 end
 -- настенная лампа с жестяным отражателем; cf стоит у стены, -Z смотрит в комнату
@@ -495,8 +495,8 @@ local function sconce(x, y, z, deg)
 	b(0.7, 1.5, 0.15, 0, 0, 0, C.iron, M.CorrodedMetal, { nc = true, nq = true })
 	b(0.15, 0.15, 0.7, 0, -0.4, -0.35, C.iron, M.CorrodedMetal, { nc = true, nq = true })
 	b(0.6, 0.1, 0.6, 0, 0.75, -0.6, C.iron, M.CorrodedMetal, { nc = true, nq = true })
-	local f = b(0.35, 0.7, 0.35, 0, 0.1, -0.65, rgb(255, 150, 62), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, 16, 0.55, true)
+	local f = b(0.35, 0.7, 0.35, 0, 0.1, -0.65, rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
+	light(f, C.candle, 16, 0.42, true)
 end
 local function lampPost(x, z, h)
 	h = h or 8
@@ -904,7 +904,7 @@ local function stoneWall(x0, z0, x1, z1)
 	local a, b = V(x0, 0, z0), V(x1, 0, z1)
 	local L = (b - a).Magnitude
 	local cf = lookAt(a, b)
-	P(V(1.6, 11, L + 1.6), cf * CFrame.new(0, 5.5, -L / 2), vary(C.stone, 0.06), M.Brick, { name = "OuterWall" })
+	P(V(1.6, 11, L + 1.6), cf * CFrame.new(0, 5.5, -L / 2), vary(rgb(58, 61, 70), 0.06), M.Brick, { name = "OuterWall" })
 	P(V(2.2, 0.6, L + 2.2), cf * CFrame.new(0, 11.2, -L / 2), C.stone, M.Slate, { nc = true })
 	for i = 1, math.floor(L / 3) do
 		P(V(0.15, 1.8, 0.15), cf * CFrame.new(0, 12.3, -i * 3), C.iron, M.CorrodedMetal, { nc = true, shadow = false })
@@ -1194,9 +1194,14 @@ for _, t in { { -24, 34.5, 24 }, { 24, 34.5, 26 }, { -60, 24, 28 }, { -76, -28, 
 end
 local function pine(x, z, h)
 	P(V(h * 0.35, h * 0.06, h * 0.06), CFrame.new(x, h * 0.17, z) * UP, C.bark, M.Wood, { shape = "Cylinder", nc = true, shadow = false })
+	local turn = {}
 	for i = 0, 3 do
-		local w = h * (0.4 - i * 0.085)
-		P(V(w, h * 0.2, w), CFrame.new(x, h * (0.32 + i * 0.19), z) * CFrame.Angles(0, rr(0, 1.5), 0), vary(rgb(26, 38, 30), 0.15), M.LeafyGrass, { nc = true, shadow = false })
+		turn[i] = { rr(0, 1.5), vary(rgb(22, 32, 28), 0.15) }
+	end
+	for i = 0, 10 do -- ярусы лап: широкие чередуются с узкими, край получается зубчатым
+		local w = h * 0.44 * (1 - i / 11) ^ 0.9 * (i % 2 == 0 and 1 or 0.72)
+		local q = turn[i % 4]
+		P(V(w, h * 0.085, w), CFrame.new(x, h * (0.2 + i * 0.078), z) * CFrame.Angles(0, q[1] + i * 0.7, 0), q[2], M.LeafyGrass, { nc = true, nq = true, shadow = false })
 	end
 end
 for i = 1, 95 do -- лес за оградой
@@ -1496,7 +1501,7 @@ end
 do
 	cur = GateF
 	for _, s in { -1, 1 } do
-		B(s * 5 - 1, s * 5 + 1, 0, 13, 175, 177, C.stone, M.Brick)
+		B(s * 5 - 1, s * 5 + 1, 0, 13, 175, 177, rgb(62, 65, 74), M.Brick)
 		P(V(2.6, 2.6, 2.6), CFrame.new(s * 5, 14, 176), C.stone, M.Slate, { shape = "Ball", nc = true })
 		local leaf = new("Model", s < 0 and "LeafL" or "LeafR", GateF)
 		local o = { parent = leaf, nc = true }
