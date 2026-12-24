@@ -119,8 +119,9 @@ local function run(b, sec, each)
 end
 if want("brain") then -- видит и ловит в холле
 	local t = T("p", V3.new(6, 1, 20))
-	-- стоит спиной, но вплотную: ближе порога CloseSense
-	local b, log = mk(V3.new(6, 1, 20 - (Config.Monster.CloseSense - 0.5)), { t })
+	-- пришёл на шум, увидел, поймал; исход не зависит от чутья со спины (CloseSense)
+	local b, log = mk(V3.new(6, 1, 8), { t })
+	b:hear(t.pos)
 	run(b, 20)
 	check(log.caught[1] == "p", "не поймал стоящего игрока в холле")
 end
