@@ -1,21 +1,24 @@
--- Точка входа сервера: раунды, ключи, двери, укрытия, калитка и связь с «мозгом» Садовника.
+-- Точка входа сервера: сторожка, забеги, ключи, двери, укрытия, калитка и связь с «мозгом» Садовника.
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config) :: any
 local Nav = require(Shared.Nav)
+local Rules = require(Shared.Rules)
 local Brain = require(script.MonsterBrain)
 local Props = ReplicatedStorage:WaitForChild("Props")
 local Map: any = workspace:WaitForChild("Map")
+local Hub: any = workspace:WaitForChild("Hub")
 
 Players.CharacterAutoLoads = false
 
 ---------------------------------------------------------------- связь с клиентом
--- Net: сервер -> клиент (тип, данные). Act: клиент -> сервер ("LeaveHide")
+-- Net: сервер -> клиент (тип, данные). Act: клиент -> сервер (что сделать, значение)
 local Net = Instance.new("RemoteEvent")
 Net.Name = "Net"
 Net.Parent = ReplicatedStorage
@@ -23,14 +26,20 @@ local Act = Instance.new("RemoteEvent")
 Act.Name = "Act"
 Act.Parent = ReplicatedStorage
 
--- общее состояние раунда лежит в атрибутах папки, клиент их просто читает
+-- общее состояние лежит в атрибутах папки, клиент их просто читает
 local State = Instance.new("Folder")
 State.Name = "GameState"
-State:SetAttribute("Phase", "Waiting") -- Waiting | Playing | Won | Lost
+State:SetAttribute("Phase", "Hub") -- Hub | Starting | Playing | Won | Lost
 State:SetAttribute("Keys", 0)
-State:SetAttribute("Lives", 0)
+State:SetAttribute("KeysTotal", 0)
+State:SetAttribute("Lives", 0) -- общий запас возрождений
 State:SetAttribute("GateOpen", false)
+State:SetAttribute("Night", Config.DefaultNight) -- ночь идущего забега
+State:SetAttribute("Mode", "Solo") -- режим идущего забега
+State:SetAttribute("Leader", 0) -- UserId того, кто собрал отряд в сторожке
 State.Parent = ReplicatedStorage
+-- Атрибуты игрока: Night, Mode — его выбор в сторожке; InRun — участвует в забеге;
+-- Caught — пойман и ждёт; Out — возрождений не осталось; Escaped — сбежал; Hidden, Crouch, Flash.
 
 local function rootOf(plr: Player): BasePart?
 	local ch = plr.Character
@@ -58,8 +67,16 @@ local function prompt(parent: Instance, action: string, object: string, dist: nu
 	p.Parent = parent
 	return p
 end
+-- сообщение всем, кто в забеге
+local function tellRun(...: any)
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InRun") then
+			Net:FireClient(p, ...)
+		end
+	end
+end
 local function canAct(plr: Player): boolean
-	return playing() and feetOf(plr) ~= nil and not plr:GetAttribute("Hidden") and not plr:GetAttribute("Caught")
+	return playing() and plr:GetAttribute("InRun") == true and feetOf(plr) ~= nil and not plr:GetAttribute("Hidden") and not plr:GetAttribute("Caught")
 end
 
 ---------------------------------------------------------------- двери
@@ -130,7 +147,7 @@ local function targets(): { any }
 	local out = {}
 	for _, plr in Players:GetPlayers() do
 		local feet = feetOf(plr)
-		if feet and not plr:GetAttribute("Caught") and not plr:GetAttribute("Escaped") then
+		if feet and plr:GetAttribute("InRun") and not plr:GetAttribute("Caught") and not plr:GetAttribute("Escaped") then
 			local root = rootOf(plr) :: BasePart
 			local v = root.AssemblyLinearVelocity
 			local speed = Vector3.new(v.X, 0, v.Z).Magnitude
@@ -138,6 +155,7 @@ local function targets(): { any }
 				id = plr,
 				pos = feet,
 				speed = speed,
+				vel = Vector3.new(v.X, 0, v.Z),
 				crouch = plr:GetAttribute("Crouch") == true and speed < Config.CrouchSpeed + 1.5,
 				hidden = hideOf[plr] ~= nil,
 				immune = os.clock() < (immuneUntil[plr] or 0),
@@ -145,6 +163,15 @@ local function targets(): { any }
 		end
 	end
 	return out
+end
+
+local hidePoints: { any } = {} -- заполняется ниже, вместе с укрытиями
+local keyFolder = Instance.new("Folder")
+keyFolder.Name = "Keys"
+keyFolder.Parent = workspace
+local garden: { Vector3 } = {}
+for _, g in Map.GardenSpots:GetChildren() do
+	table.insert(garden, g.Position)
 end
 
 local brain = Brain.new({
@@ -162,12 +189,23 @@ local brain = Brain.new({
 	onState = function(s: string)
 		gardener:SetAttribute("State", s)
 	end,
+	hides = function()
+		return hidePoints
+	end,
+	keySpots = function()
+		local out = {}
+		for _, k in keyFolder:GetChildren() do
+			table.insert(out, (k :: Model):GetPivot().Position - Vector3.new(0, 3, 0))
+		end
+		return out
+	end,
+	garden = garden,
 }, Config.Monster, Map.MonsterSpawn.Position)
 gardener.CFrame = CFrame.new(brain.pos)
 gardener.Parent = workspace
 
 ---------------------------------------------------------------- укрытия
-type Spot = { model: any, occupant: Player?, prompt: ProximityPrompt }
+type Spot = { model: any, occupant: Player?, prompt: ProximityPrompt, pos: Vector3 }
 
 local function setVisible(ch: Model, visible: boolean)
 	for _, d in ch:GetDescendants() do
@@ -211,7 +249,8 @@ end
 for _, m in CollectionService:GetTagged("HideSpot") do
 	local model = m :: any
 	if model:IsDescendantOf(workspace) then
-		local spot: Spot = { model = model, occupant = nil, prompt = prompt(model.PromptPart, "Спрятаться", model:GetAttribute("Label"), 7) }
+		local spot: Spot = { model = model, occupant = nil, prompt = prompt(model.PromptPart, "Спрятаться", model:GetAttribute("Label"), 7), pos = model.Exit.Position - Vector3.new(0, 3, 0) }
+		table.insert(hidePoints, spot)
 		spot.prompt.Triggered:Connect(function(plr)
 			local root = rootOf(plr)
 			if not canAct(plr) or spot.occupant or not root then
@@ -232,18 +271,6 @@ for _, m in CollectionService:GetTagged("HideSpot") do
 		end)
 	end
 end
-Act.OnServerEvent:Connect(function(plr, what, value)
-	if what == "LeaveHide" then
-		if not plr:GetAttribute("Caught") then
-			leaveHide(plr)
-		end
-	elseif what == "Crouch" then
-		plr:SetAttribute("Crouch", value == true)
-	elseif what == "Flash" then
-		plr:SetAttribute("Flash", value == true)
-	end
-end)
-
 ---------------------------------------------------------------- записки
 for _, n in CollectionService:GetTagged("Note") do
 	if n:IsDescendantOf(workspace) then
@@ -257,10 +284,6 @@ for _, n in CollectionService:GetTagged("Note") do
 end
 
 ---------------------------------------------------------------- ключи и калитка
-local keyFolder = Instance.new("Folder")
-keyFolder.Name = "Keys"
-keyFolder.Parent = workspace
-
 local gatePrompt = prompt(Map.Gate.PromptPart, "Открыть замки", "Старая калитка", 10, 2.5)
 local gateParts: { Instance } = {}
 for _, d in Map.Gate.Locks:GetChildren() do
@@ -276,16 +299,20 @@ local function resetGate()
 	end
 end
 
-local function placeKeys()
+local function placeKeys(mode: string, players: number)
 	keyFolder:ClearAllChildren()
 	State:SetAttribute("Keys", 0)
 	local zones: { [string]: { BasePart } } = {}
+	local room: { [string]: number } = {}
 	for _, s in Map.KeySpots:GetChildren() do
 		local z = s:GetAttribute("Zone") :: string
 		zones[z] = zones[z] or {}
 		table.insert(zones[z], s)
+		room[z] = #zones[z]
 	end
-	for zone, count in Config.KeysPerZone do
+	local perZone, total = Rules.keys(Config, mode, players, room)
+	State:SetAttribute("KeysTotal", total)
+	for zone, count in perZone do
 		local list = zones[zone] or {}
 		rng:Shuffle(list)
 		for i = 1, math.min(count, #list) do
@@ -301,12 +328,12 @@ local function placeKeys()
 				taken = true
 				local n = (State:GetAttribute("Keys") :: number) + 1
 				State:SetAttribute("Keys", n)
-				brain.keys = n
-				Net:FireAllClients("KeyTaken", plr.DisplayName, n, Config.KeysTotal, key.Shaft.Position)
+				brain.keys = Rules.anger(Config, n, total)
+				tellRun("KeyTaken", plr.DisplayName, n, total, key.Shaft.Position)
 				key:Destroy()
 				-- Садовник чувствует пропажу и идёт проверить место
 				local feet = feetOf(plr)
-				if feet and n >= 2 then
+				if feet and brain.keys >= 2 then
 					task.delay(5, function()
 						if playing() then
 							brain:hear(feet)
@@ -322,7 +349,7 @@ gatePrompt.Triggered:Connect(function(plr)
 	if not canAct(plr) then
 		return
 	end
-	local left = Config.KeysTotal - (State:GetAttribute("Keys") :: number)
+	local left = (State:GetAttribute("KeysTotal") :: number) - (State:GetAttribute("Keys") :: number)
 	if left > 0 then
 		Net:FireClient(plr, "Toast", `Не хватает ключей: {left}`)
 		return
@@ -335,28 +362,22 @@ gatePrompt.Triggered:Connect(function(plr)
 	end
 	brain:enrage()
 	brain:hear(Vector3.new(0, 0, 168))
-	Net:FireAllClients("GateOpened")
+	tellRun("GateOpened")
 end)
 
----------------------------------------------------------------- раунд
-local roundId = 0
-local startRound: () -> ()
+---------------------------------------------------------------- забег
+local runId = 0
+local ready: { [Player]: boolean } = {}
+local mapSpawn, hubSpawn = Map.Spawn :: SpawnLocation, Hub.Spawn :: SpawnLocation
 
-local function spawnPlayer(plr: Player)
-	if plr.Parent ~= Players then
-		return
+local function inRun(): { Player }
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InRun") then
+			table.insert(out, p)
+		end
 	end
-	hideOf[plr] = nil
-	plr:SetAttribute("Hidden", nil)
-	plr:SetAttribute("Caught", nil)
-	plr:SetAttribute("Crouch", false)
-	immuneUntil[plr] = os.clock() + 10
-	local ok, err = pcall(function()
-		plr:LoadCharacterAsync()
-	end)
-	if not ok then
-		warn("Не удалось создать персонажа:", err)
-	end
+	return out
 end
 
 local function freeSpot(plr: Player)
@@ -368,37 +389,137 @@ local function freeSpot(plr: Player)
 	end
 end
 
-local function endRound(phase: string)
+local function spawnAt(plr: Player, where: SpawnLocation)
+	if plr.Parent ~= Players then
+		return
+	end
+	freeSpot(plr)
+	plr:SetAttribute("Hidden", nil)
+	plr:SetAttribute("Caught", nil)
+	plr:SetAttribute("Crouch", false)
+	immuneUntil[plr] = os.clock() + 10
+	plr.RespawnLocation = where
+	local ok, err = pcall(function()
+		plr:LoadCharacterAsync()
+	end)
+	if not ok then
+		warn("Не удалось создать персонажа:", err)
+	end
+end
+
+local function toHub(plr: Player)
+	for _, a in { "InRun", "Escaped", "Out" } do
+		plr:SetAttribute(a, nil)
+	end
+	spawnAt(plr, hubSpawn)
+end
+
+local function sleepGardener()
+	brain:reset(Map.MonsterSpawn.Position, 1e6)
+	gardener.CFrame = CFrame.new(brain.pos)
+end
+
+local function closeRun()
+	runId += 1
+	keyFolder:ClearAllChildren()
+	sleepGardener()
+	State:SetAttribute("Phase", "Hub")
+	for _, p in inRun() do
+		task.spawn(toHub, p)
+	end
+end
+
+local function endRun(phase: string)
 	if not playing() then
 		return
 	end
 	State:SetAttribute("Phase", phase)
-	local id = roundId
-	task.delay(Config.RestartDelay, function()
-		if id == roundId and #Players:GetPlayers() > 0 then
-			startRound()
+	local id = runId
+	task.delay(Config.ReturnDelay, function()
+		if id == runId then
+			closeRun()
 		end
 	end)
 end
 
-function startRound()
-	roundId += 1
+-- забег кончается, когда в саду больше некому бежать
+local function checkEnd()
+	local phase = State:GetAttribute("Phase")
+	local list = inRun()
+	if #list == 0 then
+		if phase ~= "Hub" then
+			closeRun()
+		end
+		return
+	end
+	if phase ~= "Playing" then
+		return
+	end
+	local anyEscaped = false
+	for _, p in list do
+		if p:GetAttribute("Escaped") then
+			anyEscaped = true
+		elseif not p:GetAttribute("Out") then
+			return
+		end
+	end
+	endRun(anyEscaped and "Won" or "Lost")
+end
+
+local function startRun(list: { Player }, night: number, mode: string)
+	if State:GetAttribute("Phase") ~= "Hub" or #list == 0 then
+		return
+	end
+	runId += 1
+	local id = runId
+	State:SetAttribute("Night", night)
+	State:SetAttribute("Mode", mode)
+	State:SetAttribute("Phase", "Starting")
+	table.clear(ready)
 	for _, d in doors do
+		d.autoClose = 0
 		setDoor(d, false)
 	end
 	resetGate()
-	placeKeys()
+	placeKeys(mode, #list)
+	State:SetAttribute("Lives", Rules.respawns(Config, night, mode, #list))
+	brain.cfg = Rules.monster(Config, night)
 	brain.keys = 0
 	brain.rage = false
-	brain:reset(Map.MonsterSpawn.Position, Config.GraceTime)
-	State:SetAttribute("Lives", Config.BaseLives + #Players:GetPlayers())
-	State:SetAttribute("Phase", "Playing")
-	for _, plr in Players:GetPlayers() do
-		freeSpot(plr)
-		plr:SetAttribute("Escaped", nil)
-		task.spawn(spawnPlayer, plr)
+	-- в мирную ночь он сразу у грядок
+	sleepGardener()
+	local from = brain.cfg.Peaceful and garden[1] or Map.MonsterSpawn.Position
+	brain:reset(from, 1e6)
+	gardener.CFrame = CFrame.new(from)
+	for _, p in list do
+		p:SetAttribute("InRun", true)
+		local root = rootOf(p)
+		if root then
+			root.Anchored = true
+		end
+		Net:FireClient(p, "Prepare")
 	end
-	Net:FireAllClients("RoundStart")
+	-- ждём, пока карта прогрузится у всех; того, кто завис, ждём не вечно
+	local t0 = os.clock()
+	while os.clock() - t0 < 20 and id == runId do
+		local waiting = false
+		for _, p in inRun() do
+			waiting = waiting or not ready[p]
+		end
+		if not waiting then
+			break
+		end
+		task.wait(0.1)
+	end
+	if id ~= runId then
+		return
+	end
+	State:SetAttribute("Phase", "Playing")
+	brain:reset(from, Config.Nights[night].Grace)
+	for _, p in inRun() do
+		task.spawn(spawnAt, p, mapSpawn)
+	end
+	checkEnd()
 end
 
 function onCatch(plr: Player)
@@ -413,29 +534,34 @@ function onCatch(plr: Player)
 	if root then
 		root.Anchored = true
 	end
-	local lives = math.max(0, (State:GetAttribute("Lives") :: number) - 1)
-	State:SetAttribute("Lives", lives)
-	Net:FireClient(plr, "Caught")
-	for _, other in Players:GetPlayers() do
+	local lives = State:GetAttribute("Lives") :: number
+	local out = lives <= 0
+	if out then
+		plr:SetAttribute("Out", true)
+	else
+		State:SetAttribute("Lives", lives - 1)
+	end
+	Net:FireClient(plr, "Caught", out, math.max(0, lives - 1))
+	for _, other in inRun() do
 		if other ~= plr then
-			Net:FireClient(other, "Toast", `Садовник поймал: {plr.DisplayName}`)
+			Net:FireClient(other, "Toast", out and `{plr.DisplayName} остаётся в саду` or `Садовник поймал: {plr.DisplayName}`)
 		end
 	end
-	local id = roundId
+	local id = runId
 	task.delay(Config.RespawnDelay, function()
-		if id ~= roundId then
+		if id ~= runId then
 			return
 		end
 		-- уводим его подальше от места, где появится игрок
 		brain:reset(Map.MonsterSpawn.Position, 5)
-		if lives > 0 then
-			spawnPlayer(plr)
+		if not out and plr:GetAttribute("InRun") then
+			spawnAt(plr, mapSpawn)
 		end
 	end)
-	if lives == 0 then
+	if out then
 		task.delay(2.5, function()
-			if id == roundId then
-				endRound("Lost")
+			if id == runId then
+				checkEnd()
 			end
 		end)
 	end
@@ -448,52 +574,220 @@ local function escaped(plr: Player)
 		root.Anchored = true
 	end
 	Net:FireClient(plr, "Escaped")
-	local all = true
-	for _, p in Players:GetPlayers() do
-		if not p:GetAttribute("Escaped") then
-			all = false
-		end
-	end
-	if all then
-		endRound("Won")
-	else
-		local id = roundId
-		task.delay(45, function() -- остальным даётся время добежать
-			if id == roundId then
-				endRound("Won")
+	checkEnd()
+	if playing() then
+		tellRun("Toast", `{plr.DisplayName} за калиткой. Осталось {Config.LastChance} секунд.`)
+		local id = runId
+		task.delay(Config.LastChance, function()
+			if id == runId then
+				endRun("Won")
 			end
 		end)
 	end
 end
 
+---------------------------------------------------------------- сторожка: выбор ночи, отряд, выход в сад
+local function party(): { Player }
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Mode") == "Party" and not p:GetAttribute("InRun") then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+-- главный — тот, кто собрал отряд; ушёл — передаём следующему
+local function syncLeader()
+	local list = party()
+	local lead = State:GetAttribute("Leader")
+	for _, p in list do
+		if p.UserId == lead then
+			return
+		end
+	end
+	State:SetAttribute("Leader", list[1] and list[1].UserId or 0)
+end
+local function isLeader(plr: Player): boolean
+	return State:GetAttribute("Leader") == plr.UserId
+end
+
+-- Сад в этом сервере один. Если он занят, желающие уезжают на отдельный сервер и начинают там.
+local departing: { [Player]: boolean } = {}
+local function depart(list: { Player }, night: number, mode: string)
+	if RunService:IsStudio() then
+		Net:FireClient(list[1], "Toast", "Сад занят. Дождитесь, пока закончится забег.")
+		return
+	end
+	for _, p in list do
+		departing[p] = true
+		Net:FireClient(p, "Toast", "В этом саду уже кто-то есть. Ищем вам другой…", 12)
+	end
+	local opt = Instance.new("TeleportOptions")
+	opt.ShouldReserveServer = true
+	opt:SetTeleportData({ night = night, mode = mode, count = #list })
+	local ok, err = pcall(function()
+		TeleportService:TeleportAsync(game.PlaceId, list, opt)
+	end)
+	if not ok then
+		warn("Переход не удался:", err)
+	end
+	task.delay(ok and 25 or 0, function()
+		for _, p in list do
+			if departing[p] then
+				departing[p] = nil
+				if p.Parent == Players then
+					Net:FireClient(p, "Toast", "Не получилось. Попробуйте ещё раз.")
+				end
+			end
+		end
+	end)
+end
+
+local lastStart: { [Player]: number } = {}
+local function goOut(plr: Player)
+	if plr:GetAttribute("InRun") or departing[plr] or not plr:GetAttribute("Loaded") or os.clock() - (lastStart[plr] or 0) < 1.5 then
+		return
+	end
+	lastStart[plr] = os.clock()
+	local mode, list = "Solo", { plr }
+	if plr:GetAttribute("Mode") == "Party" then
+		if not isLeader(plr) then
+			Net:FireClient(plr, "Toast", "Дверь открывает тот, кто собрал отряд.")
+			return
+		end
+		mode, list = "Party", {}
+		for _, p in party() do
+			if not p:GetAttribute("Loaded") then
+				Net:FireClient(plr, "Toast", `{p.DisplayName} ещё загружается`)
+				return
+			end
+			table.insert(list, p)
+		end
+	end
+	local night = plr:GetAttribute("Night") :: number
+	if State:GetAttribute("Phase") == "Hub" then
+		startRun(list, night, mode)
+	else
+		depart(list, night, mode)
+	end
+end
+
+prompt(Hub.Door, "Выйти в сад", "Дверь", 9).Triggered:Connect(goOut)
+prompt(Hub.Journal, "Открыть", "Садовый журнал", 8).Triggered:Connect(function(plr)
+	if not plr:GetAttribute("InRun") then
+		Net:FireClient(plr, "Journal")
+	end
+end)
+
+Act.OnServerEvent:Connect(function(plr, what, value)
+	if what == "LeaveHide" then
+		if not plr:GetAttribute("Caught") then
+			leaveHide(plr)
+		end
+	elseif what == "Crouch" then
+		plr:SetAttribute("Crouch", value == true)
+	elseif what == "Flash" then
+		plr:SetAttribute("Flash", value == true)
+	elseif what == "Loaded" then
+		plr:SetAttribute("Loaded", true)
+	elseif what == "Ready" then
+		ready[plr] = true
+	elseif what == "Quit" then -- вернуться в сторожку посреди забега
+		if plr:GetAttribute("InRun") and State:GetAttribute("Phase") ~= "Starting" then
+			toHub(plr)
+			checkEnd()
+		end
+	elseif plr:GetAttribute("InRun") then
+		return
+	elseif what == "Night" then
+		plr:SetAttribute("Night", Rules.night(value))
+	elseif what == "Mode" and value == "Solo" then
+		plr:SetAttribute("Mode", "Solo")
+		syncLeader()
+	elseif what == "Mode" and value == "Party" and plr:GetAttribute("Mode") ~= "Party" then
+		if #party() >= Config.Party.Max then
+			Net:FireClient(plr, "Toast", "В отряде больше нет места.")
+			return
+		end
+		plr:SetAttribute("Mode", "Party")
+		syncLeader()
+	elseif what == "Start" then
+		goOut(plr)
+	end
+end)
+
+---------------------------------------------------------------- игроки
+-- На отдельный сервер приезжают с уже выбранной ночью: начинаем, как только соберутся все.
+local arrival: { night: number, mode: string, count: number }? = nil
+local function arrive(plr: Player)
+	if game.PrivateServerId == "" or game.PrivateServerOwnerId ~= 0 then
+		return
+	end
+	local data = plr:GetJoinData().TeleportData :: any
+	if type(data) ~= "table" then
+		return
+	end
+	local night = Rules.night(data.night)
+	local mode = data.mode == "Party" and "Party" or "Solo"
+	plr:SetAttribute("Night", night)
+	plr:SetAttribute("Mode", mode)
+	if arrival then
+		return
+	end
+	local count = type(data.count) == "number" and math.clamp(data.count, 1, Config.Party.Max) or 1
+	arrival = { night = night, mode = mode, count = count }
+	task.spawn(function()
+		local t0 = os.clock()
+		local list = {}
+		while os.clock() - t0 < 45 do
+			list = {}
+			for _, p in Players:GetPlayers() do
+				if p:GetAttribute("Loaded") and not p:GetAttribute("InRun") then
+					table.insert(list, p)
+				end
+			end
+			if #list >= count then
+				break
+			end
+			task.wait(0.5)
+		end
+		startRun(list, night, mode)
+	end)
+end
+
 local function onPlayer(plr: Player)
+	plr:SetAttribute("Mode", "Solo")
+	plr:SetAttribute("Night", Rules.night(Config.DefaultNight))
+	arrive(plr)
+	syncLeader()
 	plr.CharacterAdded:Connect(function(ch)
 		local hum = ch:WaitForChild("Humanoid") :: Humanoid
 		hum.Died:Connect(function() -- упал под карту и т. п.: просто возвращаем
 			freeSpot(plr)
-			local id = roundId
+			local id = runId
 			task.wait(3)
-			if id == roundId and playing() and not plr:GetAttribute("Caught") then
-				spawnPlayer(plr)
+			if plr:GetAttribute("Caught") or plr:GetAttribute("Escaped") or plr:GetAttribute("Out") then
+				return
+			end
+			if not plr:GetAttribute("InRun") then
+				spawnAt(plr, hubSpawn)
+			elseif id == runId and playing() then
+				spawnAt(plr, mapSpawn)
 			end
 		end)
 	end)
-	if playing() then
-		State:SetAttribute("Lives", (State:GetAttribute("Lives") :: number) + 1)
-		spawnPlayer(plr)
-	elseif State:GetAttribute("Phase") == "Waiting" then
-		startRound()
-	end
+	spawnAt(plr, hubSpawn)
 end
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(plr)
 	freeSpot(plr)
-	immuneUntil[plr] = nil
-	if #Players:GetPlayers() <= 1 then
-		State:SetAttribute("Phase", "Waiting")
-		roundId += 1
-	end
+	immuneUntil[plr], ready[plr], departing[plr], lastStart[plr] = nil, nil, nil, nil
+	plr:SetAttribute("InRun", nil)
+	plr:SetAttribute("Mode", "Solo")
+	syncLeader()
+	checkEnd()
 end)
+sleepGardener()
 for _, plr in Players:GetPlayers() do
 	task.spawn(onPlayer, plr)
 end
@@ -535,7 +829,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local z: BasePart = Map.Gate.EscapeZone
 		for _, plr in Players:GetPlayers() do
 			local root = rootOf(plr)
-			if root and not plr:GetAttribute("Escaped") and not plr:GetAttribute("Caught") then
+			if root and plr:GetAttribute("InRun") and not plr:GetAttribute("Escaped") and not plr:GetAttribute("Caught") then
 				local q = z.CFrame:PointToObjectSpace(root.Position)
 				if math.abs(q.X) < z.Size.X / 2 and math.abs(q.Z) < z.Size.Z / 2 then
 					escaped(plr)

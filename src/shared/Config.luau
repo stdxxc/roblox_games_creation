@@ -2,14 +2,85 @@
 local Config = {
 	GameTitle = "ПОСЛЕДНЯЯ КАЛИТКА",
 
-	KeysTotal = 5,
-	-- сколько ключей прячется в каждой зоне (сумма должна быть равна KeysTotal)
+	-- сколько ключей прячется в каждой зоне в соло
 	KeysPerZone = { Maze = 3, House = 1, Yard = 1 },
+	AngerSteps = 5, -- столько прибавок ChasePerKey он получит, когда найдены все ключи
 
-	BaseLives = 2, -- общий запас попыток: BaseLives + число игроков
+	Party = {
+		Max = 6, -- сколько игроков помещается в отряд
+		KeysPerZone = { Maze = 4, House = 2, Yard = 2 }, -- отряд из двух
+		ExtraKeys = 1, -- ещё столько в каждую зону за каждую следующую пару игроков
+		RespawnsPerFriend = 1, -- прибавка к общему запасу возрождений за каждого напарника
+	},
+
+	DefaultNight = 3,
+	-- Ночи: Respawns — запас возрождений, Grace — секунд покоя в начале.
+	-- Monster — чем он отличается от раздела Monster ниже; ночь 3 играет ровно по нему.
+	Nights = {
+		[0] = {
+			Name = "Выходной",
+			Text = "Он возится в огороде и не поднимает головы. Можно спокойно осмотреть дом, сад и лабиринт.",
+			Speed = 0, Mind = 0, Senses = 0,
+			Respawns = 5, Grace = 3,
+			Monster = { Peaceful = true, PatrolSpeed = 5 },
+		},
+		[1] = {
+			Name = "Дремота",
+			Text = "Бредёт по саду, почти засыпая. Замечает не сразу и быстро бросает искать.",
+			Speed = 1, Mind = 1, Senses = 1,
+			Respawns = 4, Grace = 40,
+			Monster = {
+				PatrolSpeed = 6, InvestigateSpeed = 8.5, ChaseSpeed = 10.5, ChasePerKey = 0.2, RageSpeed = 13.5,
+				SightRange = 40, SightRangeCrouch = 14, NoticeTime = 1.2, CloseSense = 2, HearSprint = 24, HearWalk = 8,
+				LoseTime = 1.2, SearchTime = 7, HideSeenTime = 0.7, NearBias = 0.35,
+			},
+		},
+		[2] = {
+			Name = "Обход",
+			Text = "Обходит свои владения. Бег услышит, но от него ещё можно оторваться.",
+			Speed = 2, Mind = 1, Senses = 2,
+			Respawns = 3, Grace = 30,
+			Monster = {
+				PatrolSpeed = 7, InvestigateSpeed = 10, ChaseSpeed = 11.5, ChasePerKey = 0.35, RageSpeed = 15,
+				SightRange = 52, SightRangeCrouch = 19, NoticeTime = 0.8, CloseSense = 3, HearSprint = 30, HearWalk = 12,
+				LoseTime = 1.6, SearchTime = 10, HideSeenTime = 1, NearBias = 0.5,
+			},
+		},
+		[3] = {
+			Name = "Ночная смена",
+			Text = "Он на работе. Видит, слышит и с каждым ключом становится быстрее.",
+			Speed = 3, Mind = 2, Senses = 3,
+			Respawns = 2, Grace = 25,
+		},
+		[4] = {
+			Name = "Облава",
+			Text = "Помнит, куда вы бежали, и срезает путь. Иногда заглядывает в укрытия.",
+			Speed = 4, Mind = 4, Senses = 4,
+			Respawns = 1, Grace = 15,
+			Monster = {
+				PatrolSpeed = 9, InvestigateSpeed = 13, ChaseSpeed = 13.8, ChasePerKey = 0.5, RageSpeed = 16.8,
+				SightRange = 72, SightRangeCrouch = 30, NoticeTime = 0.4, CloseSense = 6, HearSprint = 44, HearWalk = 21,
+				LoseTime = 3, SearchTime = 17, HideSeenTime = 2, NearBias = 0.7,
+				Lead = 0.35, Track = true, HideCheck = 0.35, KeyBias = 0.2,
+			},
+		},
+		[5] = {
+			Name = "Жатва",
+			Text = "Быстрый, внимательный и терпеливый. Проверяет укрытия, сторожит ключи. Возрождений нет.",
+			Speed = 5, Mind = 5, Senses = 5,
+			Respawns = 0, Grace = 8,
+			Monster = {
+				PatrolSpeed = 10.5, InvestigateSpeed = 14.5, ChaseSpeed = 14.8, ChasePerKey = 0.5, RageSpeed = 17.4,
+				SightRange = 85, SightRangeCrouch = 36, SightCos = 0.2, NoticeTime = 0.25, CloseSense = 8, HearSprint = 54, HearWalk = 26,
+				LoseTime = 4, SearchTime = 22, HideSeenTime = 3, NearBias = 0.8,
+				Lead = 0.55, Track = true, HideCheck = 0.7, KeyBias = 0.35,
+			},
+		},
+	},
+
 	RespawnDelay = 4.5,
-	GraceTime = 25, -- секунд покоя в начале раунда
-	RestartDelay = 14,
+	ReturnDelay = 9, -- через сколько секунд после финала все возвращаются в сторожку
+	LastChance = 45, -- сколько ждать остальных, когда первый уже сбежал
 
 	WalkSpeed = 10,
 	SprintSpeed = 18,
@@ -35,10 +106,15 @@ local Config = {
 		SearchTime = 13,
 		HideSeenTime = 1.3, -- если спрятаться на глазах, найдёт
 		NearBias = 0.6, -- доля патрульных точек рядом с игроками
+		-- ум: включается в трудные ночи
+		Lead = 0, -- на сколько секунд вперёд угадывает, куда вы бежите
+		Track = false, -- потеряв вас, идёт по следу, а не ищет наугад
+		HideCheck = 0, -- шанс, что при поиске он заглянет в ближайшее укрытие
+		HideCheckTime = 1.6, -- столько стоит у укрытия, прежде чем открыть: можно выскочить
+		KeyBias = 0, -- доля патрульных точек рядом с оставшимися ключами
 	},
 
 	Brightness = -0.2, -- общая яркость картинки: 0.5 светлее, -0.5 темнее
-
 
 	LightningFlashes = true, -- поставьте false, если вспышки мешают
 	WindowHands = true, -- руки за окнами дома во время молний
@@ -82,7 +158,7 @@ local Config = {
 	Notes = {
 		{
 			Title = "Записка у входа",
-			Text = "Если вы это читаете — ворота за вами уже закрыты.\n\nВыход один: старая калитка за лабиринтом. На ней пять замков. Он сам их повесил и сам разнёс ключи: три оставил в живой изгороди, один в доме, один — там, где копает землю или хоронит.",
+			Text = "Если вы это читаете — ворота за вами уже закрыты.\n\nВыход один: старая калитка за лабиринтом. Он сам навесил на неё замки и сам разнёс ключи: больше всего оставил в живой изгороди, остальные — в доме и там, где копает землю или хоронит.",
 		},
 		{
 			Title = "Дневник хозяйки",

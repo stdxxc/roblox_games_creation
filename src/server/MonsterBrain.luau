@@ -10,7 +10,9 @@ export type Target = {
 	crouch: boolean,
 	hidden: boolean,
 	immune: boolean,
+	vel: Vector3?, -- куда бежит, студов в секунду
 }
+export type HidePoint = { pos: Vector3, occupant: any } -- pos: где встать, чтобы открыть
 export type Deps = {
 	nav: any,
 	rng: () -> number,
@@ -18,6 +20,9 @@ export type Deps = {
 	canSee: (from: Vector3, to: Vector3) -> boolean,
 	onCatch: (id: any) -> (),
 	onState: (state: string) -> (),
+	hides: (() -> { HidePoint })?,
+	keySpots: (() -> { Vector3 })?, -- где лежат ненайденные ключи
+	garden: { Vector3 }?, -- грядки для мирной ночи
 }
 
 local EYE = Vector3.new(0, 7, 0)
@@ -39,6 +44,9 @@ function Brain.new(deps: Deps, cfg: any, pos: Vector3)
 	self.clock = 0
 	self.target = nil :: any
 	self.goal = pos
+	self.lastPos = nil :: Vector3? -- где видел в последний раз и куда тот бежал
+	self.lastVel = Vector3.zero
+	self.check = nil :: any -- укрытие, которое идёт проверять
 	return self
 end
 
@@ -66,24 +74,26 @@ function Brain.reset(self: any, pos: Vector3, idle: number)
 	self.path = nil
 	self.target = nil
 	self.notice, self.lastSeen = {}, {}
+	self.lastPos, self.check = nil, nil
 	self.timer = idle
 	self:_set("Idle")
 end
 
 -- шум или приманка: пойти проверить
 function Brain.hear(self: any, pos: Vector3)
-	if self.state == "Chase" or self.state == "Idle" then
+	if self.state == "Chase" or self.state == "Idle" or self.state == "Drag" or self.cfg.Peaceful then
 		return
 	end
 	if self.state == "Investigate" and (self.goal - pos).Magnitude < 10 then
 		return
 	end
+	self.check = nil
 	self:_set("Investigate")
 	self:_go(pos)
 end
 
 function Brain.enrage(self: any)
-	self.rage = true
+	self.rage = not self.cfg.Peaceful
 end
 
 function Brain._speed(self: any): number
@@ -99,9 +109,13 @@ end
 function Brain._pickPatrol(self: any)
 	local rng, nav = self.deps.rng, self.deps.nav
 	local ts = self.deps.targets()
+	local keys = self.deps.keySpots and self.deps.keySpots() or {}
 	for _ = 1, 8 do
 		local p = nav:randomCell(rng)
-		if #ts > 0 and rng() < self.cfg.NearBias then
+		if #keys > 0 and rng() < (self.cfg.KeyBias or 0) then
+			-- сторожит то, что ещё не украли
+			p = nav:posOf(nav:nearest(keys[math.floor(rng() * #keys) + 1]))
+		elseif #ts > 0 and rng() < self.cfg.NearBias then
 			-- «режиссёр»: держим его неподалёку от кого-то из игроков, но не прямо на нём
 			local t = ts[math.floor(rng() * #ts) + 1]
 			for _ = 1, 24 do
@@ -191,6 +205,63 @@ function Brain._catch(self: any, id: any)
 	self.deps.onCatch(id)
 end
 
+-- потерял из виду: куда идти искать
+function Brain._startSearch(self: any)
+	local c, rng = self.cfg, self.deps.rng
+	self.target = nil
+	self.timer = c.SearchTime
+	self:_set("Search")
+	self.path = nil
+	self.check = nil
+	local from = self.lastPos or self.pos
+	if self.deps.hides and rng() < (c.HideCheck or 0) then
+		-- одно из трёх ближайших укрытий: он не знает точно, где вы
+		local near = {}
+		for _, h in self.deps.hides() do
+			local d = (h.pos - from).Magnitude
+			if d < 26 then
+				table.insert(near, { h = h, d = d })
+			end
+		end
+		table.sort(near, function(a, b)
+			return a.d < b.d
+		end)
+		local q = near[math.floor(rng() * math.min(3, #near)) + 1]
+		if q and self:_go(q.h.pos) then
+			self.check = { pos = q.h.pos, wait = c.HideCheckTime }
+			return
+		end
+	end
+	if c.Track then
+		local v = self.lastVel
+		local ahead = v.Magnitude > 3 and v.Unit * 14 or Vector3.zero
+		local id = self.deps.nav:nearest(from + ahead) or self.deps.nav:nearest(from)
+		if id then
+			self:_go(self.deps.nav:posOf(id))
+		end
+	end
+end
+
+-- мирная ночь: ходит между грядками и копает
+function Brain._garden(self: any, dt: number)
+	if self.state == "Work" then
+		if self.timer <= 0 then
+			local g = self.deps.garden or {}
+			self:_set("Garden")
+			if #g > 0 then
+				self:_go(g[math.floor(self.deps.rng() * #g) + 1])
+			end
+		end
+	else
+		self:_set("Garden")
+		self:_move(dt)
+		if not self.path then
+			self.timer = 5 + self.deps.rng() * 7
+			self:_set("Work")
+		end
+	end
+end
+
 -- игрок спрятался у монстра на глазах: идём и вытаскиваем
 function Brain.dragOut(self: any, id: any, pos: Vector3)
 	self.target = id
@@ -203,10 +274,16 @@ function Brain.update(self: any, dt: number)
 	self.clock += dt
 	self.timer -= dt
 	if self.state == "Idle" then
-		if self.timer <= 0 then
+		if self.timer <= 0 and c.Peaceful then
+			self:_garden(dt)
+		elseif self.timer <= 0 then
 			self:_set("Patrol")
 			self:_pickPatrol()
 		end
+		return
+	end
+	if c.Peaceful then
+		self:_garden(dt)
 		return
 	end
 
@@ -236,6 +313,9 @@ function Brain.update(self: any, dt: number)
 		local d = (t.pos - self.pos).Magnitude
 		if self:sees(t) then
 			self.lastSeen[t.id] = self.clock
+			if t.id == self.target or self.target == nil then
+				self.lastPos, self.lastVel = t.pos, t.vel or Vector3.zero
+			end
 			self.notice[t.id] = (self.notice[t.id] or 0) + dt * (d < 16 and 2 or 1)
 			if self.notice[t.id] >= c.NoticeTime and d < bestD then
 				best, bestD = t, d
@@ -263,10 +343,7 @@ function Brain.update(self: any, dt: number)
 	if self.state == "Chase" then
 		local unseen = self.clock - (chaseT and self.lastSeen[chaseT.id] or -99)
 		if not chaseT or chaseT.immune or chaseT.hidden or (unseen > c.LoseTime and not self.rage) then
-			self.target = nil
-			self.timer = c.SearchTime
-			self:_set("Search")
-			self.path = nil
+			self:_startSearch()
 		else
 			local d = chaseT.pos - self.pos
 			local flat = Vector3.new(d.X, 0, d.Z).Magnitude
@@ -277,7 +354,17 @@ function Brain.update(self: any, dt: number)
 			self.repath -= dt
 			if self.repath <= 0 or not self.path then
 				self.repath = 0.35
-				self:_go(chaseT.pos)
+				local goal = chaseT.pos
+				local v = chaseT.vel
+				if v and (c.Lead or 0) > 0 and unseen < 0.3 and flat > 12 then
+					-- бежит не за вами, а туда, где вы сейчас окажетесь
+					local id = self.deps.nav:nearest(goal + v * (c.Lead * math.min(1, flat / 30)))
+					local p = id and self.deps.nav:posOf(id)
+					if p and math.abs(p.Y - goal.Y) < 4 and (p - goal).Magnitude < 14 then
+						goal = p
+					end
+				end
+				self:_go(goal)
 			end
 			self:_move(dt)
 			if not self.path and flat < 14 and math.abs(d.Y) < 4 and unseen < 0.3 then
@@ -294,6 +381,24 @@ function Brain.update(self: any, dt: number)
 	end
 
 	self:_move(dt)
+	if self.check and self.state == "Search" then
+		-- подошёл к укрытию: замирает и только потом открывает
+		self.timer = math.max(self.timer, 3)
+		if not self.path then
+			self.check.wait -= dt
+			if self.check.wait <= 0 then
+				local at = self.check.pos
+				self.check = nil
+				for _, h in (self.deps.hides :: any)() do
+					if h.occupant ~= nil and (h.pos - at).Magnitude < 1 then
+						self:_catch(h.occupant)
+						return
+					end
+				end
+			end
+		end
+		return
+	end
 	if self.state == "Investigate" then
 		if not self.path then
 			self.timer = c.SearchTime * 0.6

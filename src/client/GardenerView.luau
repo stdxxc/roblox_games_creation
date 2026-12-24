@@ -13,6 +13,7 @@ local pos, look = Vector3.zero, Vector3.new(0, 0, 1)
 local lastPos = Vector3.zero
 local phase, speed, headYaw = 0, 0, 0
 local stepSide = 1
+local lastDig = 0
 local eyeLight: SpotLight
 local eyeBeams: { Beam } = {}
 -- темп шагов зависит только от того, заметил ли он игрока, а не от расстояния до вас
@@ -88,6 +89,11 @@ function View.start()
 	View.state = root:GetAttribute("State") :: string
 end
 
+-- опасен ли он сейчас; в мирную ночь он занят грядками, и свечи с фонариком его не боятся
+function View.awake(): boolean
+	return View.state ~= "Idle" and View.state ~= "Garden" and View.state ~= "Work"
+end
+
 function View.jumpscare(cam: CFrame)
 	scare = { cam = cam, start = os.clock() }
 end
@@ -134,6 +140,8 @@ function View.update(dt: number)
 	local rel = base:PointToObjectSpace(cam)
 	if rel.Magnitude < 40 and not Players.LocalPlayer:GetAttribute("Hidden") and chasing then
 		want = math.clamp(math.atan2(-rel.X, -rel.Z), -1.1, 1.1)
+	elseif View.state == "Work" then
+		want = 0
 	elseif walk < 0.2 or View.state == "Search" then
 		want = math.sin(t * 0.9) * 0.9
 	end
@@ -142,6 +150,15 @@ function View.update(dt: number)
 	local lean = chasing and -0.24 or -0.1
 	local arm = chasing and 1.1 or 0
 	local shake = 0
+	local digL, digR = 0, 0
+	if View.state == "Work" then -- склонился над грядкой и подрезает
+		local d = math.sin(t * 2.4)
+		lean, digL, digR = -0.62 + d * 0.05, 0.9, 1 + d * 0.35
+		if d > 0.95 and t - lastDig > 1 then
+			lastDig = t
+			Sounds.play("Rustle", audio, 0.8, 0.8 + math.random() * 0.3)
+		end
+	end
 	if scare then
 		-- вплотную к камере, лицом к игроку
 		local e = os.clock() - scare.start
@@ -154,7 +171,7 @@ function View.update(dt: number)
 		lean, arm, headYaw, walk = 0, 2.2, 0, 0
 		shake = 0.09
 	end
-	eyeLight.Brightness = scare and 0 or 5 -- в скримере не слепим, лицо должно быть видно
+	eyeLight.Brightness = scare and 0 or View.state == "Work" and 1.5 or 5 -- в скримере не слепим, лицо должно быть видно
 	local eye = workspace.CurrentCamera.CFrame.Position
 	for _, b in eyeBeams do
 		-- камера рядом с лучом видела бы его плоской полосой во весь экран: остаётся только сам свет
@@ -176,8 +193,8 @@ function View.update(dt: number)
 		return (math.random() - 0.5) * 2 * shake
 	end
 	local headA = CFrame.Angles(-lean * 0.7 + r(), headYaw + r(), math.sin(t * 0.7) * 0.12 + r())
-	local armL = CFrame.Angles(-s * 0.45 * walk + arm, 0, -0.06)
-	local armR = CFrame.Angles(s * 0.35 * walk + arm * 1.25, 0, 0.06)
+	local armL = CFrame.Angles(-s * 0.45 * walk + arm + digL, 0, -0.06)
+	local armR = CFrame.Angles(s * 0.35 * walk + arm * 1.25 + digR, 0, 0.06)
 	for i, p in pieces do
 		local c: CFrame
 		if p.limb == "Head" or p.limb == "ArmL" or p.limb == "ArmR" then

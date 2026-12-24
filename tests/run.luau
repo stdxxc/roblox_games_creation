@@ -47,6 +47,9 @@ for _, h in map.hides do
 	reach("укрытие", V3.new(h[1], h[2], h[3]), 2.2)
 end
 reach("калитка", V3.new(0, 0, 173), 2)
+for _, g in map.garden do
+	reach("грядка", V3.new(g[1], g[2], g[3]), 2.2)
+end
 for _, p in { V3.new(24, 1, 12), V3.new(-24, 1, 5), V3.new(24, 1, -17), V3.new(-20, 14, 14), V3.new(-22, 14, -14), V3.new(26, 14, 12), V3.new(22, 14, -14), V3.new(-20, 27, 5), V3.new(22, 27, 5), V3.new(-90, 0, 22), V3.new(88, 0, 16), V3.new(88, 0, -30) } do
 	reach("комната", p, 3)
 end
@@ -187,17 +190,104 @@ if want("patrol") then -- долгий патруль: не застревает
 	check(#s == 5, "патруль посещает не все зоны")
 end
 
+local Rules = load("src/shared/Rules.luau")
+if want("patrol") then -- мирная ночь: копает грядки, никого не трогает, даже если толкаться рядом
+	local spots = {}
+	for _, g in map.garden do table.insert(spots, V3.new(g[1], g[2], g[3])) end
+	local t = T("p", spots[1] + V3.new(2, 0, 0))
+	t.speed = 18
+	local b, log = mk(spots[1], { t })
+	b.cfg, b.deps.garden = Rules.monster(Config, 0), spots
+	b:enrage()
+	local far, places = 0, {}
+	run(b, 300, function()
+		b:hear(V3.new(0, 1, 0))
+		far = math.max(far, (b.pos - V3.new(60, 0, -28)).Magnitude)
+		if b.state == "Work" then places[`{math.floor(b.pos.X)}:{math.floor(b.pos.Z)}`] = true end
+		return
+	end)
+	local n = 0
+	for _ in places do n += 1 end
+	print(`  мирная ночь: грядок {n}, дальше всего от огорода {math.floor(far)} студов`)
+	check(#log.caught == 0 and not log.states.Chase and not log.states.Investigate, "в мирную ночь погнался за игроком")
+	check(n >= 4 and far < 45, "в мирную ночь не работает в огороде")
+end
+if want("brain") then -- ночи: чем дальше, тем опаснее, но от него всегда можно убежать
+	local last
+	for n = 1, 5 do
+		local m = Rules.monster(Config, n)
+		if last then
+			for _, k in { "PatrolSpeed", "ChaseSpeed", "RageSpeed", "SightRange", "HearSprint", "HearWalk", "SearchTime", "LoseTime" } do
+				check(m[k] > last[k], `ночь {n}: {k} не растёт`)
+			end
+			check(m.NoticeTime < last.NoticeTime, `ночь {n}: NoticeTime не уменьшается`)
+			check(Config.Nights[n].Respawns <= Config.Nights[n - 1].Respawns, `ночь {n}: возрождений больше, чем раньше`)
+		end
+		check(math.max(m.RageSpeed, m.ChaseSpeed + m.ChasePerKey * Config.AngerSteps) < Config.SprintSpeed, `ночь {n}: быстрее бегущего игрока`)
+		last = m
+	end
+	for k, v in Config.Monster do
+		check(Rules.monster(Config, 3)[k] == v, "ночь 3 отличается от раздела Monster")
+	end
+end
+if want("brain") then -- трудная ночь: проверяет укрытие, но сперва даёт шанс выскочить
+	local at = V3.new(6, 1, 18)
+	for _, leaves in { false, true } do
+		local t = T("p", V3.new(6, 1, 20))
+		t.hidden = true
+		local spot = { pos = at, occupant = "p" }
+		local b, log = mk(V3.new(6, 1, -10), { t })
+		b.cfg = Rules.monster(Config, 5)
+		b.cfg.HideCheck = 1
+		b.deps.hides = function() return { spot } end
+		b.lastPos = t.pos
+		b:_startSearch()
+		check(b.check ~= nil, "не пошёл проверять укрытие")
+		local arrived
+		run(b, 12, function(s)
+			if not arrived and not b.path then
+				arrived = s
+				if leaves then spot.occupant = nil end
+			end
+			return #log.caught > 0
+		end)
+		check(#log.caught == (leaves and 0 or 1), leaves and "поймал в пустом укрытии" or "не проверил занятое укрытие")
+	end
+	for n = 1, 3 do
+		check(Rules.monster(Config, n).HideCheck == 0, "лёгкая ночь не должна проверять укрытия")
+	end
+end
+if want("brain") then -- трудная погоня с упреждением догоняет идущего по холлу и не ломается
+	local t = T("p", V3.new(6, 1, 20))
+	t.vel = V3.new(-10, 0, 0)
+	local b, log = mk(V3.new(6, 1, -10), { t })
+	b.cfg = Rules.monster(Config, 5)
+	b.look = V3.new(0, 0, 1) b.state = "Patrol"
+	run(b, 20, function() return #log.caught > 0 end)
+	check(#log.caught == 1, "на пятой ночи не поймал игрока в холле")
+end
+
 if want("nav") then
 	section("Ключи")
-	local n = {}
-	for _, s in map.spots do n[s.zone] = (n[s.zone] or 0) + 1 end
-	local sum = 0
-	for z, k in Config.KeysPerZone do
-		sum += k
-		check((n[z] or 0) > k, `в зоне {z} мало точек`)
-		print(`  {z}: {n[z]} точек, ключей {k}`)
+	local room = {}
+	for _, s in map.spots do room[s.zone] = (room[s.zone] or 0) + 1 end
+	local solo, soloTotal = Rules.keys(Config, "Solo", 1, room)
+	print(`  соло: {soloTotal} (лабиринт {solo.Maze}, дом {solo.House}, двор {solo.Yard})`)
+	check(soloTotal == 5, "в соло должно быть 5 ключей")
+	local prev, prevLives = soloTotal, 0
+	for n = 1, Config.Party.Max do
+		local k, total = Rules.keys(Config, "Party", n, room)
+		local lives = Rules.respawns(Config, 3, "Party", n)
+		print(`  пати {n}: {total} (лабиринт {k.Maze}, дом {k.House}, двор {k.Yard}), возрождений на всех {lives}`)
+		for z in solo do
+			check(k[z] > solo[z], `пати {n}: в зоне {z} ключей не больше, чем в соло`)
+			check(k[z] < room[z], `пати {n}: в зоне {z} мало мест`)
+		end
+		check(total >= prev and lives > prevLives - 1, `пати {n}: правила не растут`)
+		prev, prevLives = total, lives
 	end
-	check(sum == Config.KeysTotal, "KeysPerZone не равно KeysTotal")
+	check(Rules.night("x") == 3 and Rules.night(99) == 5 and Rules.night(-4) == 0 and Rules.night(0 / 0) == 3, "неверная ночь не отсеивается")
+	check(Rules.anger(Config, 5, 5) == 5 and Rules.anger(Config, 8, 8) == 5, "ярость зависит от числа ключей, а не от доли")
 end
 print(fails == 0 and "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" or `ОШИБОК: {fails}`)
 if fails > 0 then require("@lune/process").exit(1) end

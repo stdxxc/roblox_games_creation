@@ -2,7 +2,6 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Sounds = require(script.Parent.Sounds)
 local Gardener = require(script.Parent.GardenerView)
 
@@ -51,7 +50,7 @@ local scarecrows: { { model: Model, pivot: CFrame } } = {}
 local INSIDE = { "Creak", "Creak", "Creak", "Groan", "Groan", "Knock", "Drip", "Drip", "Gust" }
 local OUTSIDE = { "Rustle", "Rustle", "Rustle", "Owl", "Gust", "Gust", "Drip", "Creak" }
 local function inHouse(p: Vector3): boolean
-	return math.abs(p.X) < 36 and math.abs(p.Z) < 24
+	return math.abs(p.X) < 36 and math.abs(p.Z) < 24 or p.Z < -1000 -- особняк или сторожка
 end
 
 function World.start()
@@ -113,7 +112,7 @@ function World.start()
 		while true do
 			local cam = workspace.CurrentCamera.CFrame.Position
 			local g = Gardener.position
-			local awake = Gardener.state ~= "Idle"
+			local awake = Gardener.awake()
 			local t = os.clock()
 			for _, f in flames do
 				local p = f.part.Position

@@ -20,10 +20,12 @@ local function emitter(parent: BasePart, props: { [string]: any }): ParticleEmit
 	return e
 end
 
-function Weather.start(map: Instance)
+function Weather.start(map: Instance, hub: Instance)
 	roof.FilterType = Enum.RaycastFilterType.Include
-	roof.FilterDescendantsInstances = { map }
-	for _, p in (map :: any).RainZones:GetChildren() do
+	roof.FilterDescendantsInstances = { map, hub }
+	local areas = (map :: any).RainZones:GetChildren()
+	table.move((hub :: any).RainZones:GetChildren(), 1, 1e3, #areas + 1, areas)
+	for _, p in areas do
 		local area = p.Size.X * p.Size.Z
 		local ground = Instance.new("Part")
 		ground.Name = "Splash"

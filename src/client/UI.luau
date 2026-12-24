@@ -83,12 +83,12 @@ local bar = make("Frame", {
 function UI.showHud(on: boolean)
 	hud.Visible = on
 end
-function UI.status(keys: number, total: number, left: number, gate: boolean)
+function UI.status(keys: number, total: number, left: number, gate: boolean, party: boolean)
 	objective.Text = gate and "Бегите через калитку!"
 		or keys >= total and "Откройте старую калитку за лабиринтом"
 		or `Найдите ключи: {keys} / {total}`
 	objective.TextColor3 = gate and Color3.fromRGB(220, 90, 70) or PAPER
-	lives.Text = `Попыток осталось: {left}`
+	lives.Text = left == 0 and "Возрождений не осталось" or party and `Возрождений на всех: {left}` or `Возрождений: {left}`
 end
 function UI.stamina(k: number)
 	bar.Size = UDim2.fromScale(k, 1)
@@ -246,5 +246,17 @@ function UI.clearCard()
 	tween(title, 0.7, { TextTransparency = 1 })
 	tween(sub, 0.7, { TextTransparency = 1 })
 end
+-- тонкая полоса под титром, пока сад прогружается; nil — убрать
+local loadBack = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.455), Size = UDim2.new(0.36, 0, 0, 2), BackgroundColor3 = PAPER, BackgroundTransparency = 0.85, Visible = false, ZIndex = 21 })
+local loadBar = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(214, 140, 70), ZIndex = 22 }, loadBack)
+function UI.progress(k: number?)
+	loadBack.Visible = k ~= nil
+	if k == 0 then
+		loadBar.Size = UDim2.fromScale(0, 1)
+	elseif k then
+		tween(loadBar, 0.3, { Size = UDim2.fromScale(k, 1) })
+	end
+end
+UI.make = make
 UI.RED = RED
 return UI

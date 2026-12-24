@@ -12,7 +12,7 @@ local MODES = {
 local timers: { [Player]: number } = {}
 
 local function onWood(p: Vector3): boolean
-	return math.abs(p.X) < 36.5 and math.abs(p.Z) < 24.5 or (math.abs(p.X) < 10 and p.Z > 24 and p.Z < 31.5)
+	return math.abs(p.X) < 36.5 and math.abs(p.Z) < 24.5 or (math.abs(p.X) < 10 and p.Z > 24 and p.Z < 31.5) or p.Z < -1000
 end
 
 function Steps.start()

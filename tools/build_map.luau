@@ -1547,6 +1547,237 @@ do
 	B(-10, 10, 0, 30, 214, 215, C.stone, M.SmoothPlastic, { t = 1, nq = true, shadow = false, name = "Barrier" })
 end
 
+---------------------------------------------------------------- сторожка: место, где собираются перед забегом
+-- Стоит далеко от карты и живёт в своей папке. Игрок появляется лицом к столу с журналом, за столом дверь в сад.
+local HUB = CFrame.new(0, 1, -1400)
+local HubF = Instance.new("Folder")
+HubF.Name = "Hub"
+do
+	local keepSeed, keepCur = seed, cur
+	seed = 5150
+	cur = new("Folder", "Lodge", HubF)
+	local b = at(HUB)
+	local HW, HD, HH = 15, 11, 11 -- половина ширины, половина глубины, высота
+	local PL, WD = rgb(84, 74, 58), rgb(66, 48, 36)
+	-- пол, потолок, балки
+	b(HW * 2 + 2, 1.4, HD * 2 + 2, 0, -0.9, 0, C.stone, M.Cobblestone)
+	b(HW * 2, 0.4, HD * 2, 0, -0.2, 0, C.floor, M.WoodPlanks, { name = "HubFloor" })
+	b(HW * 2 + 2, 0.6, HD * 2 + 2, 0, HH + 0.3, 0, C.dark, M.WoodPlanks)
+	for _, x in { -10, -3.4, 3.4, 10 } do
+		b(0.7, 0.8, HD * 2, x, HH - 0.4, 0, WD, M.Wood, { nc = true })
+	end
+	-- стена: отрезок от a до b2 по высоте y0..y1; снаружи камень, изнутри штукатурка и доски
+	local function piece(axis, side, a, b2, y0, y1)
+		local mid, len = (a + b2) / 2, b2 - a
+		local function put(depth, thick, ya, yb, color, mat, o)
+			if yb - ya < 0.05 then
+				return
+			end
+			if axis == "x" then
+				b(len, yb - ya, thick, mid, (ya + yb) / 2, side * depth, color, mat, o)
+			else
+				b(thick, yb - ya, len, side * depth, (ya + yb) / 2, mid, color, mat, o)
+			end
+		end
+		local D0 = axis == "x" and HD or HW
+		put(D0 + 0.55, 1, y0, y1, C.stone, M.Cobblestone)
+		put(D0, 0.12, math.max(y0, 3.2), y1, vary(PL, 0.05), M.Plaster, { nc = true, shadow = false })
+		put(D0 - 0.04, 0.2, y0, math.min(y1, 3.2), vary(C.trim, 0.08), M.WoodPlanks, { nc = true, shadow = false })
+	end
+	local holes = { { -12, -7, 3.6, 8.6 }, { -3.2, 3.2, 0, 9 }, { 7, 12, 3.6, 8.6 } } -- окно, дверь, окно
+	local x = -HW
+	for _, q in holes do
+		piece("x", 1, x, q[1], 0, HH)
+		piece("x", 1, q[1], q[2], 0, q[3])
+		piece("x", 1, q[1], q[2], q[4], HH)
+		x = q[2]
+	end
+	piece("x", 1, x, HW, 0, HH)
+	piece("x", -1, -HW, HW, 0, HH)
+	piece("z", 1, -HD, HD, 0, HH)
+	piece("z", -1, -HD, HD, 0, HH)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			b(0.8, HH, 0.8, sx * (HW - 0.3), HH / 2, sz * (HD - 0.3), WD, M.Wood, { nc = true })
+		end
+		-- окно с переплётом
+		local wx = sx * 9.5
+		b(5, 5, 0.12, wx, 6.1, HD + 0.3, rgb(60, 92, 140), M.Plaster, { t = 0.74, shadow = false })
+		b(0.2, 5, 0.3, wx, 6.1, HD + 0.2, WD, M.Wood, { nc = true })
+		b(5, 0.2, 0.3, wx, 6.7, HD + 0.2, WD, M.Wood, { nc = true })
+		b(5.8, 0.4, 0.9, wx, 3.5, HD - 0.1, WD, M.Wood, { nc = true })
+		b(5.8, 0.4, 0.5, wx, 8.7, HD - 0.1, WD, M.Wood, { nc = true })
+		for _, s in { -1, 1 } do
+			b(0.4, 5.6, 0.5, wx + s * 2.7, 6.1, HD - 0.1, WD, M.Wood, { nc = true })
+			b(1.1, 6, 0.25, wx + s * 3.1, 5.8, HD - 0.5, vary(C.cloth, 0.2), M.Fabric, { nc = true })
+		end
+	end
+	-- дверь в сад
+	for _, s in { -1, 1 } do
+		b(3.05, 8.8, 0.4, s * 1.56, 4.4, HD + 0.2, rgb(62, 40, 32), M.WoodPlanks)
+		for _, y in { 1.4, 7.2 } do
+			b(2.7, 0.35, 0.12, s * 1.6, y, HD - 0.06, C.iron, M.CorrodedMetal, { nc = true })
+		end
+		b(0.5, 9.2, 0.7, s * 3.4, 4.6, HD - 0.1, WD, M.Wood, { nc = true })
+		b(0.16, 0.8, 0.3, s * 0.4, 4.1, HD - 0.2, rgb(120, 96, 50), M.CorrodedMetal, { nc = true })
+	end
+	b(7.6, 0.6, 0.8, 0, 9.3, HD - 0.1, WD, M.Wood, { nc = true })
+	ghost("Door", HUB * CFrame.new(0, 4.4, HD - 1), HubF)
+
+	-- стол с журналом
+	tableAt(HUB * CFrame.new(0, 0, 2.2), 6.4, 3.1, 3, C.wood)
+	b(1.5, 0.12, 2, -0.76, 3.18, 1.9, rgb(184, 170, 134), M.Fabric, { nc = true, shadow = false }, CFrame.Angles(0, 0, rad(3)))
+	b(1.5, 0.12, 2, 0.76, 3.18, 1.9, rgb(190, 176, 140), M.Fabric, { nc = true, shadow = false }, CFrame.Angles(0, 0, rad(-3)))
+	b(3.3, 0.1, 2.2, 0, 3.09, 1.9, rgb(58, 32, 26), M.Fabric, { nc = true, shadow = false })
+	for i = 0, 6 do
+		for _, s in { -1, 1 } do
+			b(rr(0.7, 1.15), 0.02, 0.05, s * 0.78, 3.26 + (s * 0.0), 1.2 + i * 0.22, rgb(70, 52, 40), M.Fabric, { nc = true, nq = true, shadow = false }, CFrame.Angles(0, 0, rad(-3 * s)))
+		end
+	end
+	b(0.09, 0.09, 1.2, 1.9, 3.18, 1.8, rgb(30, 26, 24), M.Wood, { nc = true, shadow = false }, CFrame.Angles(0, rad(24), 0))
+	ghost("Journal", HUB * CFrame.new(0, 3.4, 1.9), HubF)
+	lantern(HUB * CFrame.new(-2.5, 3.1, 2.9))
+	chair(HUB * CFrame.new(4.6, 0, 0.6) * CFrame.Angles(0, rad(-70), 0))
+
+	-- камин (по правую руку): полка с пятью свечами показывает выбранную ночь
+	do
+		local f = at(HUB * CFrame.new(-HW + 1.2, 0, -1) * CFrame.Angles(0, rad(-90), 0)) -- смотрит в комнату
+		for _, s in { -1, 1 } do
+			f(1.6, 5, 2.4, s * 3.1, 2.5, 0, C.brick, M.Brick)
+		end
+		f(7.8, 1.2, 2.4, 0, 5, 0, C.brick, M.Brick)
+		f(5, 4.6, 0.4, 0, 2.3, 1, rgb(16, 13, 12), M.Slate)
+		f(8.6, 0.4, 3, 0, 5.8, -0.15, WD, M.Wood)
+		f(5.4, 5, 1.7, 0, 8.5, 0.4, C.brick, M.Brick)
+		f(8.4, 0.25, 3.8, 0, 0.12, -0.6, C.stone, M.Slate, { nc = true })
+		for i = -1, 1 do
+			f(0.5, 0.5, 3, i * 0.9, 0.5, 0.1, vary(C.bark, 0.2), M.Wood, { nc = true, shadow = false }, CFrame.Angles(0, rad(70 + i * 14), rad(i * 6)))
+		end
+		local e = f(2.6, 0.35, 0.6, 0, 0.75, -0.2, rgb(255, 96, 30), M.Neon, { nc = true, nq = true, name = "Embers", shadow = false })
+		light(e, rgb(255, 118, 54), 30, 1.9, true)
+		local row = new("Folder", "Candles", HubF)
+		for i = 1, 5 do
+			local px, h = (i - 3) * 1.5, 0.8 + (i * 7 % 5) * 0.14
+			f(0.42, h, 0.42, px, 6 + h / 2, -0.7, C.wax, M.SmoothPlastic, { nc = true, shadow = false })
+			f(0.9, 0.1, 0.9, px, 6.04, -0.7, C.iron, M.CorrodedMetal, { nc = true, shadow = false })
+			local c = f(0.18, 0.4, 0.18, px, 6.25 + h, -0.7, rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Candle" .. i, shadow = false, parent = row })
+			local l = new("PointLight", "Light", c)
+			l.Color, l.Range, l.Brightness, l.Shadows = C.candle, 12, 0.5, false
+		end
+		painting(HUB * CFrame.new(-HW + 0.45, 7.6, 7.2) * CFrame.Angles(0, rad(-90), 0), 2.6, 3.4)
+	end
+
+	-- доска с выбором (по левую руку)
+	do
+		local d = at(HUB * CFrame.new(HW - 0.3, 6, 0) * CFrame.Angles(0, rad(90), 0))
+		d(10.6, 6.4, 0.3, 0, 0, 0, WD, M.Wood, { nc = true })
+		d(10, 5.8, 0.12, 0, 0, -0.2, rgb(26, 30, 28), M.Slate, { nc = true, shadow = false, name = "Board", parent = HubF })
+		d(8, 0.2, 0.5, 0, -3.1, -0.3, WD, M.Wood, { nc = true })
+		d(0.6, 0.14, 0.16, 1.4, -2.95, -0.35, rgb(200, 196, 186), M.SmoothPlastic, { nc = true, shadow = false })
+	end
+	sconce(HW - 0.2, 8, HUB.Z - 7.2, 90)
+	sconce(HW - 0.2, 8, HUB.Z + 7.2, 90)
+	sconce(-4.9, 8, HUB.Z + HD - 0.2, 0)
+	sconce(4.9, 8, HUB.Z + HD - 0.2, 0)
+
+	-- инструменты Садовника на задней стене и пустые крючки для ключей
+	do
+		local w = at(HUB * CFrame.new(0, 0, -HD + 0.35) * CFrame.Angles(0, rad(180), 0))
+		b(11, 0.35, 0.3, -6, 7.6, -HD + 0.3, WD, M.Wood, { nc = true })
+		local function tool(px, len, tilt)
+			w(0.2, len, 0.2, px, 7.4 - len / 2, -0.2, C.wood, M.Wood, { nc = true }, CFrame.Angles(0, 0, rad(tilt)))
+			return px, 7.4 - len
+		end
+		local a, y = tool(2, 5, 2)
+		w(1.1, 1.4, 0.12, a + 0.1, y - 0.3, -0.24, C.iron, M.CorrodedMetal, { nc = true }) -- лопата
+		a, y = tool(4.6, 5.2, -2)
+		w(2, 0.18, 0.2, a - 0.1, y, -0.24, C.iron, M.CorrodedMetal, { nc = true }) -- грабли
+		for i = -3, 3 do
+			w(0.09, 0.5, 0.09, a - 0.1 + i * 0.3, y - 0.3, -0.24, C.iron, M.CorrodedMetal, { nc = true, shadow = false })
+		end
+		a, y = tool(7.2, 4.4, 1)
+		w(1.5, 0.16, 0.5, a - 0.5, y + 0.1, -0.26, C.iron, M.CorrodedMetal, { nc = true }, CFrame.Angles(0, 0, rad(18))) -- коса
+		-- силуэт на стене там, где висели ножницы: их сейчас нет
+		for _, s in { -1, 1 } do
+			w(0.14, 2.2, 0.05, 10 + s * 0.22, 5.2, -0.02, rgb(44, 38, 30), M.Plaster, { nc = true, shadow = false }, CFrame.Angles(0, 0, rad(s * 8)))
+			w(0.5, 0.9, 0.05, 10 + s * 0.36, 6.7, -0.02, rgb(44, 38, 30), M.Plaster, { nc = true, shadow = false }, CFrame.Angles(0, 0, rad(s * -14)))
+		end
+		b(5.4, 0.7, 0.25, 6, 6.6, -HD + 0.3, WD, M.Wood, { nc = true })
+		for i = -2, 2 do
+			b(0.1, 0.1, 0.5, 6 + i * 1, 6.5, -HD + 0.6, C.iron, M.Metal, { nc = true, shadow = false })
+		end
+		shelf(HUB * CFrame.new(11.6, 0, -HD + 1.4) * CFrame.Angles(0, rad(180), 0), 5, 6)
+		crate(-12.4, HUB.Y, HUB.Z - 8.6, 2.6, 14)
+		crate(-9.6, HUB.Y, HUB.Z - 9.2, 1.9, -20)
+		crate(-12.5, HUB.Y + 2.6, HUB.Z - 8.7, 1.7, 40)
+		for i = 0, 3 do -- горшки
+			P(V(1.1, 1.2, 1.2), HUB * CFrame.new(11.8 + rr(-0.3, 0.3), 0.55, 5 + i * 1.4) * UP, vary(rgb(120, 66, 44), 0.15), M.Concrete, { shape = "Cylinder", nc = true })
+			P(V(0.12, 1.3, 0.12), HUB * CFrame.new(11.8, 1.6, 5 + i * 1.4) * CFrame.Angles(rr(-0.4, 0.4), 0, rr(-0.4, 0.4)), rgb(80, 70, 48), M.Wood, { nc = true })
+		end
+	end
+	rug(0, HUB.Z - 5, HUB.Y, 9, 5.5, rgb(76, 34, 32))
+
+	-- снаружи: дорожка, ворота, фонари, лес и усадьба с одним горящим окном
+	cur = new("Folder", "Outside", HubF)
+	local Z = HUB.Z
+	B(-110, 110, -4, 0, Z - 90, Z + 190, rgb(48, 56, 38), M.Grass)
+	path(-3, 3, Z + 12, Z + 60)
+	for _, s in { -1, 1 } do
+		stoneWall(s * 6, Z + 36, s * 60, Z + 36)
+		B(s * 6 - 1, s * 6 + 1, 0, 11, Z + 35, Z + 37, C.stone, M.Cobblestone)
+		lampPost(s * 6.4, Z + 24, 8)
+		lampPost(s * 13, Z + 16, 7)
+		for i = 0, 5 do
+			B(s * (0.6 + i * 0.95) - 0.1, s * (0.6 + i * 0.95) + 0.1, 0.3, 8.4 + i * 0.25, Z + 35.9, Z + 36.1, C.iron, M.CorrodedMetal, { nc = true })
+		end
+		for _, y in { 1.2, 6.8 } do
+			B(math.min(s * 0.4, s * 5.4), math.max(s * 0.4, s * 5.4), y, y + 0.25, Z + 35.85, Z + 36.15, C.iron, M.CorrodedMetal, { nc = true })
+		end
+		deadTree(s * 17, Z + 29, 24, false)
+		for i = 1, 9 do
+			pine(s * rr(16, 80), Z + rr(44, 84), rr(24, 40))
+		end
+	end
+	local FAR = { nc = true, nq = true, shadow = false }
+	local GREY = rgb(44, 52, 70)
+	local h = at(CFrame.new(0, 0, Z + 118))
+	h(62, 34, 20, 0, 17, 0, GREY, M.Brick, FAR)
+	for _, s in { -1, 1 } do
+		h(15, 46, 24, s * 27, 23, 0, GREY, M.Brick, FAR)
+		for i = 0, 8 do
+			local k = 16 * (1 - i / 9)
+			h(k, 2, k, s * 27, 47 + i * 2, 0, GREY, M.Slate, FAR)
+		end
+	end
+	for i = 0, 7 do
+		h(56 * (1 - i / 9), 1.8, 18 * (1 - i / 9), 0, 35 + i * 1.8, 0, GREY, M.Slate, FAR)
+	end
+	h(2.4, 3.4, 0.4, 27, 36, -12.2, rgb(214, 128, 52), M.Neon, FAR)
+	-- дождь только снаружи
+	cur = new("Folder", "RainZones", HubF)
+	for zx = -48, 24, 24 do
+		for zz = -36, 36, 24 do
+			slab(zx, zx + 24, Z + zz, Z + zz + 24, 41.9, 42, { { -16.6, 16.6, Z - 12.6, Z + 12.6 } }, rgb(0, 0, 255), M.SmoothPlastic, { t = 1, nc = true, nq = true, shadow = false, name = "Rain", ghost = true })
+		end
+	end
+	local s = Instance.new("SpawnLocation")
+	s.Name = "Spawn"
+	s.Anchored, s.CanCollide, s.CanQuery, s.Transparency = true, false, false, 1
+	s.Size = V(8, 0.2, 4)
+	s.CFrame = HUB * CFrame.new(0, 0.1, -6) * CFrame.Angles(0, rad(180), 0)
+	s.Neutral, s.Duration = true, 0
+	s.Parent = HubF
+	seed, cur = keepSeed, keepCur
+end
+
+---------------------------------------------------------------- где Садовник копается в мирную ночь
+do
+	local g = folder("GardenSpots")
+	for _, q in { { 45, -33.5 }, { 45, -26 }, { 45, -21 }, { 52, -16 }, { 60, -16 }, { 68, -16 }, { 76, -21 }, { 76, -31 }, { 66, -39.5 }, { 54, -39.5 } } do
+		ghost("Spot", CFrame.new(q[1], 0, q[2]), g)
+	end
+end
+
 ---------------------------------------------------------------- запечённый лунный свет
 -- Луч каждой точки стекла ведётся до пола; рама и доски вырезают в пятне тени. Это обычные детали карты:
 -- они не считаются на ходу, поэтому не мигают и ничего не стоят.
@@ -1971,6 +2202,18 @@ do
 		end
 	end
 	print("+ двор и лабиринт: " .. count)
+	-- сторожка
+	cur = new("Folder", "BakedShadows", HubF)
+	local H = HUB.Position
+	bake(V(H.X - 15, H.Y, H.Z - 11), X, Z, Y, 30, 22, 0.5)
+	bake(V(H.X - 15, H.Y, H.Z + 10.86), X, Y, Z * -1, 30, 11, 0.5, function(p)
+		local x, y = p.X - H.X, p.Y - H.Y
+		return not (abs(x) < 3.7 and y < 9.6 or abs(abs(x) - 9.5) < 3.6 and y > 3.3 and y < 9)
+	end)
+	bake(V(H.X - 15, H.Y, H.Z - 10.86), X, Y, Z, 30, 11, 0.5)
+	bake(V(H.X + 14.86, H.Y, H.Z - 11), Z, Y, X * -1, 22, 11, 0.5)
+	bake(V(H.X - 14.86, H.Y, H.Z - 11), Z, Y, X, 22, 11, 0.5)
+	print("+ сторожка: " .. count)
 end
 
 ---------------------------------------------------------------- точка появления
@@ -2220,10 +2463,11 @@ end
 
 ---------------------------------------------------------------- запись
 fs.writeFile("assets/Map.rbxmx", roblox.serializeModel({ Map }, true))
+fs.writeFile("assets/Hub.rbxmx", roblox.serializeModel({ HubF }, true))
 fs.writeFile("assets/Props.rbxmx", roblox.serializeModel({ Props }, true))
 local dump = {}
 for _, e in all do
-	if not e.o.ghost then
+	if not e.o.ghost and e.cf.Z > -900 then -- сторожка в проверках карты не участвует
 		table.insert(dump, {
 			s = { e.size.X, e.size.Y, e.size.Z }, cf = { e.cf:GetComponents() }, c = { e.color.R, e.color.G, e.color.B },
 			t = e.o.t or 0, sh = e.o.class == "WedgePart" and "Wedge" or e.o.shape or "Block", n = e.o.name, prop = e.prop,
@@ -2236,5 +2480,9 @@ local hd = {}
 for _, h in hideInfo do
 	table.insert(hd, { h.exit.X, h.exit.Y, h.exit.Z })
 end
-fs.writeFile("build/map.json", serde.encode("json", { parts = dump, spots = spots, hides = hd }))
+local gs = {}
+for _, p in Map.GardenSpots:GetChildren() do
+	table.insert(gs, { p.CFrame.X, 0, p.CFrame.Z })
+end
+fs.writeFile("build/map.json", serde.encode("json", { parts = dump, spots = spots, hides = hd, garden = gs }))
 print(`Деталей: {#dump}, укрытий: {#hd}, точек ключей: {#spots}`)
