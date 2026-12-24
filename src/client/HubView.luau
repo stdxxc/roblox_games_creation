@@ -233,9 +233,9 @@ function HubView.start(state: Instance, act: RemoteEvent, touch: boolean)
 	gui.SizingMode, gui.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 70
 	gui.LightInfluence, gui.Brightness, gui.ResetOnSpawn = 0.35, 1, false
 	gui.Parent = plr:WaitForChild("PlayerGui")
-	boardTitle = chalk(gui, 0.07, 0.16, 50, CHALK)
-	boardText = chalk(gui, 0.29, 0.5, 31, CHALK_DIM)
-	boardNames = chalk(gui, 0.82, 0.14, 28, CHALK)
+	boardTitle = chalk(gui, 0.06, 0.16, 56, CHALK)
+	boardText = chalk(gui, 0.25, 0.57, 35, CHALK_DIM)
+	boardNames = chalk(gui, 0.84, 0.13, 32, CHALK)
 	for i = 1, 5 do
 		local c = hub.Candles:WaitForChild("Candle" .. i)
 		candles[i] = { part = c, light = c.Light, k = 0, base = c.Light.Brightness }

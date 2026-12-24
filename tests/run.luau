@@ -203,7 +203,10 @@ if want("patrol") then -- мирная ночь: копает грядки, ни
 	run(b, 300, function()
 		b:hear(V3.new(0, 1, 0))
 		far = math.max(far, (b.pos - V3.new(60, 0, -28)).Magnitude)
-		if b.state == "Work" then places[`{math.floor(b.pos.X)}:{math.floor(b.pos.Z)}`] = true end
+		if b.state == "Work" then
+			check(b.look:Dot(V3.new(60, 0, -28) - b.pos) > 0, "копает спиной к грядкам")
+			places[`{math.floor(b.pos.X)}:{math.floor(b.pos.Z)}`] = true
+		end
 		return
 	end)
 	local n = 0

@@ -272,6 +272,9 @@ local function onCharacter(ch: Model)
 	unhide()
 	UI.closeNote()
 	workspace.CurrentCamera.CameraSubject = hum
+	local root = ch:WaitForChild("HumanoidRootPart") :: BasePart -- взгляд туда, куда смотрит точка появления
+	local eye = root.Position + Vector3.new(0, 1.5, 0)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(eye, eye + root.CFrame.LookVector)
 	UI.clearCard()
 	UI.progress(nil)
 	UI.showHud(inRun())

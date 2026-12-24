@@ -257,6 +257,14 @@ function Brain._garden(self: any, dt: number)
 		self:_move(dt)
 		if not self.path then
 			self.timer = 5 + self.deps.rng() * 7
+			local mid = Vector3.zero -- лицом к грядкам, а не к забору
+			for _, g in self.deps.garden or {} do
+				mid += g / #self.deps.garden
+			end
+			local to = Vector3.new(mid.X - self.pos.X, 0, mid.Z - self.pos.Z)
+			if to.Magnitude > 1 then
+				self.look = to.Unit
+			end
 			self:_set("Work")
 		end
 	end

@@ -1557,6 +1557,7 @@ do
 	seed = 5150
 	cur = new("Folder", "Lodge", HubF)
 	local b = at(HUB)
+	local first = #all
 	local HW, HD, HH = 15, 11, 11 -- половина ширины, половина глубины, высота
 	local PL, WD = rgb(84, 74, 58), rgb(66, 48, 36)
 	-- пол, потолок, балки
@@ -1677,8 +1678,6 @@ do
 	end
 	sconce(HW - 0.2, 8, HUB.Z - 7.2, 90)
 	sconce(HW - 0.2, 8, HUB.Z + 7.2, 90)
-	sconce(-4.9, 8, HUB.Z + HD - 0.2, 0)
-	sconce(4.9, 8, HUB.Z + HD - 0.2, 0)
 
 	-- инструменты Садовника на задней стене и пустые крючки для ключей
 	do
@@ -1716,6 +1715,16 @@ do
 		end
 	end
 	rug(0, HUB.Z - 5, HUB.Y, 9, 5.5, rgb(76, 34, 32))
+
+	-- комната маленькая, и лампы складываются: убавляем, чтобы углы остались тёмными
+	for i = first + 1, #all do
+		local l = all[i].light
+		if l then
+			l.range, l.bright = l.range * 0.75, l.bright * 0.55
+			local lamp = all[i].p:FindFirstChild("Light")
+			lamp.Range, lamp.Brightness = l.range, l.bright
+		end
+	end
 
 	-- снаружи: дорожка, ворота, фонари, лес и усадьба с одним горящим окном
 	cur = new("Folder", "Outside", HubF)
