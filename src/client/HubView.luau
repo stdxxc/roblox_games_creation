@@ -14,7 +14,7 @@ local HubView = {}
 local plr = Players.LocalPlayer
 local make, FACES = UI.make, UI.FACES
 local SHEET, INK, FADED, RED = Color3.fromRGB(190, 176, 140), Color3.fromRGB(44, 32, 26), Color3.fromRGB(104, 86, 66), Color3.fromRGB(132, 30, 24)
-local CHALK, CHALK_DIM = Color3.fromRGB(206, 204, 194), Color3.fromRGB(140, 142, 134)
+local CHALK, CHALK_DIM = Color3.fromRGB(206, 204, 194), Color3.fromRGB(178, 180, 170)
 
 local State: Instance
 local Act: RemoteEvent
@@ -233,7 +233,7 @@ function HubView.start(state: Instance, act: RemoteEvent, touch: boolean)
 	gui.Name = "HubBoard"
 	gui.Adornee, gui.Face = hub:WaitForChild("Board"), Enum.NormalId.Front
 	gui.SizingMode, gui.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 70
-	gui.LightInfluence, gui.Brightness, gui.ResetOnSpawn = 0.35, 1, false
+	gui.LightInfluence, gui.Brightness, gui.ResetOnSpawn = 0.15, 1.6, false
 	gui.Parent = plr:WaitForChild("PlayerGui")
 	boardTitle = chalk(gui, 0.04, 0.2, 84, CHALK)
 	boardText = chalk(gui, 0.25, 0.57, 50, CHALK_DIM)
