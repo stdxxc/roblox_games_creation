@@ -119,15 +119,12 @@ local function ghost(name, cf, parent, size)
 		name = name, t = 1, nc = true, nq = true, shadow = false, parent = parent, ghost = true,
 	})
 end
-local function light(part, color, range, bright, flicker, shadows)
+local function light(part, color, range, bright, flicker)
 	local l = new("PointLight", "Light", part)
 	l.Color = color
 	l.Range = range
 	l.Brightness = bright
-	l.Shadows = shadows ~= false
-	if l.Shadows then
-		l:AddTag("LampShadow")
-	end
+	l.Shadows = false -- движок сам включает и гасит живые тени ламп, поэтому они запечены ниже
 	if flicker then
 		l:AddTag("Flicker")
 	end
@@ -506,11 +503,9 @@ local function sconce(x, y, z, deg)
 	local f = b(0.35, 0.7, 0.35, 0, 0.1, -0.65, rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
 	local s = new("SpotLight", "Light", f)
 	s.Face, s.Angle, s.Color, s.Range, s.Brightness = Enum.NormalId.Front, 170, C.candle, 16, 0.6
-	s.Shadows = math.abs(x) < 12 -- в холле тени от перил, в комнатах тени даёт свеча
+	s.Shadows = false
 	s:AddTag("Flicker")
-	if s.Shadows then
-		s:AddTag("LampShadow")
-	end
+	all[#all].light = { range = 16, bright = 0.6, color = C.candle, dir = f.CFrame.LookVector }
 end
 local function lampPost(x, z, h)
 	h = h or 8
@@ -674,7 +669,7 @@ do -- люстра
 		P(V(0.25, 0.7, 0.25), CFrame.new(math.cos(a) * 2.8, 15.5, 6 + math.sin(a) * 2.8), C.wax, M.SmoothPlastic, { nc = true })
 	end
 	local g = P(V(0.4, 0.4, 0.4), CFrame.new(0, 15.6, 6), rgb(255, 180, 100), M.Neon, { nc = true, nq = true, name = "Flame" })
-	light(g, C.candle, 46, 1.8, true, true)
+	light(g, C.candle, 30, 1.5, true)
 end
 chair(pose(9.5, 1, 20, 120), true)
 -- гостиная
@@ -1631,6 +1626,222 @@ do
 		end
 	end
 	print(`Запечено пятен лунного света: {count}`)
+end
+
+---------------------------------------------------------------- запечённые тени ламп
+-- Из каждой клетки пола или стены пускаем лучи к лампам. Где свет перекрыт, кладём чёрную полупрозрачную
+-- плёнку: до LEVELS слоёв друг на друге, поэтому край тени мягкий.
+do
+	local LEVELS, KEEP, AMBIENT = 3, 0.66, 0.05
+	local JIT = { { 0.3, 0.15, 0.1 }, { -0.3, -0.1, 0.15 }, { 0.1, 0.1, -0.3 }, { -0.1, -0.15, 0.05 } }
+	local BINS = 48
+	local occ, lamps = {}, {}
+	for _, e in all do
+		local o = e.o
+		if e.light then
+			table.insert(lamps, { p = e.cf.Position, r = e.light.range, b = e.light.bright, dir = e.light.dir, bins = {} })
+		end
+		if o.shadow ~= false and (o.t or 0) < 0.5 and not o.class and not o.door and e.mat ~= M.Neon and e.mat ~= M.Glass
+			and not (e.p.Parent and (e.p.Parent.Name == "RockingChair" or e.p.Parent.Name == "Swing" or e.p.Parent.Name == "Scarecrow" or e.p.Parent.Name == "Door")) then
+			local r, u, k, p = e.cf.RightVector, e.cf.UpVector, e.cf.LookVector, e.cf.Position
+			table.insert(occ, { p.X, p.Y, p.Z, r.X, r.Y, r.Z, u.X, u.Y, u.Z, k.X, k.Y, k.Z, e.size.X / 2, e.size.Y / 2, e.size.Z / 2 })
+		end
+	end
+	for _, l in lamps do
+		for i = 0, BINS - 1 do
+			l.bins[i] = {}
+		end
+		for _, q in occ do
+			local dx, dy, dz = q[1] - l.p.X, q[2] - l.p.Y, q[3] - l.p.Z
+			local rad3 = math.sqrt(q[13] ^ 2 + q[14] ^ 2 + q[15] ^ 2) + 0.4
+			if dx * dx + dy * dy + dz * dz < (l.r + rad3) ^ 2 then
+				-- угол, под которым деталь видна сверху
+				local lo, hi, mid = 0, 0, math.atan2(dz, dx)
+				local near = false
+				for sx = -1, 1, 2 do
+					for sy = -1, 1, 2 do
+						for sz = -1, 1, 2 do
+							local x = dx + q[4] * q[13] * sx + q[7] * q[14] * sy + q[10] * q[15] * sz
+							local z = dz + q[6] * q[13] * sx + q[9] * q[14] * sy + q[12] * q[15] * sz
+							local a = (math.atan2(z, x) - mid + math.pi) % (2 * math.pi) - math.pi
+							lo, hi = math.min(lo, a), math.max(hi, a)
+							near = near or x * x + z * z < 1.5
+						end
+					end
+				end
+				if near or hi - lo > 2.6 then
+					lo, hi = -math.pi, math.pi
+				end
+				local w = 2 * math.pi / BINS
+				local a, b = math.floor((mid + lo - 0.2) / w), math.floor((mid + hi + 0.2) / w)
+				for i = a, math.min(b, a + BINS - 1) do
+					table.insert(l.bins[i % BINS], q)
+				end
+			end
+		end
+	end
+	local abs, max, min = math.abs, math.max, math.min
+	local function blocked(list, ax, ay, az, bx, by, bz)
+		local dx, dy, dz = bx - ax, by - ay, bz - az
+		for _, q in list do
+			local ox, oy, oz = ax - q[1], ay - q[2], az - q[3]
+			local t0, t1, hit = 0, 1, true
+			for i = 0, 2 do
+				local x, y, z, h = q[4 + i * 3], q[5 + i * 3], q[6 + i * 3], q[13 + i]
+				local o, d = ox * x + oy * y + oz * z, dx * x + dy * y + dz * z
+				if abs(d) < 1e-6 then
+					if abs(o) > h then
+						hit = false
+						break
+					end
+				else
+					local a, b = (-h - o) / d, (h - o) / d
+					if a > b then
+						a, b = b, a
+					end
+					t0, t1 = max(t0, a), min(t1, b)
+					if t0 > t1 then
+						hit = false
+						break
+					end
+				end
+			end
+			if hit then
+				return true
+			end
+		end
+		return false
+	end
+	-- 0 = тени нет, LEVELS = самая густая
+	local function level(near, x, y, z, nx, ny, nz)
+		local total, lit = 0, 0
+		for _, l in near do
+			local lx, ly, lz = l.p.X, l.p.Y, l.p.Z
+			local dx, dy, dz = lx - x, ly - y, lz - z
+			local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+			local cos = (dx * nx + dy * ny + dz * nz) / max(d, 0.1)
+			if d < l.r and cos > 0.02 and (not l.dir or -(dx * l.dir.X + dy * l.dir.Y + dz * l.dir.Z) > 0) then
+				local e = l.b * (1 - d / l.r) ^ 2 * cos
+				if e > 0.004 then
+					total += e
+					local list = l.bins[math.floor(math.atan2(-dz, -dx) / (2 * math.pi / BINS)) % BINS]
+					for _, j in JIT do
+						if not blocked(list, x, y, z, lx + j[1], ly + j[2], lz + j[3]) then
+							lit += e / 4
+						end
+					end
+				end
+			end
+		end
+		if total < 0.02 then
+			return 0
+		end
+		local f = (AMBIENT + lit) / (AMBIENT + total)
+		return math.clamp(math.floor(math.log(f) / math.log(KEEP) + 0.5), 0, LEVELS)
+	end
+	local count = 0
+	-- прямоугольная поверхность: угол o, оси u и v, нормаль n
+	local function bake(o, u, v, n, w, h, step, valid)
+		local near = {}
+		local c = o + u * (w / 2) + v * (h / 2)
+		for _, l in lamps do
+			local d = l.p - c
+			if abs(d:Dot(u)) < w / 2 + l.r and abs(d:Dot(v)) < h / 2 + l.r and d:Dot(n) > 0 and d:Dot(n) < l.r then
+				table.insert(near, l)
+			end
+		end
+		if #near == 0 then
+			return
+		end
+		local nu, nv = max(1, math.floor(w / step + 0.5)), max(1, math.floor(h / step + 0.5))
+		local su, sv = w / nu, h / nv
+		local g = table.create(nu * nv, 0)
+		for j = 0, nv - 1 do
+			for i = 0, nu - 1 do
+				local p = o + u * ((i + 0.5) * su) + v * ((j + 0.5) * sv) + n * 0.13
+				if not valid or valid(p) then
+					g[j * nu + i + 1] = level(near, p.X, p.Y, p.Z, n.X, n.Y, n.Z)
+				end
+			end
+		end
+		local face = CFrame.fromMatrix(V(0, 0, 0), u, n, u:Cross(n))
+		for k = 1, LEVELS do
+			local used = {}
+			local function free(i, j)
+				return i < nu and j < nv and g[j * nu + i + 1] >= k and not used[j * nu + i]
+			end
+			for j = 0, nv - 1 do
+				for i = 0, nu - 1 do
+					if free(i, j) then
+						local a, b = 1, 1
+						while free(i + a, j) do
+							a += 1
+						end
+						local grow = true
+						while grow do
+							for x = i, i + a - 1 do
+								if not free(x, j + b) then
+									grow = false
+									break
+								end
+							end
+							if grow then
+								b += 1
+							end
+						end
+						for y = j, j + b - 1 do
+							for x = i, i + a - 1 do
+								used[y * nu + x] = true
+							end
+						end
+						if a * b > 2 then -- одиночные клетки — шум
+							local at0 = o + u * ((i + a / 2) * su) + v * ((j + b / 2) * sv) + n * (0.11 + k * 0.012)
+							P(V(a * su, 0.02, b * sv), CFrame.new(at0) * face, rgb(0, 0, 0), M.Neon,
+								{ t = KEEP, nc = true, nq = true, shadow = false, name = "ShadowPatch", ghost = true })
+							count += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	local X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
+	local linings = {}
+	for _, e in all do
+		if e.o.name == "Lining" then
+			table.insert(linings, e)
+		end
+	end
+	cur = folder("BakedShadows")
+	-- полы дома
+	for _, y in F do
+		local hole = y == F[2] and mainHole or y == F[3] and atticHole
+		bake(V(-35.5, y, -23.5), X, Z, Y, 71, 47, 0.33, hole and function(p)
+			return not (p.X > hole[1] and p.X < hole[2] and p.Z > hole[3] and p.Z < hole[4])
+		end)
+	end
+	print("Тени на полах дома: " .. count)
+	-- стены комнат
+	for _, e in linings do
+		local p, s = e.cf.Position, e.size
+		if s.X < s.Z then
+			local side = math.sign(p.X - math.floor(p.X / 12 + 0.5) * 12)
+			bake(V(p.X + side * (s.X / 2 - 0.08), p.Y - s.Y / 2, p.Z - s.Z / 2), Z, Y, X * side, s.Z, s.Y, 0.5)
+		else
+			local side = math.sign(p.Z - math.floor(p.Z / 24 + 0.5) * 24)
+			bake(V(p.X - s.X / 2, p.Y - s.Y / 2, p.Z + side * (s.Z / 2 - 0.08)), X, Y, Z * side, s.X, s.Y, 0.5)
+		end
+	end
+	print("+ стены: " .. count)
+	-- двор и лабиринт: участками 24x24, где есть фонари
+	for x = -120, 96, 24 do
+		for z = -48, 192, 24 do
+			bake(V(x, 0, z), X, Z, Y, 24, 24, 0.75, function(p)
+				return not (abs(p.X) < 37 and abs(p.Z) < 25)
+			end)
+		end
+	end
+	print("+ двор и лабиринт: " .. count)
 end
 
 ---------------------------------------------------------------- точка появления

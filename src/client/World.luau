@@ -3,7 +3,6 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local Sounds = require(script.Parent.Sounds)
 local Gardener = require(script.Parent.GardenerView)
 
@@ -108,13 +107,6 @@ function World.start()
 			end
 		end
 	end)
-
-	-- тени ламп включены постоянно и на ходу не переключаются, иначе они прыгают
-	if not Config.LampShadows then
-		for _, l in CollectionService:GetTagged("LampShadow") do
-			(l :: Light).Shadows = false
-		end
-	end
 
 	-- свечи: дрожат, а рядом с Садовником гаснут
 	task.spawn(function()

@@ -39,7 +39,6 @@ local Config = {
 
 	Brightness = -0.2, -- общая яркость картинки: 0.5 светлее, -0.5 темнее
 
-	LampShadows = true, -- тени от ламп; false, если игра тормозит на слабых устройствах
 
 	LightningFlashes = true, -- поставьте false, если вспышки мешают
 	WindowHands = true, -- руки за окнами дома во время молний
