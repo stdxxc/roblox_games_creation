@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local Sounds = require(script.Parent.Sounds)
 
-local Weather = {}
+local Weather = { onStrike = nil :: (() -> ())? }
 type Zone = { part: BasePart, drop: ParticleEmitter, splash: ParticleEmitter, on: boolean }
 local zones: { Zone } = {}
 local rain: Sound, roofRain: Sound, wind: Sound
@@ -117,6 +117,9 @@ function Weather.start(map: Instance)
 		Lighting.Brightness, Lighting.OutdoorAmbient = base, amb
 	end
 	function Weather.strike(near: boolean?)
+		if Weather.onStrike then
+			Weather.onStrike()
+		end
 		if Config.LightningFlashes then
 			flash(0.55, 0.07)
 			task.wait(0.09)

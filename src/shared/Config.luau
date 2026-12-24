@@ -20,18 +20,18 @@ local Config = {
 	Monster = {
 		PatrolSpeed = 8,
 		InvestigateSpeed = 11.5,
-		ChaseSpeed = 14.5,
+		ChaseSpeed = 12.5,
 		ChasePerKey = 0.45, -- ускоряется с каждым найденным ключом
-		RageSpeed = 17.2, -- после открытия калитки
+		RageSpeed = 16.2, -- после открытия калитки
 		SightRange = 62,
-		SightRangeCrouch = 30,
+		SightRangeCrouch = 24,
 		SightCos = 0.34, -- косинус половины угла обзора (~70°)
-		NoticeTime = 0.45, -- сколько нужно видеть игрока, чтобы броситься
-		CloseSense = 7, -- вплотную замечает и спиной
-		HearSprint = 46,
-		HearWalk = 15,
-		CatchDistance = 3.8,
-		LoseTime = 2.2, -- сколько без прямой видимости держится погоня
+		NoticeTime = 0.55, -- сколько нужно видеть игрока, чтобы броситься
+		CloseSense = 4, -- вплотную замечает и спиной
+		HearSprint = 36,
+		HearWalk = 17,
+		CatchDistance = 2.8,
+		LoseTime = 2, -- сколько без прямой видимости держится погоня
 		SearchTime = 13,
 		HideSeenTime = 1.3, -- если спрятаться на глазах, найдёт
 		NearBias = 0.6, -- доля патрульных точек рядом с игроками
@@ -40,7 +40,8 @@ local Config = {
 	Brightness = 0, -- общая яркость картинки: 0.5 светлее, -0.5 темнее
 
 	LightningFlashes = true, -- поставьте false, если вспышки мешают
-	RainAmount = 1, -- 0..1, уменьшите для слабых устройств
+	WindowHands = true, -- руки за окнами дома во время молний
+	RainAmount = 0.05, -- 0..1, уменьшите для слабых устройств
 
 	-- ID загруженного файла assets/sounds/SoundPack.ogg, например "rbxassetid://123456789".
 	-- Пока пусто, играют простые звуки самого движка (Fallback).

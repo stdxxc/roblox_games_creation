@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local UI = require(script:WaitForChild("UI"))
 local Sounds = require(script:WaitForChild("Sounds"))
 local Weather = require(script:WaitForChild("Weather"))
+local Hands = require(script.Hands)
 local Gardener = require(script:WaitForChild("GardenerView"))
 local World = require(script:WaitForChild("World"))
 local Steps = require(script:WaitForChild("Steps"))
@@ -63,21 +64,21 @@ local beam = Instance.new("SpotLight")
 beam.Face = Enum.NormalId.Front
 beam.Angle = 84
 beam.Range = 60
-beam.Brightness = 5
-beam.Color = Color3.fromRGB(255, 240, 214)
+beam.Brightness = 3.2
+beam.Color = Color3.fromRGB(255, 236, 206)
 beam.Shadows = true
 beam.Parent = torch
 local spill = Instance.new("SpotLight") -- мягкий широкий отсвет вокруг основного луча
 spill.Face = Enum.NormalId.Front
 spill.Angle = 150
 spill.Range = 38
-spill.Brightness = 1.3
+spill.Brightness = 0.55
 spill.Color = beam.Color
 spill.Shadows = false
 spill.Parent = torch
 local halo = Instance.new("PointLight") -- едва заметная подсветка вокруг, чтобы не играть вслепую
 halo.Range = 18
-halo.Brightness = 0.5
+halo.Brightness = 0.22
 halo.Color = Color3.fromRGB(170, 185, 215)
 halo.Parent = torch
 torch.Parent = workspace
@@ -98,7 +99,7 @@ local function mateTorch(p: Player)
 		if not l then
 			local n = Instance.new("SpotLight")
 			n.Name = "MateTorch"
-			n.Angle, n.Range, n.Brightness = 84, 55, 3.5
+			n.Angle, n.Range, n.Brightness = 84, 55, 2.6
 			n.Color = beam.Color
 			n.Parent = head
 			l = n
@@ -305,6 +306,7 @@ UI.card(
 )
 Lighting.ExposureCompensation += Config.Brightness
 Sounds.prepare()
+Weather.onStrike = Hands.onStrike
 Weather.start(map)
 Gardener.start()
 World.start()

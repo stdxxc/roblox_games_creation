@@ -119,7 +119,8 @@ local function run(b, sec, each)
 end
 if want("brain") then -- видит и ловит в холле
 	local t = T("p", V3.new(6, 1, 20))
-	local b, log = mk(V3.new(6, 1, 15.5), { t })
+	-- стоит спиной, но вплотную: ближе порога CloseSense
+	local b, log = mk(V3.new(6, 1, 20 - (Config.Monster.CloseSense - 0.5)), { t })
 	run(b, 20)
 	check(log.caught[1] == "p", "не поймал стоящего игрока в холле")
 end

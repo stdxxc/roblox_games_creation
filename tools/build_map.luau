@@ -63,7 +63,7 @@ local function P(size, cf, color, mat, o)
 		-- осветляем палитру, не трогая чистый чёрный (глаза, щели)
 		local g = (color.R + color.G + color.B) / 3
 		local function lift(v)
-			return (v + (g - v) * 0.18) ^ 0.85 -- чуть светлее и чуть бледнее
+			return (v + (g - v) * 0.15) ^ 0.96 -- почти исходный цвет: светлоту даёт луна, а не краска
 		end
 		color = Color3.new(lift(color.R), lift(color.G), lift(color.B))
 	end
@@ -142,7 +142,7 @@ local C = {
 	siding = rgb(74, 72, 70), wood = rgb(78, 56, 40), dark = rgb(48, 34, 26), floor = rgb(86, 62, 44),
 	trim = rgb(58, 44, 34), roof = rgb(44, 44, 50), stone = rgb(96, 96, 98), brick = rgb(92, 62, 54),
 	iron = rgb(42, 42, 46), hedge = rgb(38, 62, 34), bed = rgb(120, 112, 100), cloth = rgb(108, 34, 34),
-	bark = rgb(58, 48, 42), candle = rgb(255, 170, 90), wax = rgb(214, 204, 176), soil = rgb(60, 44, 34),
+	bark = rgb(58, 48, 42), candle = rgb(255, 146, 66), wax = rgb(214, 204, 176), soil = rgb(60, 44, 34),
 }
 
 ---------------------------------------------------------------- проёмы и стены
@@ -317,7 +317,13 @@ for _, op in openings do
 		local cf = op.axis == "x" and CFrame.new(op.c, (op.y0 + op.y1) / 2, op.fixed)
 			or CFrame.new(op.fixed, (op.y0 + op.y1) / 2, op.c) * CFrame.Angles(0, rad(90), 0)
 		local b, h, w = at(cf), op.y1 - op.y0, op.w
-		b(w, h, 0.12, 0, 0, 0, rgb(120, 140, 160), M.Glass, { t = 0.72, nq = true, name = "Glass", shadow = false })
+		local glass = b(w, h, 0.12, 0, 0, 0, rgb(84, 122, 176), M.Glass, { t = 0.6, nq = true, name = "Glass", shadow = false })
+		-- холодный лунный свет в комнату
+		local side = op.fixed > 0 and 1 or -1
+		local moon = new("SurfaceLight", "Moon", glass)
+		moon.Face = side > 0 and Enum.NormalId.Front or Enum.NormalId.Back
+		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(96, 146, 235), 19, 0.9, 110, false
+		glass:SetAttribute("Out", side)
 		for _, s in { -1, 1 } do
 			b(0.4, h + 0.8, 1.4, s * w / 2, 0, 0, C.trim, M.Wood, { nc = true })
 			b(w + 0.8, 0.4, 1.5, 0, s * h / 2, 0, C.trim, M.Wood, { nc = true })
@@ -330,6 +336,8 @@ for _, op in openings do
 				b(w + 1.6, 0.9, 0.2, 0, -h / 2 + i * h / 4 + rr(-0.3, 0.3), out * 0.75, vary(C.wood, 0.2), M.WoodPlanks, { nc = true },
 					CFrame.Angles(0, 0, rad(rr(-14, 14))))
 			end
+		else
+			glass:AddTag("HauntWindow")
 		end
 	end
 end
@@ -465,7 +473,7 @@ local function candle(x, y, z, bright, range)
 	P(V(0.7, 0.3, 0.3), CFrame.new(x, y + 0.35, z) * UP, C.wax, M.SmoothPlastic, { shape = "Cylinder", nc = true })
 	P(V(0.12, 0.8, 0.8), CFrame.new(x, y + 0.05, z) * UP, C.iron, M.CorrodedMetal, { shape = "Cylinder", nc = true })
 	local f = P(V(0.2, 0.42, 0.2), CFrame.new(x, y + 0.9, z), rgb(255, 190, 110), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, (range or 17) * 1.7, (bright or 0.9) * 1.9, true)
+	light(f, C.candle, (range or 17) * 1.25, (bright or 0.9) * 1.35, true)
 end
 local function lantern(cf)
 	local b = at(cf)
@@ -477,7 +485,7 @@ local function lantern(cf)
 		end
 	end
 	local f = b(0.3, 0.5, 0.3, 0, 0.6, 0, rgb(255, 180, 100), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, 38, 2.4, true)
+	light(f, C.candle, 23, 1.7, true)
 end
 -- настенная лампа с жестяным отражателем; cf стоит у стены, -Z смотрит в комнату
 local function sconce(x, y, z, deg)
@@ -486,7 +494,7 @@ local function sconce(x, y, z, deg)
 	b(0.15, 0.15, 0.7, 0, -0.4, -0.35, C.iron, M.CorrodedMetal, { nc = true, nq = true })
 	b(0.6, 0.1, 0.6, 0, 0.75, -0.6, C.iron, M.CorrodedMetal, { nc = true, nq = true })
 	local f = b(0.35, 0.7, 0.35, 0, 0.1, -0.65, rgb(255, 196, 120), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, 28, 1.5, true)
+	light(f, C.candle, 20, 1.05, true)
 end
 local function lampPost(x, z, h)
 	h = h or 8
@@ -1201,8 +1209,8 @@ end
 
 ---------------------------------------------------------------- фонари вдоль дорожек
 for _, q in {
-	{ 12, 41 }, { -12, 41 }, { 34, 41 }, { -34, 41 }, { 58, 40.5 }, { -58, 40.5 }, { 45, 10 }, { -45, 10 }, { 66, -16 }, { 82, -8 }, { 74, 10 }, { 72, 30 }, { 100, -17 },
-	{ 44, -38 }, { -62, -8 }, { -80, -8 }, { -98, -8 }, { -74, 30 }, { -46, -36 }, { 14, -36 }, { -14, -36 }, { 11, 160 }, { -11, 160 }, { 6, 200 }, { -6, 200 },
+	{ 12, 41 }, { -12, 41 }, { 45, 41 }, { -45, 41 }, { 45, 4 }, { -45, 4 }, { 78, -8 }, { 72, 30 }, { 100, -17 },
+	{ 44, -38 }, { -62, -8 }, { -98, -8 }, { -74, 30 }, { -46, -36 }, { 0, -36 }, { 11, 160 }, { -11, 160 }, { 6, 200 }, { -6, 200 },
 } do
 	lampPost(q[1], q[2])
 end
@@ -1353,7 +1361,12 @@ do
 					b(2.4, h, 0.7, 0, h / 2 - 0.2, 0, c, M.Slate)
 					P(V(0.68, 2.4, 2.4), CFrame.new(x, h - 0.3, z) * CFrame.Angles(0, rad(90), 0), c, M.Slate, { shape = "Cylinder", nc = true })
 				end
-				B(x - 1.3, x + 1.3, 0, 0.35, z + 0.6, z + 5, C.soil, M.Mud, { nc = true })
+				if (ix + 2 * iz) % 3 == 0 then -- каменная плита
+					B(x - 1.6, x + 1.6, 0, 0.3, z + 0.4, z + 5.4, C.stone, M.Slate, { nc = true })
+					B(x - 1.25, x + 1.25, 0.3, 0.55, z + 0.75, z + 5.05, rgb(112, 116, 126), M.Slate, { nc = true })
+				else
+					B(x - 1.3, x + 1.3, 0, 0.35, z + 0.6, z + 5, C.soil, M.Mud, { nc = true })
+				end
 			end
 		end
 	end
@@ -1386,6 +1399,95 @@ for i = 0, 5 do
 	for j = 0, 5 - i do
 		P(V(5, 1.1, 1.1), CFrame.new(4 + j * 1.15 + i * 0.57, 0.55 + i * 0.95, -28) * CFrame.Angles(0, rad(90), 0), vary(C.bark, 0.2), M.Wood, { shape = "Cylinder", nc = i > 0 })
 	end
+end
+
+---------------------------------------------------------------- готика: своя случайность, чтобы остальная карта не сдвинулась
+do
+	local keep = seed
+	seed = 4242
+	cur = YardF
+	local FAR = { nc = true, nq = true, shadow = false }
+	-- обелиски между рядами могил
+	for _, q in { { -91.5, -33 }, { -73.5, -27 }, { -64.5, -35 }, { -82.5, -21 }, { -55.5, -23 } } do
+		local x, z, h = q[1], q[2], rr(5.5, 7.5)
+		B(x - 0.95, x + 0.95, 0, 0.9, z - 0.95, z + 0.95, C.stone, M.Slate)
+		B(x - 0.7, x + 0.7, 0.9, 1.5, z - 0.7, z + 0.7, C.stone, M.Slate, { nc = true })
+		for i = 0, 3 do
+			local w = 1.05 - i * 0.14
+			P(V(w, h / 4, w), CFrame.new(x, 1.5 + h * (i + 0.5) / 4, z), C.stone, M.Slate, { nc = true })
+		end
+		P(V(0.42, 0.42, 0.42), CFrame.new(x, 1.55 + h, z) * CFrame.Angles(rad(45), 0, rad(35)), C.stone, M.Slate, FAR)
+	end
+	-- белые цветы пятнами
+	for _ = 1, 26 do
+		local x, z = rr(-103, -50), rr(-44, 12)
+		if z > -14 and z < -2 then
+			z = z - 14
+		end
+		for _ = 1, 9 do
+			local fx, fz, y = x + rr(-2.6, 2.6), z + rr(-2.2, 2.2), rr(0.25, 0.7)
+			P(V(0.07, 0.34, 0.34), CFrame.new(fx, y, fz) * CFrame.Angles(rr(-0.4, 0.4), 0, rad(90) + rr(-0.4, 0.4)), rgb(176, 192, 216), M.Fabric,
+				{ shape = "Cylinder", nc = true, nq = true, shadow = false })
+		end
+	end
+	-- кривые деревья: ствол изгибается, ветки ветвятся, кое-где остались листья
+	local function limb(cf, len, thick, depth)
+		local n = depth == 3 and 6 or 3
+		for i = 1, n do
+			local L = len / n
+			cf = cf * CFrame.Angles(rr(-0.32, 0.32), rr(-0.5, 0.5), rr(-0.32, 0.32))
+			local t = thick * (1 - 0.6 * (i - 1) / n)
+			P(V(t, L * 1.12, t), cf * CFrame.new(0, L / 2, 0), C.bark, M.Wood, { nc = true, nq = true, name = "Limb", shadow = depth > 1 })
+			cf = cf * CFrame.new(0, L, 0)
+			if depth > 1 and i >= n - 3 then
+				limb(cf * CFrame.Angles(0, rr(0, 6.28), 0) * CFrame.Angles(rr(0.7, 1.25), 0, 0), len * rr(0.42, 0.6), t * 0.55, depth - 1)
+			end
+		end
+		if depth == 1 then
+			for _ = 1, 2 do
+				P(V(rr(0.8, 1.5), 0.06, rr(0.5, 0.9)), cf * CFrame.new(rr(-0.7, 0.7), rr(-0.8, 0.3), rr(-0.7, 0.7)) * CFrame.Angles(rr(-1, 1), rr(0, 3), rr(-1, 1)),
+					vary(rgb(44, 62, 44), 0.25), M.LeafyGrass, { nc = true, nq = true, shadow = false, name = "Leaf" })
+			end
+		end
+	end
+	for _, q in { { -105, -42, 24 }, { -50, -41, 22 }, { -105, 10, 25 }, { -52, 12, 21 }, { 43, 30, 22 }, { 106, 20, 24 } } do
+		P(V(5, 1.5, 1.5), CFrame.new(q[1], 1.5, q[2]) * UP, C.bark, M.Wood, { shape = "Cylinder", name = "Trunk" })
+		limb(CFrame.new(q[1], 0, q[2]), q[3] * 0.72, 1.5, 3)
+	end
+	-- готические башни далеко за лесом
+	local GREY = rgb(52, 60, 78)
+	local function tower(x, z, w, h, turn)
+		local b = at(CFrame.new(x, 0, z) * CFrame.Angles(0, turn, 0))
+		b(w, h, w, 0, h / 2 - 5, 0, GREY, M.Brick, FAR)
+		b(w * 1.1, h * 0.03, w * 1.1, 0, h * 0.62, 0, GREY, M.Brick, FAR)
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				b(w * 0.2, h * 1.06, w * 0.2, sx * w / 2, h * 0.53 - 5, sz * w / 2, GREY, M.Brick, FAR)
+				for i = 0, 3 do
+					local k = w * 0.2 * (1 - i / 4)
+					b(k, h * 0.05, k, sx * w / 2, h * 1.06 - 5 + h * 0.05 * (i + 0.5), sz * w / 2, GREY, M.Slate, FAR)
+				end
+			end
+		end
+		for i = 0, 13 do -- шпиль
+			local k = w * 0.86 * (1 - i / 14)
+			b(k, h * 0.75 / 14, k, 0, h - 5 + h * 0.75 * (i + 0.5) / 14, 0, GREY, M.Slate, FAR)
+		end
+		for _, sz in { -1, 1 } do -- стрельчатые проёмы
+			b(w * 0.26, h * 0.16, 0.4, 0, h * 0.8, sz * w / 2, rgb(18, 22, 32), M.Slate, FAR)
+			b(0.4, h * 0.16, w * 0.26, sz * w / 2, h * 0.8, 0, rgb(18, 22, 32), M.Slate, FAR)
+		end
+	end
+	for _, q in {
+		{ -205, -70, 24, 88 }, { -240, -30, 30, 120 }, { -200, 10, 18, 74 }, { -150, -175, 24, 96 }, { -105, -200, 30, 128 }, { -60, -180, 18, 78 },
+		{ 150, -170, 22, 92 }, { 215, 60, 26, 104 }, { 205, 110, 18, 80 }, { -210, 190, 24, 100 }, { 70, 320, 24, 96 }, { 20, 345, 30, 122 },
+	} do
+		tower(q[1], q[2], q[3], q[4], rr(-0.3, 0.3))
+	end
+	B(-225, -195, -5, 52, -70, 10, GREY, M.Brick, FAR) -- нефы между башнями
+	B(-150, -60, -5, 58, -205, -180, GREY, M.Brick, FAR)
+	B(20, 70, -5, 56, 318, 340, GREY, M.Brick, FAR)
+	seed = keep
 end
 
 ---------------------------------------------------------------- старая калитка
@@ -1595,6 +1697,29 @@ do
 	l.Color = rgb(255, 210, 120)
 	l.Range = 9
 	l.Brightness = 0.9
+
+	-- рука и силуэт для окон (см. client/Hands)
+	do
+		local ink = rgb(6, 9, 16)
+		local h = new("Model", "Hand", Props)
+		local q = { parent = h, nc = true, nq = true, shadow = false }
+		h.PrimaryPart = P(V(0.52, 0.56, 0.1), CFrame.new(0, 0, 0), ink, M.SmoothPlastic, q)
+		for i, a in { 20, 7, -6, -19 } do
+			local r = CFrame.new((i - 2.5) * 0.14, 0.24, 0) * CFrame.Angles(0, 0, rad(a))
+			local L = ({ 0.52, 0.64, 0.66, 0.5 })[i]
+			P(V(0.105, L, 0.09), r * CFrame.new(0, L / 2, 0), ink, M.SmoothPlastic, q)
+			P(V(0.09, 0.11, 0.11), r * CFrame.new(0, L, 0) * CFrame.Angles(0, rad(90), 0), ink, M.SmoothPlastic, { parent = h, nc = true, nq = true, shadow = false, shape = "Cylinder" })
+		end
+		P(V(0.13, 0.5, 0.09), CFrame.new(0.24, -0.08, 0) * CFrame.Angles(0, 0, rad(-52)) * CFrame.new(0, 0.25, 0), ink, M.SmoothPlastic, q)
+		P(V(0.34, 0.4, 0.1), CFrame.new(0, -0.42, 0), ink, M.SmoothPlastic, q)
+		P(V(0.42, 3.4, 0.12), CFrame.new(0, -2.2, 0), ink, M.SmoothPlastic, q)
+		local s = new("Model", "Shade", Props)
+		local k = { parent = s, nc = true, nq = true, shadow = false }
+		P(V(0.12, 1.15, 1.15), CFrame.new(0, 0.9, 0.12) * CFrame.Angles(0, rad(90), 0), ink, M.SmoothPlastic,
+			{ parent = s, nc = true, nq = true, shadow = false, shape = "Cylinder" })
+		s.PrimaryPart = P(V(0.5, 0.6, 0.1), CFrame.new(0, 0.25, 0.12), ink, M.SmoothPlastic, k)
+		P(V(1.9, 3, 0.1), CFrame.new(0, -1.5, 0.12), ink, M.SmoothPlastic, k)
+	end
 
 	local g = new("Model", "Gardener", Props)
 	local coat, sack = rgb(38, 36, 34), rgb(122, 102, 72)
