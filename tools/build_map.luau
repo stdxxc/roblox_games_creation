@@ -324,7 +324,7 @@ for _, op in openings do
 		local glass = b(w, h, 0.12, 0, 0, 0, rgb(84, 122, 176), M.Glass, { t = 0.6, nq = true, name = "Glass", shadow = false })
 		-- холодный лунный свет в комнату
 		local side = op.fixed > 0 and 1 or -1
-		-- слабый отсвет луны у окна; сами пятна света на полу запекаются в конце (bakeMoon)
+		-- слабый отсвет луны у окна; сами пятна света на полу запекаются в конце 
 		local plane = b(w - 0.6, h - 0.6, 0.05, 0, 0, -side * 0.95, rgb(84, 122, 176), M.SmoothPlastic, { t = 1, nc = true, nq = true, shadow = false, name = "MoonPlane", parent = glass })
 		local moon = new("SurfaceLight", "Moon", plane)
 		moon.Face = side > 0 and Enum.NormalId.Front or Enum.NormalId.Back
@@ -1557,7 +1557,7 @@ end
 -- они не считаются на ходу, поэтому не мигают и ничего не стоят.
 do
 	cur = HouseF
-	local STEP, SLOPE = 0.25, 1.15 -- шаг сетки; сколько студов вглубь на студ высоты
+	local STEP, SLOPE = 0.125, 1.15 -- шаг сетки; сколько студов вглубь на студ высоты
 	local floors = {}
 	for _, e in all do
 		if not e.o.nc and e.cf.UpVector.Y > 0.999 and math.abs(e.cf.LookVector.X * e.cf.LookVector.Z) < 1e-3 and e.size.X * e.size.Z > 6 then
@@ -1580,12 +1580,13 @@ do
 		local function spotAt(u, v) -- точка стекла -> точка пола
 			return (q.cf * CFrame.new(u, 0, -q.side * ((cy + v - q.floor) * SLOPE + 0.4))).Position
 		end
+		for layer, soft in { 0.05, 0.2, 0.35 } do -- три слоя: край пятна мягкий
 		local function open(u, v)
-			if math.abs(u) > q.w / 2 - 0.25 or math.abs(v) > q.h / 2 - 0.25 or math.abs(u) < 0.12 or math.abs(v - 0.6) < 0.12 then
+			if math.abs(u) > q.w / 2 - 0.1 - soft or math.abs(v) > q.h / 2 - 0.1 - soft or math.abs(u) < 0.1 + soft or math.abs(v - 0.6) < 0.1 + soft then
 				return false
 			end
 			for _, d in q.boards do
-				if math.abs(-math.sin(d.ang) * u + math.cos(d.ang) * (v - d.y)) < 0.45 then
+				if math.abs(-math.sin(d.ang) * u + math.cos(d.ang) * (v - d.y)) < 0.35 + soft then
 					return false
 				end
 			end
@@ -1621,11 +1622,12 @@ do
 						end
 					end
 					local at0 = spotAt(-q.w / 2 + (i + w / 2) * STEP, -q.h / 2 + (j + h / 2) * STEP)
-					P(V(w * STEP, 0.02, h * STEP * SLOPE), CFrame.new(at0.X, q.floor + 0.12, at0.Z) * (q.cf - q.cf.Position), rgb(70, 108, 190), M.Neon,
-						{ t = 0.8, nc = true, nq = true, shadow = false, name = "MoonPatch" })
+					P(V(w * STEP, 0.02, h * STEP * SLOPE), CFrame.new(at0.X, q.floor + 0.1 + layer * 0.025, at0.Z) * (q.cf - q.cf.Position), rgb(92, 104, 128), M.Neon,
+						{ t = 0.95, nc = true, nq = true, shadow = false, name = "MoonPatch" })
 					count += 1
 				end
 			end
+		end
 		end
 	end
 	print(`Запечено пятен лунного света: {count}`)
