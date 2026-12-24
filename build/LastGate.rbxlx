@@ -3,9 +3,9 @@
     <Properties>
       <string name="Name">Lighting</string>
       <Color3 name="Ambient">
-        <R>0.17</R>
-        <G>0.2</G>
-        <B>0.28</B>
+        <R>0.2</R>
+        <G>0.235</G>
+        <B>0.325</B>
       </Color3>
       <float name="Brightness">3</float>
       <float name="ClockTime">2.6</float>
@@ -16,7 +16,7 @@
       </Color3>
       <float name="EnvironmentDiffuseScale">0.25</float>
       <float name="EnvironmentSpecularScale">0.6</float>
-      <float name="ExposureCompensation">0.3</float>
+      <float name="ExposureCompensation">0.36</float>
       <float name="GeographicLatitude">35</float>
       <bool name="GlobalShadows">true</bool>
       <Color3 name="OutdoorAmbient">
