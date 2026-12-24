@@ -142,7 +142,7 @@ local C = {
 	siding = rgb(74, 72, 70), wood = rgb(78, 56, 40), dark = rgb(48, 34, 26), floor = rgb(86, 62, 44),
 	trim = rgb(58, 44, 34), roof = rgb(44, 44, 50), stone = rgb(96, 96, 98), brick = rgb(92, 62, 54),
 	iron = rgb(42, 42, 46), hedge = rgb(38, 62, 34), bed = rgb(120, 112, 100), cloth = rgb(108, 34, 34),
-	bark = rgb(58, 48, 42), candle = rgb(255, 146, 66), wax = rgb(214, 204, 176), soil = rgb(60, 44, 34),
+	bark = rgb(58, 48, 42), candle = rgb(255, 158, 88), wax = rgb(214, 204, 176), soil = rgb(60, 44, 34),
 }
 
 ---------------------------------------------------------------- проёмы и стены
@@ -320,9 +320,11 @@ for _, op in openings do
 		local glass = b(w, h, 0.12, 0, 0, 0, rgb(84, 122, 176), M.Glass, { t = 0.6, nq = true, name = "Glass", shadow = false })
 		-- холодный лунный свет в комнату
 		local side = op.fixed > 0 and 1 or -1
-		local moon = new("SurfaceLight", "Moon", glass)
+		-- отдельная плоскость перед рамой, иначе светом заливает саму раму
+		local plane = b(w - 0.6, h - 0.6, 0.05, 0, 0, -side * 0.95, rgb(84, 122, 176), M.SmoothPlastic, { t = 1, nc = true, nq = true, shadow = false, name = "MoonPlane", parent = glass })
+		local moon = new("SurfaceLight", "Moon", plane)
 		moon.Face = side > 0 and Enum.NormalId.Front or Enum.NormalId.Back
-		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(96, 146, 235), 19, 0.9, 110, false
+		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(120, 156, 225), 24, 1.5, 100, false
 		glass:SetAttribute("Out", side)
 		for _, s in { -1, 1 } do
 			b(0.4, h + 0.8, 1.4, s * w / 2, 0, 0, C.trim, M.Wood, { nc = true })
@@ -472,8 +474,8 @@ cur = FurnF
 local function candle(x, y, z, bright, range)
 	P(V(0.7, 0.3, 0.3), CFrame.new(x, y + 0.35, z) * UP, C.wax, M.SmoothPlastic, { shape = "Cylinder", nc = true })
 	P(V(0.12, 0.8, 0.8), CFrame.new(x, y + 0.05, z) * UP, C.iron, M.CorrodedMetal, { shape = "Cylinder", nc = true })
-	local f = P(V(0.2, 0.42, 0.2), CFrame.new(x, y + 0.9, z), rgb(255, 190, 110), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, (range or 17) * 1.25, (bright or 0.9) * 1.35, true)
+	local f = P(V(0.2, 0.42, 0.2), CFrame.new(x, y + 0.9, z), rgb(255, 150, 62), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
+	light(f, C.candle, (range or 17) * 1.1, (bright or 0.9) * 0.85, true)
 end
 local function lantern(cf)
 	local b = at(cf)
@@ -484,8 +486,8 @@ local function lantern(cf)
 			b(0.08, 1.3, 0.08, x, 0.7, z, C.iron, M.CorrodedMetal, { nc = true })
 		end
 	end
-	local f = b(0.3, 0.5, 0.3, 0, 0.6, 0, rgb(255, 180, 100), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, 23, 1.7, true)
+	local f = b(0.3, 0.5, 0.3, 0, 0.6, 0, rgb(255, 140, 52), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
+	light(f, C.candle, 22, 1.3, true)
 end
 -- настенная лампа с жестяным отражателем; cf стоит у стены, -Z смотрит в комнату
 local function sconce(x, y, z, deg)
@@ -493,8 +495,8 @@ local function sconce(x, y, z, deg)
 	b(0.7, 1.5, 0.15, 0, 0, 0, C.iron, M.CorrodedMetal, { nc = true, nq = true })
 	b(0.15, 0.15, 0.7, 0, -0.4, -0.35, C.iron, M.CorrodedMetal, { nc = true, nq = true })
 	b(0.6, 0.1, 0.6, 0, 0.75, -0.6, C.iron, M.CorrodedMetal, { nc = true, nq = true })
-	local f = b(0.35, 0.7, 0.35, 0, 0.1, -0.65, rgb(255, 196, 120), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, 20, 1.05, true)
+	local f = b(0.35, 0.7, 0.35, 0, 0.1, -0.65, rgb(255, 150, 62), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
+	light(f, C.candle, 16, 0.55, true)
 end
 local function lampPost(x, z, h)
 	h = h or 8
@@ -1700,25 +1702,25 @@ do
 
 	-- рука и силуэт для окон (см. client/Hands)
 	do
-		local ink = rgb(6, 9, 16)
+		local ink = rgb(1, 2, 5) -- чёрный неон не освещается лампами: остаётся чистый силуэт
 		local h = new("Model", "Hand", Props)
 		local q = { parent = h, nc = true, nq = true, shadow = false }
-		h.PrimaryPart = P(V(0.52, 0.56, 0.1), CFrame.new(0, 0, 0), ink, M.SmoothPlastic, q)
+		h.PrimaryPart = P(V(0.52, 0.56, 0.1), CFrame.new(0, 0, 0), ink, M.Neon, q)
 		for i, a in { 20, 7, -6, -19 } do
 			local r = CFrame.new((i - 2.5) * 0.14, 0.24, 0) * CFrame.Angles(0, 0, rad(a))
 			local L = ({ 0.52, 0.64, 0.66, 0.5 })[i]
-			P(V(0.105, L, 0.09), r * CFrame.new(0, L / 2, 0), ink, M.SmoothPlastic, q)
-			P(V(0.09, 0.11, 0.11), r * CFrame.new(0, L, 0) * CFrame.Angles(0, rad(90), 0), ink, M.SmoothPlastic, { parent = h, nc = true, nq = true, shadow = false, shape = "Cylinder" })
+			P(V(0.105, L, 0.09), r * CFrame.new(0, L / 2, 0), ink, M.Neon, q)
+			P(V(0.09, 0.11, 0.11), r * CFrame.new(0, L, 0) * CFrame.Angles(0, rad(90), 0), ink, M.Neon, { parent = h, nc = true, nq = true, shadow = false, shape = "Cylinder" })
 		end
-		P(V(0.13, 0.5, 0.09), CFrame.new(0.24, -0.08, 0) * CFrame.Angles(0, 0, rad(-52)) * CFrame.new(0, 0.25, 0), ink, M.SmoothPlastic, q)
-		P(V(0.34, 0.4, 0.1), CFrame.new(0, -0.42, 0), ink, M.SmoothPlastic, q)
-		P(V(0.42, 3.4, 0.12), CFrame.new(0, -2.2, 0), ink, M.SmoothPlastic, q)
+		P(V(0.13, 0.5, 0.09), CFrame.new(0.24, -0.08, 0) * CFrame.Angles(0, 0, rad(-52)) * CFrame.new(0, 0.25, 0), ink, M.Neon, q)
+		P(V(0.34, 0.4, 0.1), CFrame.new(0, -0.42, 0), ink, M.Neon, q)
+		P(V(0.42, 3.4, 0.12), CFrame.new(0, -2.2, 0), ink, M.Neon, q)
 		local s = new("Model", "Shade", Props)
 		local k = { parent = s, nc = true, nq = true, shadow = false }
-		P(V(0.12, 1.15, 1.15), CFrame.new(0, 0.9, 0.12) * CFrame.Angles(0, rad(90), 0), ink, M.SmoothPlastic,
+		P(V(0.12, 1.15, 1.15), CFrame.new(0, 0.9, 0.12) * CFrame.Angles(0, rad(90), 0), ink, M.Neon,
 			{ parent = s, nc = true, nq = true, shadow = false, shape = "Cylinder" })
-		s.PrimaryPart = P(V(0.5, 0.6, 0.1), CFrame.new(0, 0.25, 0.12), ink, M.SmoothPlastic, k)
-		P(V(1.9, 3, 0.1), CFrame.new(0, -1.5, 0.12), ink, M.SmoothPlastic, k)
+		s.PrimaryPart = P(V(0.5, 0.6, 0.1), CFrame.new(0, 0.25, 0.12), ink, M.Neon, k)
+		P(V(1.9, 3, 0.1), CFrame.new(0, -1.5, 0.12), ink, M.Neon, k)
 	end
 
 	local g = new("Model", "Gardener", Props)

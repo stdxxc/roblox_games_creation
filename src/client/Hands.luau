@@ -8,6 +8,7 @@ local Sounds = require(script.Parent.Sounds)
 
 local Hands = {}
 local SHOW, FADE, COOLDOWN = 4.2, 0.5, 40
+local GLOW, DARK = Color3.fromRGB(58, 112, 190), Color3.fromRGB(8, 12, 22)
 local busyUntil = 0
 
 local function find(): BasePart?
@@ -42,8 +43,7 @@ local function show(glass: BasePart)
 	back.CFrame = glass.CFrame * CFrame.new(0, 0, out * 0.62)
 	back.Anchored, back.CanCollide, back.CanQuery, back.CanTouch, back.CastShadow = true, false, false, false, false
 	back.Material = Enum.Material.Neon
-	back.Color = Color3.fromRGB(52, 104, 176)
-	back.Transparency = 1
+	back.Color = DARK -- гаснет цветом: полупрозрачное за стеклом Roblox не рисует
 	back.Parent = model
 	local items = {}
 	local function add(name: string, x: number, y: number, scale: number, roll: number, delay: number)
@@ -59,7 +59,7 @@ local function show(glass: BasePart)
 		local x = ((i - 0.5) / n - 0.5) * (w - 0.9)
 		add("Hand", x, h * (math.random() * 0.42 - 0.12), 0.9 + math.random() * 0.25, (math.random() - 0.5) * 0.8, math.random() * 0.7)
 	end
-	local moon = glass:FindFirstChildOfClass("SurfaceLight")
+	local moon = glass:FindFirstChild("Moon", true) :: SurfaceLight?
 	local base = moon and moon.Brightness or 0
 	model.Parent = workspace
 	Sounds.at("Knock", glass.Position, 1.3, 0.8)
@@ -68,7 +68,7 @@ local function show(glass: BasePart)
 		local t = os.clock() - t0
 		local fade = math.clamp((t - SHOW) / FADE, 0, 1)
 		local flick = 0.85 + 0.3 * math.noise(t * 9, 3.3)
-		back.Transparency = 1 - math.clamp(t / 0.12, 0, 1) * (1 - fade) * 0.85 * flick
+		back.Color = DARK:Lerp(GLOW, math.clamp(math.clamp(t / 0.12, 0, 1) * (1 - fade) * flick, 0, 1))
 		if moon then
 			moon.Brightness = base * (1 + 2 * (1 - fade) * flick)
 		end
@@ -77,13 +77,6 @@ local function show(glass: BasePart)
 			local shake = math.noise(t * 5, it.seed) * 0.07
 			local y = it.y - (1 - k) * h * 0.7 - math.max(0, t - 1.6) * 0.12 -- прижались и медленно сползают
 			it.m:PivotTo(glass.CFrame * CFrame.new(it.x + shake, y + shake, out * 0.3) * CFrame.Angles(0, 0, it.roll + shake))
-			if fade > 0 then
-				for _, p in it.m:GetChildren() do
-					if p:IsA("BasePart") then
-						p.Transparency = fade
-					end
-				end
-			end
 		end
 		if fade >= 1 then
 			(conn :: any):Disconnect()
