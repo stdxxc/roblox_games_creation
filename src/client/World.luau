@@ -41,7 +41,7 @@ local function addDoor(m: any)
 end
 
 ---------------------------------------------------------------- свечи
-type Flame = { light: PointLight, part: BasePart, base: number, t: number, k: number, seed: number }
+type Flame = { light: Light, part: BasePart, base: number, t: number, k: number, seed: number }
 local flames: { Flame } = {}
 
 ---------------------------------------------------------------- качающиеся предметы и пугало
@@ -109,40 +109,12 @@ function World.start()
 		end
 	end)
 
-	-- тени: у ближайших ламп и лунных окон. Луна без тени светила бы сквозь стены, поэтому дальняя гаснет
-	type Caster = { light: Light, pos: Vector3, d: number }
-	local lamps: { Caster }, moons: { Caster } = {}, {}
-	for _, l in CollectionService:GetTagged("NearShadow") do
-		if l:IsDescendantOf(workspace) then
-			table.insert(l.Name == "Moon" and moons or lamps, { light = l, pos = l.Parent.Position, d = 0 })
+	-- тени ламп включены постоянно и на ходу не переключаются, иначе они прыгают
+	if not Config.LampShadows then
+		for _, l in CollectionService:GetTagged("LampShadow") do
+			(l :: Light).Shadows = false
 		end
 	end
-	local function pickNearest(list: { Caster }, count: number, eye: Vector3, each: (Light, boolean) -> ())
-		for _, s in list do
-			local v = s.pos - eye
-			s.d = Vector3.new(v.X, v.Y * 1.8, v.Z).Magnitude -- свой этаж важнее соседнего
-		end
-		table.sort(list, function(a, b)
-			return a.d < b.d
-		end)
-		for i, s in list do
-			each(s.light, i <= count and s.d < 60)
-		end
-	end
-	local moonCount = math.ceil(Config.ShadowLights / 3)
-	task.spawn(function()
-		while true do
-			local cam = workspace.CurrentCamera.CFrame
-			local eye = cam.Position + cam.LookVector * 8
-			pickNearest(lamps, Config.ShadowLights - moonCount, eye, function(l, on)
-				l.Shadows = on
-			end)
-			pickNearest(moons, moonCount, eye, function(l, on)
-				l.Shadows, l.Enabled = on, on
-			end)
-			task.wait(0.4)
-		end
-	end)
 
 	-- свечи: дрожат, а рядом с Садовником гаснут
 	task.spawn(function()
@@ -153,15 +125,15 @@ function World.start()
 			local t = os.clock()
 			for _, f in flames do
 				local p = f.part.Position
-				-- лампа без тени просвечивает пол и потолок: на чужом этаже дома её не зажигаем
-				local leak = not f.light.Shadows and inHouse(p) and inHouse(cam) and math.abs(p.Y - cam.Y) > 8
-				local near = (p - cam).Magnitude < 105 and not leak
+				-- вдали лампа плавно угасает, а не выключается рывком
+				local far = math.clamp((125 - (p - cam).Magnitude) / 30, 0, 1)
+				local near = far > 0
 				f.light.Enabled = near
 				if near then
 					local v = p - g
 					local snuff = awake and math.abs(v.Y) < 9 and v.Magnitude < 16
 					f.k += ((snuff and 0.12 or 1) - f.k) * (snuff and 0.35 or 0.06)
-					f.light.Brightness = f.base * f.k * (0.86 + 0.28 * math.noise(t * 3.1, f.seed))
+					f.light.Brightness = f.base * f.k * far * (0.86 + 0.28 * math.noise(t * 3.1, f.seed))
 					f.part.Transparency = f.t + (1 - f.t) * (1 - f.k)
 				end
 			end

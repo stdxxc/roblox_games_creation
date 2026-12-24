@@ -124,10 +124,12 @@ local function light(part, color, range, bright, flicker, shadows)
 	l.Color = color
 	l.Range = range
 	l.Brightness = bright
-	l.Shadows = shadows == true
+	l.Shadows = shadows ~= false
+	if l.Shadows then
+		l:AddTag("LampShadow")
+	end
 	if flicker then
 		l:AddTag("Flicker")
-		l:AddTag("NearShadow")
 	end
 	all[#all].light = { range = range, bright = bright, color = color }
 	for _, e in all do
@@ -313,6 +315,7 @@ lineRoom(12, 36, 0, 24, 14, 26, rgb(98, 88, 62), M.Plaster)
 lineRoom(12, 36, -24, 0, 14, 26, rgb(70, 66, 60), M.WoodPlanks)
 
 -- окна
+local moonPanes = {}
 for _, op in openings do
 	if op.kind == "window" then
 		local cf = op.axis == "x" and CFrame.new(op.c, (op.y0 + op.y1) / 2, op.fixed)
@@ -321,14 +324,13 @@ for _, op in openings do
 		local glass = b(w, h, 0.12, 0, 0, 0, rgb(84, 122, 176), M.Glass, { t = 0.6, nq = true, name = "Glass", shadow = false })
 		-- холодный лунный свет в комнату
 		local side = op.fixed > 0 and 1 or -1
-		-- луна светит снаружи сквозь раму и доски: на полу лежат их тени
-		local from = (cf * CFrame.new(0, 4.5, side * 6)).Position
-		local moonPart = P(V(0.2, 0.2, 0.2), lookAt(from, (cf * CFrame.new(0, -2.2, -side * 5)).Position), rgb(84, 122, 176), M.SmoothPlastic,
-			{ t = 1, nc = true, nq = true, shadow = false, name = "MoonPart", parent = glass })
-		local moon = new("SpotLight", "Moon", moonPart)
-		moon.Face = Enum.NormalId.Front
-		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(120, 156, 225), 34, 2, 70, false
-		moon:AddTag("NearShadow")
+		-- слабый отсвет луны у окна; сами пятна света на полу запекаются в конце (bakeMoon)
+		local plane = b(w - 0.6, h - 0.6, 0.05, 0, 0, -side * 0.95, rgb(84, 122, 176), M.SmoothPlastic, { t = 1, nc = true, nq = true, shadow = false, name = "MoonPlane", parent = glass })
+		local moon = new("SurfaceLight", "Moon", plane)
+		moon.Face = side > 0 and Enum.NormalId.Front or Enum.NormalId.Back
+		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(120, 156, 225), 11, 0.55, 110, false
+		local pane = { cf = cf, side = side, w = w, h = h, floor = op.floor, boards = {} }
+		table.insert(moonPanes, pane)
 		glass:SetAttribute("Out", side)
 		for _, s in { -1, 1 } do
 			b(0.4, h + 0.8, 1.4, s * w / 2, 0, 0, C.trim, M.Wood, { nc = true })
@@ -339,8 +341,10 @@ for _, op in openings do
 		if rnd() < 0.42 then
 			local out = (op.fixed > 0) == (op.axis == "x" and true or true) and 1 or -1
 			for i = 1, ri(2, 3) do
-				b(w + 1.6, 0.9, 0.2, 0, -h / 2 + i * h / 4 + rr(-0.3, 0.3), out * 0.75, vary(C.wood, 0.2), M.WoodPlanks, { nc = true },
-					CFrame.Angles(0, 0, rad(rr(-14, 14))))
+				local by, tone = -h / 2 + i * h / 4 + rr(-0.3, 0.3), vary(C.wood, 0.2)
+				local ang = rad(rr(-14, 14))
+				b(w + 1.6, 0.9, 0.2, 0, by, out * 0.75, tone, M.WoodPlanks, { nc = true }, CFrame.Angles(0, 0, ang))
+				table.insert(pane.boards, { y = by, ang = ang })
 			end
 		else
 			glass:AddTag("HauntWindow")
@@ -500,7 +504,13 @@ local function sconce(x, y, z, deg)
 	b(0.15, 0.15, 0.7, 0, -0.4, -0.35, C.iron, M.CorrodedMetal, { nc = true, nq = true, shadow = false })
 	b(0.6, 0.1, 0.6, 0, 0.75, -0.6, C.iron, M.CorrodedMetal, { nc = true, nq = true, shadow = false })
 	local f = b(0.35, 0.7, 0.35, 0, 0.1, -0.65, rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
-	light(f, C.candle, 16, 0.42, true)
+	local s = new("SpotLight", "Light", f)
+	s.Face, s.Angle, s.Color, s.Range, s.Brightness = Enum.NormalId.Front, 170, C.candle, 16, 0.6
+	s.Shadows = math.abs(x) < 12 -- в холле тени от перил, в комнатах тени даёт свеча
+	s:AddTag("Flicker")
+	if s.Shadows then
+		s:AddTag("LampShadow")
+	end
 end
 local function lampPost(x, z, h)
 	h = h or 8
@@ -1540,6 +1550,85 @@ do
 		B(s * 10 - 0.5, s * 10 + 0.5, 0, 30, 177, 215, C.stone, M.SmoothPlastic, { t = 1, nq = true, shadow = false, name = "Barrier" })
 	end
 	B(-10, 10, 0, 30, 214, 215, C.stone, M.SmoothPlastic, { t = 1, nq = true, shadow = false, name = "Barrier" })
+end
+
+---------------------------------------------------------------- запечённый лунный свет
+-- Луч каждой точки стекла ведётся до пола; рама и доски вырезают в пятне тени. Это обычные детали карты:
+-- они не считаются на ходу, поэтому не мигают и ничего не стоят.
+do
+	cur = HouseF
+	local STEP, SLOPE = 0.25, 1.15 -- шаг сетки; сколько студов вглубь на студ высоты
+	local floors = {}
+	for _, e in all do
+		if not e.o.nc and e.cf.UpVector.Y > 0.999 and math.abs(e.cf.LookVector.X * e.cf.LookVector.Z) < 1e-3 and e.size.X * e.size.Z > 6 then
+			local turned = math.abs(e.cf.LookVector.X) > 0.5
+			local sx, sz = turned and e.size.Z or e.size.X, turned and e.size.X or e.size.Z
+			table.insert(floors, { x = e.cf.X, z = e.cf.Z, hx = sx / 2, hz = sz / 2, top = e.cf.Y + e.size.Y / 2 })
+		end
+	end
+	local function onFloor(p, y)
+		for _, f in floors do
+			if math.abs(f.top - y) < 0.15 and math.abs(p.X - f.x) <= f.hx and math.abs(p.Z - f.z) <= f.hz then
+				return true
+			end
+		end
+		return false
+	end
+	local count = 0
+	for _, q in moonPanes do
+		local cy = q.cf.Y
+		local function spotAt(u, v) -- точка стекла -> точка пола
+			return (q.cf * CFrame.new(u, 0, -q.side * ((cy + v - q.floor) * SLOPE + 0.4))).Position
+		end
+		local function open(u, v)
+			if math.abs(u) > q.w / 2 - 0.25 or math.abs(v) > q.h / 2 - 0.25 or math.abs(u) < 0.12 or math.abs(v - 0.6) < 0.12 then
+				return false
+			end
+			for _, d in q.boards do
+				if math.abs(-math.sin(d.ang) * u + math.cos(d.ang) * (v - d.y)) < 0.45 then
+					return false
+				end
+			end
+			return onFloor(spotAt(u, v), q.floor)
+		end
+		local nu, nv = math.floor(q.w / STEP), math.floor(q.h / STEP)
+		local used = {}
+		local function free(i, j)
+			return i < nu and j < nv and not used[j * nu + i] and open(-q.w / 2 + (i + 0.5) * STEP, -q.h / 2 + (j + 0.5) * STEP)
+		end
+		for j = 0, nv - 1 do
+			for i = 0, nu - 1 do
+				if free(i, j) then -- жадно растим прямоугольник
+					local w, h = 1, 1
+					while free(i + w, j) do
+						w += 1
+					end
+					local grow = true
+					while grow do
+						for k = i, i + w - 1 do
+							if not free(k, j + h) then
+								grow = false
+								break
+							end
+						end
+						if grow then
+							h += 1
+						end
+					end
+					for b = j, j + h - 1 do
+						for k = i, i + w - 1 do
+							used[b * nu + k] = true
+						end
+					end
+					local at0 = spotAt(-q.w / 2 + (i + w / 2) * STEP, -q.h / 2 + (j + h / 2) * STEP)
+					P(V(w * STEP, 0.02, h * STEP * SLOPE), CFrame.new(at0.X, q.floor + 0.12, at0.Z) * (q.cf - q.cf.Position), rgb(70, 108, 190), M.Neon,
+						{ t = 0.8, nc = true, nq = true, shadow = false, name = "MoonPatch" })
+					count += 1
+				end
+			end
+		end
+	end
+	print(`Запечено пятен лунного света: {count}`)
 end
 
 ---------------------------------------------------------------- точка появления

@@ -160,8 +160,8 @@ function View.update(dt: number)
 		-- камера рядом с лучом видела бы его плоской полосой во весь экран: остаётся только сам свет
 		local from, to = (b.Attachment0 :: Attachment).WorldPosition, (b.Attachment1 :: Attachment).WorldPosition
 		local line = to - from
-		local k = math.clamp((eye - from):Dot(line) / math.max(line:Dot(line), 0.01), 0, 1)
-		b.Enabled = scare == nil and (from + line * k - eye).Magnitude > 7
+		local along = math.clamp((eye - from):Dot(line) / math.max(line:Dot(line), 0.01), 0, 1)
+		b.Enabled = scare == nil and (from + line * along - eye).Magnitude > 7
 	end
 	local bob = CFrame.new(0, math.abs(math.cos(phase)) * 0.22 * walk, 0)
 	local torso = bob * CFrame.Angles(lean + math.sin(t * 1.7) * 0.02, 0, s * 0.05 * walk)
