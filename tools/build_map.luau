@@ -662,13 +662,13 @@ do -- напольные часы
 	b(0.7, 0.7, 0.1, 0, 3.6, -0.75, rgb(130, 104, 50), M.CorrodedMetal, { nc = true })
 end
 do -- люстра
-	P(V(11, 0.12, 0.12), CFrame.new(0, 20.5, 6) * UP, C.iron, M.CorrodedMetal, { nc = true })
-	P(V(0.3, 6, 6), CFrame.new(0, 15, 6) * UP, C.iron, M.CorrodedMetal, { nc = true, shape = "Cylinder" })
+	P(V(11, 0.12, 0.12), CFrame.new(0, 20.5, 6) * UP, C.iron, M.CorrodedMetal, { nc = true, shadow = false })
+	P(V(0.3, 6, 6), CFrame.new(0, 15, 6) * UP, C.iron, M.CorrodedMetal, { nc = true, shape = "Cylinder", shadow = false })
 	for i = 0, 5 do
 		local a = rad(i * 60)
-		P(V(0.25, 0.7, 0.25), CFrame.new(math.cos(a) * 2.8, 15.5, 6 + math.sin(a) * 2.8), C.wax, M.SmoothPlastic, { nc = true })
+		P(V(0.25, 0.7, 0.25), CFrame.new(math.cos(a) * 2.8, 15.5, 6 + math.sin(a) * 2.8), C.wax, M.SmoothPlastic, { nc = true, shadow = false })
 	end
-	local g = P(V(0.4, 0.4, 0.4), CFrame.new(0, 15.6, 6), rgb(255, 180, 100), M.Neon, { nc = true, nq = true, name = "Flame" })
+	local g = P(V(0.4, 0.4, 0.4), CFrame.new(0, 15.6, 6), rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
 	light(g, C.candle, 30, 1.5, true)
 end
 chair(pose(9.5, 1, 20, 120), true)
@@ -1632,8 +1632,8 @@ end
 -- Из каждой клетки пола или стены пускаем лучи к лампам. Где свет перекрыт, кладём чёрную полупрозрачную
 -- плёнку: до LEVELS слоёв друг на друге, поэтому край тени мягкий.
 do
-	local LEVELS, KEEP, AMBIENT = 3, 0.66, 0.05
-	local JIT = { { 0.3, 0.15, 0.1 }, { -0.3, -0.1, 0.15 }, { 0.1, 0.1, -0.3 }, { -0.1, -0.15, 0.05 } }
+	local LEVELS, KEEP, AMBIENT = 3, 0.72, 0.06
+	local JIT = { { 0.35, 0.1, 0.1 }, { -0.35, -0.1, -0.1 }, { 0.1, -0.1, 0.35 }, { -0.1, 0.1, -0.35 }, { 0.2, 0.2, -0.2 }, { -0.2, -0.2, 0.2 } }
 	local BINS = 48
 	local occ, lamps = {}, {}
 	for _, e in all do
@@ -1727,7 +1727,7 @@ do
 					local list = l.bins[math.floor(math.atan2(-dz, -dx) / (2 * math.pi / BINS)) % BINS]
 					for _, j in JIT do
 						if not blocked(list, x, y, z, lx + j[1], ly + j[2], lz + j[3]) then
-							lit += e / 4
+							lit += e / #JIT
 						end
 					end
 				end
@@ -1737,7 +1737,7 @@ do
 			return 0
 		end
 		local f = (AMBIENT + lit) / (AMBIENT + total)
-		return math.clamp(math.floor(math.log(f) / math.log(KEEP) + 0.5), 0, LEVELS)
+		return math.log(f) / math.log(KEEP) -- дробная «густота» тени
 	end
 	local count = 0
 	-- прямоугольная поверхность: угол o, оси u и v, нормаль n
@@ -1753,55 +1753,184 @@ do
 		if #near == 0 then
 			return
 		end
-		local nu, nv = max(1, math.floor(w / step + 0.5)), max(1, math.floor(h / step + 0.5))
-		local su, sv = w / nu, h / nv
-		local g = table.create(nu * nv, 0)
-		for j = 0, nv - 1 do
-			for i = 0, nu - 1 do
-				local p = o + u * ((i + 0.5) * su) + v * ((j + 0.5) * sv) + n * 0.13
+		-- густота тени в узлах сетки, слегка размытая
+		local nu, nv = max(1, math.ceil(w / step)), max(1, math.ceil(h / step))
+		local su, sv, W1 = w / nu, h / nv, nu + 1
+		local raw, g, peak = table.create(W1 * (nv + 1), 0), {}, 0
+		for b = 0, nv do
+			for a = 0, nu do
+				local p = o + u * math.clamp(a * su, min(0.15, w / 2), max(w - 0.15, w / 2)) + v * math.clamp(b * sv, min(0.15, h / 2), max(h - 0.15, h / 2)) + n * 0.13
 				if not valid or valid(p) then
-					g[j * nu + i + 1] = level(near, p.X, p.Y, p.Z, n.X, n.Y, n.Z)
+					raw[b * W1 + a + 1] = level(near, p.X, p.Y, p.Z, n.X, n.Y, n.Z)
 				end
 			end
 		end
-		local face = CFrame.fromMatrix(V(0, 0, 0), u, n, u:Cross(n))
-		for k = 1, LEVELS do
-			local used = {}
-			local function free(i, j)
-				return i < nu and j < nv and g[j * nu + i + 1] >= k and not used[j * nu + i]
+		for b = 0, nv do
+			for a = 0, nu do
+				local s, c2 = 0, 0
+				for y = max(0, b - 1), min(nv, b + 1) do
+					for x = max(0, a - 1), min(nu, a + 1) do
+						local k = (x == a and 2 or 1) * (y == b and 2 or 1)
+						s += raw[y * W1 + x + 1] * k
+						c2 += k
+					end
+				end
+				g[b * W1 + a + 1] = s / c2
+				peak = max(peak, s / c2)
 			end
-			for j = 0, nv - 1 do
-				for i = 0, nu - 1 do
-					if free(i, j) then
-						local a, b = 1, 1
-						while free(i + a, j) do
-							a += 1
-						end
-						local grow = true
-						while grow do
-							for x = i, i + a - 1 do
-								if not free(x, j + b) then
-									grow = false
-									break
-								end
+		end
+		local basis = CFrame.fromMatrix(V(0, 0, 0), u, n, u:Cross(n))
+		for k = 1, LEVELS do
+			local cut, up = k - 0.5, n * (0.11 + k * 0.012)
+			if peak <= cut then
+				break
+			end
+			local style = { t = KEEP, nc = true, nq = true, shadow = false, name = "ShadowPatch", ghost = true }
+			local wedge = table.clone(style)
+			wedge.class = "WedgePart"
+			local function rect(x0, x1, y0, y1)
+				if x1 - x0 > 0.12 and y1 - y0 > 0.12 then
+					P(V(x1 - x0, 0.02, y1 - y0), CFrame.new(o + u * ((x0 + x1) / 2) + v * ((y0 + y1) / 2) + up) * basis, rgb(0, 0, 0), M.Neon, style)
+					count += 1
+				end
+			end
+			-- прямоугольный треугольник: прямой угол (x, y), катеты dx вдоль u и dy вдоль v
+			local function tri(x, y, dx, dy)
+				if abs(dx) > 0.2 and abs(dy) > 0.12 then
+					local py, pz = v * math.sign(dy), u * -math.sign(dx)
+					P(V(0.02, abs(dy), abs(dx)), CFrame.fromMatrix(o + u * (x + dx / 2) + v * (y + dy / 2) + up, py:Cross(pz), py, pz), rgb(0, 0, 0), M.Neon, wedge)
+					count += 1
+				end
+			end
+			local function trap(a0, b0, y0, a1, b1, y1, depth)
+				local l, q = max(a0, a1), min(b0, b1)
+				if l > q then -- слишком косая полоса: делим по высоте
+					if depth < 3 then
+						local am, bm, ym = (a0 + a1) / 2, (b0 + b1) / 2, (y0 + y1) / 2
+						trap(a0, b0, y0, am, bm, ym, depth + 1)
+						trap(am, bm, ym, a1, b1, y1, depth + 1)
+					else
+						rect((a0 + a1) / 2, (b0 + b1) / 2, y0, y1)
+					end
+					return
+				end
+				rect(l, q, y0, y1)
+				if a0 > a1 then
+					tri(l, y1, a1 - a0, y0 - y1)
+				else
+					tri(l, y0, a0 - a1, y1 - y0)
+				end
+				if b0 < b1 then
+					tri(q, y1, b1 - b0, y0 - y1)
+				else
+					tri(q, y0, b0 - b1, y1 - y0)
+				end
+			end
+			-- отрезки тени на каждой линии сетки
+			local function spans(b)
+				local list, start = {}, nil
+				for a = 0, nu do
+					local f = g[b * W1 + a + 1]
+					if f > cut and not start then
+						local e = a > 0 and g[b * W1 + a] or f
+						start = a == 0 and 0 or (a - (f - cut) / (f - e)) * su
+					elseif f <= cut and start then
+						local e = g[b * W1 + a]
+						table.insert(list, { start, (a - 1 + (e - cut) / (e - f)) * su })
+						start = nil
+					end
+				end
+				if start then
+					table.insert(list, { start, w })
+				end
+				return list
+			end
+			-- где между линиями b и b + 1 тень кончается у середины отрезка
+			local function edge(s, b, c1)
+				local a = math.clamp(math.floor((s[1] + s[2]) / 2 / su + 0.5), 0, nu)
+				local f, e = g[b * W1 + a + 1], g[c1 * W1 + a + 1]
+				return f > cut and e <= cut and (f - cut) / (f - e) or 0
+			end
+			local live = {} -- растущие вниз полосы: список точек края
+			local function flush(z)
+				local i = 1
+				while i < #z do
+					local j = #z
+					while j > i + 1 do -- самый длинный прямой участок
+						local ok = true
+						for m = i + 1, j - 1 do
+							local q = (z[m][3] - z[i][3]) / (z[j][3] - z[i][3])
+							if abs(z[i][1] + (z[j][1] - z[i][1]) * q - z[m][1]) > step * 0.75 or abs(z[i][2] + (z[j][2] - z[i][2]) * q - z[m][2]) > step * 0.75 then
+								ok = false
+								break
 							end
-							if grow then
-								b += 1
-							end
 						end
-						for y = j, j + b - 1 do
-							for x = i, i + a - 1 do
-								used[y * nu + x] = true
-							end
+						if ok then
+							break
 						end
-						if a * b > 2 then -- одиночные клетки — шум
-							local at0 = o + u * ((i + a / 2) * su) + v * ((j + b / 2) * sv) + n * (0.11 + k * 0.012)
-							P(V(a * su, 0.02, b * sv), CFrame.new(at0) * face, rgb(0, 0, 0), M.Neon,
-								{ t = KEEP, nc = true, nq = true, shadow = false, name = "ShadowPatch", ghost = true })
-							count += 1
+						j -= 1
+					end
+					trap(z[i][1], z[i][2], z[i][3], z[j][1], z[j][2], z[j][3], 0)
+					i = j
+				end
+			end
+			for b = 0, nv do
+				local now, nextLive = spans(b), {}
+				local up1, dn = {}, {} -- сколько пар у каждого отрезка
+				local function meet(z, s)
+					local e = z[#z]
+					return e[1] < s[2] and e[2] > s[1]
+				end
+				for i, z in live do
+					for j, s in now do
+						if meet(z, s) then
+							up1[j], dn[i] = (up1[j] or 0) + 1, (dn[i] or 0) + 1
 						end
 					end
 				end
+				local taken = {}
+				for i, z in live do
+					local e = z[#z]
+					local kept = false
+					for j, s in now do
+						if meet(z, s) then
+							if up1[j] == 1 and dn[i] == 1 then
+								table.insert(z, { s[1], s[2], b * sv })
+								table.insert(nextLive, z)
+								kept, taken[j] = true, true
+							else -- тени сливаются или расходятся: до линии доводим общую часть
+								local a0, b0 = max(e[1], s[1]), min(e[2], s[2])
+								trap(a0, b0, e[3], a0, b0, b * sv, 0)
+							end
+						end
+					end
+					if not kept then
+						if not dn[i] then
+							local k2 = edge(e, b - 1, b)
+							if k2 > 0.1 then
+								table.insert(z, { e[1], e[2], (b - 1 + k2) * sv })
+							end
+						end
+						flush(z)
+					end
+				end
+				for j, s in now do
+					if not taken[j] then
+						local z = {}
+						if b > 0 and not up1[j] then
+							local k2 = edge(s, b, b - 1)
+							if k2 > 0.1 then
+								table.insert(z, { s[1], s[2], (b - k2) * sv })
+							end
+						end
+						table.insert(z, { s[1], s[2], b * sv })
+						table.insert(nextLive, z)
+					end
+				end
+				live = nextLive
+			end
+			for _, z in live do
+				flush(z)
 			end
 		end
 	end
@@ -1816,7 +1945,7 @@ do
 	-- полы дома
 	for _, y in F do
 		local hole = y == F[2] and mainHole or y == F[3] and atticHole
-		bake(V(-35.5, y, -23.5), X, Z, Y, 71, 47, 0.33, hole and function(p)
+		bake(V(-35.5, y, -23.5), X, Z, Y, 71, 47, 0.5, hole and function(p)
 			return not (p.X > hole[1] and p.X < hole[2] and p.Z > hole[3] and p.Z < hole[4])
 		end)
 	end
@@ -1836,7 +1965,7 @@ do
 	-- двор и лабиринт: участками 24x24, где есть фонари
 	for x = -120, 96, 24 do
 		for z = -48, 192, 24 do
-			bake(V(x, 0, z), X, Z, Y, 24, 24, 0.75, function(p)
+			bake(V(x, 0, z), X, Z, Y, 24, 24, 1, function(p)
 				return not (abs(p.X) < 37 and abs(p.Z) < 25)
 			end)
 		end
