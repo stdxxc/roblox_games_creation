@@ -127,6 +127,7 @@ local function light(part, color, range, bright, flicker, shadows)
 	l.Shadows = shadows == true
 	if flicker then
 		l:AddTag("Flicker")
+		l:AddTag("NearShadow")
 	end
 	all[#all].light = { range = range, bright = bright, color = color }
 	for _, e in all do
@@ -320,11 +321,14 @@ for _, op in openings do
 		local glass = b(w, h, 0.12, 0, 0, 0, rgb(84, 122, 176), M.Glass, { t = 0.6, nq = true, name = "Glass", shadow = false })
 		-- холодный лунный свет в комнату
 		local side = op.fixed > 0 and 1 or -1
-		-- отдельная плоскость перед рамой, иначе светом заливает саму раму
-		local plane = b(w - 0.6, h - 0.6, 0.05, 0, 0, -side * 0.95, rgb(84, 122, 176), M.SmoothPlastic, { t = 1, nc = true, nq = true, shadow = false, name = "MoonPlane", parent = glass })
-		local moon = new("SurfaceLight", "Moon", plane)
-		moon.Face = side > 0 and Enum.NormalId.Front or Enum.NormalId.Back
-		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(120, 156, 225), 20, 0.6, 100, false
+		-- луна светит снаружи сквозь раму и доски: на полу лежат их тени
+		local from = (cf * CFrame.new(0, 4.5, side * 6)).Position
+		local moonPart = P(V(0.2, 0.2, 0.2), lookAt(from, (cf * CFrame.new(0, -2.2, -side * 5)).Position), rgb(84, 122, 176), M.SmoothPlastic,
+			{ t = 1, nc = true, nq = true, shadow = false, name = "MoonPart", parent = glass })
+		local moon = new("SpotLight", "Moon", moonPart)
+		moon.Face = Enum.NormalId.Front
+		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(120, 156, 225), 34, 3, 70, false
+		moon:AddTag("NearShadow")
 		glass:SetAttribute("Out", side)
 		for _, s in { -1, 1 } do
 			b(0.4, h + 0.8, 1.4, s * w / 2, 0, 0, C.trim, M.Wood, { nc = true })
@@ -472,18 +476,18 @@ end
 ---------------------------------------------------------------- мебель
 cur = FurnF
 local function candle(x, y, z, bright, range)
-	P(V(0.7, 0.3, 0.3), CFrame.new(x, y + 0.35, z) * UP, C.wax, M.SmoothPlastic, { shape = "Cylinder", nc = true })
-	P(V(0.12, 0.8, 0.8), CFrame.new(x, y + 0.05, z) * UP, C.iron, M.CorrodedMetal, { shape = "Cylinder", nc = true })
+	P(V(0.7, 0.3, 0.3), CFrame.new(x, y + 0.35, z) * UP, C.wax, M.SmoothPlastic, { shape = "Cylinder", nc = true, shadow = false })
+	P(V(0.12, 0.8, 0.8), CFrame.new(x, y + 0.05, z) * UP, C.iron, M.CorrodedMetal, { shape = "Cylinder", nc = true, shadow = false })
 	local f = P(V(0.2, 0.42, 0.2), CFrame.new(x, y + 0.9, z), rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
 	light(f, C.candle, (range or 17) * 1.1, (bright or 0.9) * 0.6, true)
 end
 local function lantern(cf)
 	local b = at(cf)
-	b(0.9, 0.12, 0.9, 0, 0.06, 0, C.iron, M.CorrodedMetal, { nc = true })
-	b(0.9, 0.12, 0.9, 0, 1.4, 0, C.iron, M.CorrodedMetal, { nc = true })
+	b(0.9, 0.12, 0.9, 0, 0.06, 0, C.iron, M.CorrodedMetal, { nc = true, shadow = false })
+	b(0.9, 0.12, 0.9, 0, 1.4, 0, C.iron, M.CorrodedMetal, { nc = true, shadow = false })
 	for _, x in { -0.38, 0.38 } do
 		for _, z in { -0.38, 0.38 } do
-			b(0.08, 1.3, 0.08, x, 0.7, z, C.iron, M.CorrodedMetal, { nc = true })
+			b(0.08, 1.3, 0.08, x, 0.7, z, C.iron, M.CorrodedMetal, { nc = true, shadow = false })
 		end
 	end
 	local f = b(0.3, 0.5, 0.3, 0, 0.6, 0, rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
@@ -492,9 +496,9 @@ end
 -- настенная лампа с жестяным отражателем; cf стоит у стены, -Z смотрит в комнату
 local function sconce(x, y, z, deg)
 	local b = at(pose(x, y, z, deg))
-	b(0.7, 1.5, 0.15, 0, 0, 0, C.iron, M.CorrodedMetal, { nc = true, nq = true })
-	b(0.15, 0.15, 0.7, 0, -0.4, -0.35, C.iron, M.CorrodedMetal, { nc = true, nq = true })
-	b(0.6, 0.1, 0.6, 0, 0.75, -0.6, C.iron, M.CorrodedMetal, { nc = true, nq = true })
+	b(0.7, 1.5, 0.15, 0, 0, 0, C.iron, M.CorrodedMetal, { nc = true, nq = true, shadow = false })
+	b(0.15, 0.15, 0.7, 0, -0.4, -0.35, C.iron, M.CorrodedMetal, { nc = true, nq = true, shadow = false })
+	b(0.6, 0.1, 0.6, 0, 0.75, -0.6, C.iron, M.CorrodedMetal, { nc = true, nq = true, shadow = false })
 	local f = b(0.35, 0.7, 0.35, 0, 0.1, -0.65, rgb(255, 104, 30), M.Neon, { nc = true, nq = true, name = "Flame", shadow = false })
 	light(f, C.candle, 16, 0.42, true)
 end
@@ -1709,21 +1713,21 @@ do
 	do
 		local ink = rgb(1, 2, 5) -- чёрный неон не освещается лампами: остаётся чистый силуэт
 		local h = new("Model", "Hand", Props)
-		local q = { parent = h, nc = true, nq = true, shadow = false }
+		local q = { parent = h, nc = true, nq = true }
 		h.PrimaryPart = P(V(0.52, 0.56, 0.1), CFrame.new(0, 0, 0), ink, M.Neon, q)
 		for i, a in { 20, 7, -6, -19 } do
 			local r = CFrame.new((i - 2.5) * 0.14, 0.24, 0) * CFrame.Angles(0, 0, rad(a))
 			local L = ({ 0.52, 0.64, 0.66, 0.5 })[i]
 			P(V(0.105, L, 0.09), r * CFrame.new(0, L / 2, 0), ink, M.Neon, q)
-			P(V(0.09, 0.11, 0.11), r * CFrame.new(0, L, 0) * CFrame.Angles(0, rad(90), 0), ink, M.Neon, { parent = h, nc = true, nq = true, shadow = false, shape = "Cylinder" })
+			P(V(0.09, 0.11, 0.11), r * CFrame.new(0, L, 0) * CFrame.Angles(0, rad(90), 0), ink, M.Neon, { parent = h, nc = true, nq = true, shape = "Cylinder" })
 		end
 		P(V(0.13, 0.5, 0.09), CFrame.new(0.24, -0.08, 0) * CFrame.Angles(0, 0, rad(-52)) * CFrame.new(0, 0.25, 0), ink, M.Neon, q)
 		P(V(0.34, 0.4, 0.1), CFrame.new(0, -0.42, 0), ink, M.Neon, q)
 		P(V(0.42, 3.4, 0.12), CFrame.new(0, -2.2, 0), ink, M.Neon, q)
 		local s = new("Model", "Shade", Props)
-		local k = { parent = s, nc = true, nq = true, shadow = false }
+		local k = { parent = s, nc = true, nq = true }
 		P(V(0.12, 1.15, 1.15), CFrame.new(0, 0.9, 0.12) * CFrame.Angles(0, rad(90), 0), ink, M.Neon,
-			{ parent = s, nc = true, nq = true, shadow = false, shape = "Cylinder" })
+			{ parent = s, nc = true, nq = true, shape = "Cylinder" })
 		s.PrimaryPart = P(V(0.5, 0.6, 0.1), CFrame.new(0, 0.25, 0.12), ink, M.Neon, k)
 		P(V(1.9, 3, 0.1), CFrame.new(0, -1.5, 0.12), ink, M.Neon, k)
 	end

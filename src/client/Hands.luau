@@ -59,7 +59,7 @@ local function show(glass: BasePart)
 		local x = ((i - 0.5) / n - 0.5) * (w - 0.9)
 		add("Hand", x, h * (math.random() * 0.42 - 0.12), 0.9 + math.random() * 0.25, (math.random() - 0.5) * 0.8, math.random() * 0.7)
 	end
-	local moon = glass:FindFirstChild("Moon", true) :: SurfaceLight?
+	local moon = glass:FindFirstChild("Moon", true) :: SpotLight?
 	local base = moon and moon.Brightness or 0
 	model.Parent = workspace
 	Sounds.at("Knock", glass.Position, 1.3, 0.8)

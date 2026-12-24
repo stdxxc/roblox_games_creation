@@ -2,6 +2,8 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local Sounds = require(script.Parent.Sounds)
 local Gardener = require(script.Parent.GardenerView)
 
@@ -104,6 +106,33 @@ function World.start()
 					k:PivotTo(CFrame.new(p) * CFrame.Angles(0, t * 1.4, 0))
 				end
 			end
+		end
+	end)
+
+	-- тени от ламп и лунных окон: только у ближайших, чтобы не тормозило
+	local shadowed: { { light: Light, pos: Vector3, d: number } } = {}
+	for _, l in CollectionService:GetTagged("NearShadow") do
+		if l:IsDescendantOf(workspace) then
+			table.insert(shadowed, { light = l, pos = l.Parent.Position, d = 0 })
+		end
+	end
+	task.spawn(function()
+		while true do
+			local cam = workspace.CurrentCamera.CFrame
+			local eye = cam.Position + cam.LookVector * 8
+			for _, s in shadowed do
+				s.d = (s.pos - eye).Magnitude
+			end
+			table.sort(shadowed, function(a, b)
+				return a.d < b.d
+			end)
+			for i, s in shadowed do
+				local on = i <= Config.ShadowLights and s.d < 60
+				if s.light.Shadows ~= on then
+					s.light.Shadows = on
+				end
+			end
+			task.wait(0.4)
 		end
 	end)
 
