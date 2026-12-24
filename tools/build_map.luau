@@ -318,7 +318,7 @@ for _, op in openings do
 		local cf = op.axis == "x" and CFrame.new(op.c, (op.y0 + op.y1) / 2, op.fixed)
 			or CFrame.new(op.fixed, (op.y0 + op.y1) / 2, op.c) * CFrame.Angles(0, rad(90), 0)
 		local b, h, w = at(cf), op.y1 - op.y0, op.w
-		local glass = b(w, h, 0.12, 0, 0, 0, rgb(84, 122, 176), M.Glass, { t = 0.6, nq = true, name = "Glass", shadow = false })
+		local glass = b(w, h, 0.12, 0, 0, 0, rgb(60, 92, 140), M.Plaster, { t = 0.72, nq = true, name = "Glass", shadow = false }) -- матовое: на гладком лампы дают яркий блик
 		-- холодный лунный свет в комнату
 		local side = op.fixed > 0 and 1 or -1
 		-- слабый отсвет луны у окна; сами пятна света на полу запекаются в конце 
