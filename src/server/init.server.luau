@@ -407,10 +407,33 @@ local function spawnAt(plr: Player, where: SpawnLocation)
 	end
 end
 
+-- кто сейчас в сторожке записан в отряд
+local function party(): { Player }
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Mode") == "Party" and not p:GetAttribute("InRun") then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+-- главный — тот, кто собрал отряд; ушёл — передаём следующему
+local function syncLeader()
+	local list = party()
+	local lead = State:GetAttribute("Leader")
+	for _, p in list do
+		if p.UserId == lead then
+			return
+		end
+	end
+	State:SetAttribute("Leader", list[1] and list[1].UserId or 0)
+end
+
 local function toHub(plr: Player)
 	for _, a in { "InRun", "Escaped", "Out" } do
 		plr:SetAttribute(a, nil)
 	end
+	syncLeader() -- если главный вышел посреди забега, отряду нужен новый
 	spawnAt(plr, hubSpawn)
 end
 
@@ -587,26 +610,6 @@ local function escaped(plr: Player)
 end
 
 ---------------------------------------------------------------- сторожка: выбор ночи, отряд, выход в сад
-local function party(): { Player }
-	local out = {}
-	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Mode") == "Party" and not p:GetAttribute("InRun") then
-			table.insert(out, p)
-		end
-	end
-	return out
-end
--- главный — тот, кто собрал отряд; ушёл — передаём следующему
-local function syncLeader()
-	local list = party()
-	local lead = State:GetAttribute("Leader")
-	for _, p in list do
-		if p.UserId == lead then
-			return
-		end
-	end
-	State:SetAttribute("Leader", list[1] and list[1].UserId or 0)
-end
 local function isLeader(plr: Player): boolean
 	return State:GetAttribute("Leader") == plr.UserId
 end

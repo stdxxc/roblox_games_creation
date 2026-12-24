@@ -1,0 +1,360 @@
+-- lune run tests/server.luau — забеги целиком без Studio: сторожка, соло, пати, поимки, выходы игроков.
+-- Настоящий код сервера и «мозга» работает на маленькой подделке Roblox с собственными часами.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local serde = require("@lune/serde")
+local roblox = require("@lune/roblox")
+local V3, CF = roblox.Vector3, roblox.CFrame
+
+---------------------------------------------------------------- часы и задачи
+local now, queue, order = 100, {}, 0
+local function at(t, f)
+	order += 1
+	table.insert(queue, { t = t, n = order, f = f })
+end
+local function resume(co, ...)
+	local ok, err = coroutine.resume(co, ...)
+	if not ok then
+		error(debug.traceback(co, tostring(err)), 0)
+	end
+end
+local function thread(f, ...)
+	local co = type(f) == "thread" and f or coroutine.create(f)
+	resume(co, ...)
+	return co
+end
+local task_ = {
+	spawn = thread,
+	defer = function(f, ...)
+		local a = { ... }
+		at(now, function() thread(f, table.unpack(a)) end)
+	end,
+	delay = function(s, f, ...)
+		local a = { ... }
+		at(now + s, function() thread(f, table.unpack(a)) end)
+	end,
+	wait = function(s)
+		local co, from = coroutine.running(), now
+		at(now + math.max(s or 0, 0.01), function() resume(co, now - from) end)
+		return coroutine.yield()
+	end,
+}
+
+---------------------------------------------------------------- подделка Instance
+local function signal()
+	local s = { list = {} }
+	function s:Connect(f) table.insert(self.list, f) return { Disconnect = function() end } end
+	function s:Fire(...) for _, f in table.clone(self.list) do thread(f, ...) end end
+	return s
+end
+local tags = {}
+local Inst = {}
+local EVENTS = { Triggered = true, OnServerEvent = true, Died = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true, Heartbeat = true }
+local function new(class, name, parent, props)
+	local o = setmetatable({ _c = {}, _a = {}, _p = { Name = name or class, ClassName = class, Enabled = true }, _e = {} }, Inst)
+	for k, v in props or {} do o[k] = v end
+	if parent then o.Parent = parent end
+	return o
+end
+local M = {}
+Inst.__index = function(o, k)
+	if M[k] then return M[k] end
+	if EVENTS[k] then
+		o._e[k] = o._e[k] or signal()
+		return o._e[k]
+	end
+	if o._p[k] ~= nil then return o._p[k] end
+	if k == "Position" and o._p.CFrame then return o._p.CFrame.Position end
+	return M.FindFirstChild(o, k)
+end
+Inst.__newindex = function(o, k, v)
+	if k == "Parent" then
+		local old = o._p.Parent
+		if old then table.remove(old._c, table.find(old._c, o)) end
+		if v then table.insert(v._c, o) end
+	elseif k == "Position" then
+		k, v = "CFrame", CF.new(v)
+	end
+	o._p[k] = v
+end
+function M:GetChildren() return table.clone(self._c) end
+function M:GetDescendants()
+	local out = {}
+	for _, c in self._c do
+		table.insert(out, c)
+		for _, d in c:GetDescendants() do table.insert(out, d) end
+	end
+	return out
+end
+function M:FindFirstChild(n) for _, c in self._c do if c._p.Name == n then return c end end return nil end
+function M:FindFirstChildOfClass(n) for _, c in self._c do if c._p.ClassName == n then return c end end return nil end
+M.WaitForChild = M.FindFirstChild
+function M:IsA(n) return self._p.ClassName == n or (n == "BasePart" and self._p.ClassName == "Part") end
+function M:IsDescendantOf(q) local p = self._p.Parent while p do if p == q then return true end p = p._p.Parent end return false end
+function M:GetAttribute(k) return self._a[k] end
+function M:SetAttribute(k, v) self._a[k] = v end
+function M:AddTag(t) tags[t] = tags[t] or {} table.insert(tags[t], self) end
+function M:Destroy() self.Parent = nil end
+function M:ClearAllChildren() for _, c in self:GetChildren() do c:Destroy() end end
+function M:PivotTo(cf) for _, c in self._c do c.CFrame = cf end self._p.CFrame = cf end
+function M:GetPivot() return self._p.CFrame end
+function M:Clone()
+	local o = new(self._p.ClassName, self._p.Name)
+	for _, c in self._c do new(c._p.ClassName, c._p.Name, o, { CFrame = CF.new() }) end
+	return o
+end
+
+---------------------------------------------------------------- маленькая карта с настоящими точками
+local function load(path, env)
+	return luau.load(luau.compile(fs.readFile(path)), { debugName = path, environment = env or { Vector3 = V3, CFrame = CF }, injectGlobals = true })()
+end
+local json = serde.decode("json", fs.readFile("build/map.json"))
+local workspace_ = new("Workspace")
+local Map, Hub, Storage = new("Folder", "Map", workspace_), new("Folder", "Hub", workspace_), new("ReplicatedStorage")
+local function P(name, parent, x, y, z) return new("Part", name, parent, { CFrame = CF.new(x, y, z), Transparency = 0, CanCollide = true, Size = V3.new(8, 8, 8) }) end
+local spots, beds = new("Folder", "KeySpots", Map), new("Folder", "GardenSpots", Map)
+for _, s in json.spots do P("Spot", spots, s.x, s.y, s.z):SetAttribute("Zone", s.zone) end
+for _, g in json.garden do P("Spot", beds, g[1], g[2], g[3]) end
+P("Spawn", Map, 0, 1.1, 19) P("MonsterSpawn", Map, 0, 0, 100)
+local gate = new("Model", "Gate", Map)
+P("PromptPart", gate, 0, 4, 173) P("GateBlock", gate, 0, 4, 174) P("EscapeZone", gate, 0, 4, 200) P("Lock", new("Folder", "Locks", gate), 0, 4, 173)
+P("Spawn", Hub, 0, 1, -1406) P("Door", Hub, 0, 5, -1390) P("Journal", Hub, 0, 4, -1398)
+local h = json.hides[1]
+local hide = new("Model", "Hide", Map)
+for _, n in { "PromptPart", "Exit", "Inside", "View" } do P(n, hide, h[1], h[2] + 3, h[3]) end
+hide:AddTag("HideSpot")
+local shared = new("Folder", "Shared", Storage)
+local modules = { Config = load("src/shared/Config.luau"), Nav = load("src/shared/Nav.luau"), Rules = load("src/shared/Rules.luau"), NavData = load("src/shared/NavData.luau"), MonsterBrain = load("src/server/MonsterBrain.luau") }
+local Config = modules.Config
+for n in modules do new("ModuleScript", n, shared) end
+P("Shaft", new("Model", "Key", new("Folder", "Props", Storage)), 0, 0, 0)
+
+---------------------------------------------------------------- игроки и службы
+local Players = new("Players")
+local heard = {} -- что сервер сказал каждому
+function M:GetPlayers() return self:GetChildren() end
+function M:GetJoinData() return { TeleportData = self._p.Teleport } end
+function M:LoadCharacterAsync()
+	local ch = new("Model", self.Name)
+	new("Part", "HumanoidRootPart", ch, { CFrame = self.RespawnLocation.CFrame + V3.new(0, 3, 0), Size = V3.new(2, 2, 1), AssemblyLinearVelocity = V3.new(), Transparency = 1, Anchored = false })
+	new("Humanoid", "Humanoid", ch, { Health = 100, HipHeight = 2 })
+	self._p.Character = ch
+	self.CharacterAdded:Fire(ch)
+end
+function M:FireClient(plr, what, ...) table.insert(heard[plr], { what, ... }) end
+local RunService = new("RunService")
+local studio = true
+function M:IsStudio() return studio end
+local teleports = {}
+local Teleport = new("TeleportService")
+function M:TeleportAsync(_, list, opt) table.insert(teleports, { list = list, data = opt.data }) end
+function M:SetTeleportData(d) rawset(self, "data", d) end
+local Physics = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
+local Collection = { GetTagged = function(_, t) return table.clone(tags[t] or {}) end }
+function M:Raycast() return nil end
+local services = { Players = Players, ReplicatedStorage = Storage, RunService = RunService, TeleportService = Teleport, PhysicsService = Physics, CollectionService = Collection }
+local game_ = { GetService = function(_, n) return services[n] end, PrivateServerId = "", PrivateServerOwnerId = 0, PlaceId = 1 }
+local RandomNew = { new = function()
+	return {
+		NextNumber = function(_, a, b) return a and a + math.random() * (b - a) or math.random() end,
+		NextInteger = function(_, a, b) return math.random(a, b) end,
+		Shuffle = function(_, l) for i = #l, 2, -1 do local j = math.random(i) l[i], l[j] = l[j], l[i] end end,
+	}
+end }
+local any_ = setmetatable({}, { __index = function(s) return s end })
+local clock = setmetatable({ clock = function() return now end }, { __index = os })
+load("src/server/init.server.luau", {
+	Vector3 = V3, CFrame = CF, game = game_, workspace = workspace_, task = task_, os = clock, Random = RandomNew, Enum = any_,
+	Instance = { new = function(c) return new(c, c, nil, { CFrame = c == "Part" and CF.new() or nil }) end },
+	RaycastParams = { new = function() return {} end },
+	script = { MonsterBrain = "MonsterBrain" },
+	warn = function(...) error("warn: " .. table.concat({ ... }, " ")) end,
+	require = function(m) return modules[type(m) == "string" and m or m.Name] end,
+})
+local State, Act = Storage:FindFirstChild("GameState"), Storage:FindFirstChild("Act")
+
+---------------------------------------------------------------- управление
+local function run(sec, stop)
+	local till = now + sec
+	while now < till do
+		now += 0.05
+		table.sort(queue, function(a, b) return a.t == b.t and a.n < b.n or a.t < b.t end)
+		while queue[1] and queue[1].t <= now do
+			table.remove(queue, 1).f()
+			table.sort(queue, function(a, b) return a.t == b.t and a.n < b.n or a.t < b.t end)
+		end
+		RunService.Heartbeat:Fire(0.05)
+		if stop and stop() then return true end
+	end
+	return false
+end
+local ids = 0
+local function join(name, data)
+	ids += 1
+	local p = new("Player", name, nil, { UserId = ids, DisplayName = name, Teleport = data })
+	heard[p] = {}
+	p.Parent = Players
+	Players.PlayerAdded:Fire(p)
+	Act.OnServerEvent:Fire(p, "Loaded")
+	return p
+end
+local function leave(p) -- как в Roblox: событие приходит раньше, чем игрок пропадает из списка
+	Players.PlayerRemoving:Fire(p)
+	p.Parent = nil
+end
+local function act(p, ...) Act.OnServerEvent:Fire(p, ...) end
+local function S(k) return State:GetAttribute(k) end
+local function root(p) return p.Character:FindFirstChild("HumanoidRootPart") end
+local function where(p) return root(p).Position.Z < -1000 and "сторожка" or "сад" end
+local function said(p, what)
+	for _, m in heard[p] do if m[1] == what then return m end end
+	return nil
+end
+local fails = 0
+local function check(ok, msg)
+	if not ok then
+		fails += 1
+		print("  ОШИБКА: " .. msg)
+	end
+end
+local function start(who, list)
+	act(who, "Start")
+	check(S("Phase") == "Starting", "забег не начался: " .. S("Phase"))
+	for _, p in list do
+		check(said(p, "Prepare") ~= nil, p.Name .. " не получил команду прогрузиться")
+		act(p, "Ready")
+	end
+	run(0.5)
+	check(S("Phase") == "Playing", "после загрузки всех забег не пошёл")
+	for _, p in list do check(where(p) == "сад", p.Name .. " не в саду") end
+end
+local gardener = workspace_:FindFirstChild("GardenerRoot")
+local function getCaught(p) -- подойти к Садовнику и дождаться поимки
+	return run(90, function()
+		if root(p) and not p:GetAttribute("Caught") then
+			root(p).CFrame = gardener.CFrame * CF.new(0, 3, -2)
+		end
+		return p:GetAttribute("Caught") == true
+	end)
+end
+local function takeKeys(p)
+	for _, k in workspace_.Keys:GetChildren() do k.Shaft.ProximityPrompt.Triggered:Fire(p) end
+end
+local function away(p) root(p).CFrame = CF.new(500, 4, 500) end
+local function goFree(p)
+	Map.Gate.PromptPart.ProximityPrompt.Triggered:Fire(p)
+	root(p).CFrame = CF.new(0, 4, 200)
+	run(0.2)
+end
+
+---------------------------------------------------------------- проверки
+print("Забег: соло")
+local a = join("Аня")
+check(where(a) == "сторожка" and S("Phase") == "Hub", "новый игрок не в сторожке")
+act(a, "Night", 0)
+start(a, { a })
+check(S("KeysTotal") == 5 and S("Lives") == 5, "ночь 0: неверные ключи или возрождения")
+check(not getCaught(a), "ночь 0: Садовник поймал игрока")
+Map.Gate.PromptPart.ProximityPrompt.Triggered:Fire(a)
+check(not S("GateOpen"), "калитка открылась без ключей")
+takeKeys(a)
+check(S("Keys") == 5, "ключи не засчитались")
+goFree(a)
+check(S("Phase") == "Won", "побег не засчитан")
+run(Config.ReturnDelay + 1)
+check(S("Phase") == "Hub" and where(a) == "сторожка" and not a:GetAttribute("InRun"), "после победы не вернулся в сторожку")
+
+act(a, "Night", 1)
+start(a, { a })
+local lives = S("Lives")
+check(getCaught(a) and S("Lives") == lives - 1, "поимка не сняла возрождение")
+run(Config.RespawnDelay + 0.5)
+check(not a:GetAttribute("Caught") and where(a) == "сад", "не возродился в саду")
+act(a, "Quit")
+run(0.2)
+check(S("Phase") == "Hub" and where(a) == "сторожка", "выход в сторожку не сработал")
+
+act(a, "Night", 5)
+start(a, { a })
+check(S("Lives") == 0 and getCaught(a) and a:GetAttribute("Out"), "ночь 5: должна быть одна попытка")
+run(4)
+check(S("Phase") == "Lost", "поражение не засчитано")
+run(Config.ReturnDelay + 1)
+check(S("Phase") == "Hub" and not a:GetAttribute("Out") and where(a) == "сторожка", "после поражения не вернулся")
+
+print("Забег: пати")
+local b, c = join("Боря"), join("Вика")
+act(a, "Mode", "Party") act(b, "Mode", "Party") act(c, "Mode", "Party")
+check(S("Leader") == a.UserId, "главный — не тот, кто записался первым")
+act(a, "Night", 4) act(b, "Night", 0)
+act(b, "Start")
+check(S("Phase") == "Hub", "забег начал не главный")
+start(a, { a, b, c })
+check(S("Night") == 4 and S("Mode") == "Party", "ночь взята не у главного")
+check(S("KeysTotal") == 11 and S("Lives") == 3, `пати из 3 на ночи 4: ключей {S("KeysTotal")}, возрождений {S("Lives")}`)
+act(a, "Night", 0)
+check(S("Night") == 4, "ночь поменялась посреди забега")
+away(a) away(b) away(c)
+for i, p in { b, c, b } do
+	check(getCaught(p) and S("Lives") == 3 - i, "запас возрождений не общий")
+	run(Config.RespawnDelay + 0.5)
+	away(p)
+end
+check(getCaught(b) and b:GetAttribute("Out"), "без запаса игрок должен выбыть")
+run(4)
+check(S("Phase") == "Playing", "забег кончился, хотя двое ещё в саду")
+local d = join("Гена")
+check(where(d) == "сторожка", "опоздавший не в сторожке")
+act(d, "Start")
+check(S("Phase") == "Playing" and #teleports == 0 and said(d, "Toast") ~= nil, "Studio: нет ответа «сад занят»")
+studio = false
+run(2)
+act(d, "Night", 2) act(d, "Start")
+check(#teleports == 1 and teleports[1].data.night == 2 and teleports[1].list[1] == d, "нет переезда на отдельный сервер")
+studio = true
+away(a) away(c)
+takeKeys(a)
+check(S("Keys") == 11, "ключи отряда не общие")
+goFree(a)
+check(a:GetAttribute("Escaped") and S("Phase") == "Playing", "побег одного не должен закончить забег")
+run(Config.LastChance + 1)
+check(S("Phase") == "Won", "время на побег остальных не ограничено")
+run(Config.ReturnDelay + 1)
+for _, p in { a, b, c } do check(where(p) == "сторожка" and not p:GetAttribute("InRun"), p.Name .. " не вернулся") end
+
+print("Забег: выходы игроков")
+start(a, { a, b, c })
+leave(a)
+run(0.2)
+check(S("Phase") == "Playing", "уход главного сорвал забег")
+act(b, "Quit") act(c, "Quit")
+run(0.2)
+check(S("Phase") == "Hub" and S("Leader") == b.UserId, "после ухода главного у отряда нет нового")
+start(b, { b, c })
+leave(b) leave(c)
+run(0.2)
+check(S("Phase") == "Hub", "пустой забег не закрылся")
+act(d, "Start")
+run(19)
+check(S("Phase") == "Starting", "не ждёт загрузки")
+run(2)
+check(S("Phase") == "Playing", "зависший игрок держит забег вечно")
+leave(d)
+
+print("Забег: отдельный сервер")
+game_.PrivateServerId = "x"
+local e = join("Даша", { night = 2, mode = "Party", count = 2 })
+run(3)
+check(S("Phase") == "Hub", "начал, не дождавшись напарника")
+local f = join("Егор", { night = 2, mode = "Party", count = 2 })
+run(1)
+check(S("Phase") == "Starting" and S("Night") == 2, "не начал, когда все приехали")
+act(e, "Ready") act(f, "Ready")
+run(0.5)
+check(S("Phase") == "Playing" and S("Mode") == "Party", "забег на отдельном сервере не пошёл")
+leave(e) leave(f)
+run(1)
+join("Мусор", { night = "плохо", mode = {}, count = 0 / 0 })
+run(46)
+print(fails == 0 and "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" or `ОШИБОК: {fails}`)
+if fails > 0 then require("@lune/process").exit(1) end

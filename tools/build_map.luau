@@ -1609,12 +1609,12 @@ do
 		b(5.8, 0.4, 0.5, wx, 8.7, HD - 0.1, WD, M.Wood, { nc = true })
 		for _, s in { -1, 1 } do
 			b(0.4, 5.6, 0.5, wx + s * 2.7, 6.1, HD - 0.1, WD, M.Wood, { nc = true })
-			b(1.1, 6, 0.25, wx + s * 3.1, 5.8, HD - 0.5, vary(C.cloth, 0.2), M.Fabric, { nc = true })
+			b(1.1, 6, 0.25, wx + s * 3.1, 5.8, HD - 0.5, vary(rgb(66, 26, 26), 0.15), M.Fabric, { nc = true })
 		end
 	end
 	-- дверь в сад
 	for _, s in { -1, 1 } do
-		b(3.05, 8.8, 0.4, s * 1.56, 4.4, HD + 0.2, rgb(62, 40, 32), M.WoodPlanks)
+		b(3.05, 9.1, 0.4, s * 1.56, 4.55, HD + 0.2, rgb(62, 40, 32), M.WoodPlanks)
 		for _, y in { 1.4, 7.2 } do
 			b(2.7, 0.35, 0.12, s * 1.6, y, HD - 0.06, C.iron, M.CorrodedMetal, { nc = true })
 		end
@@ -1637,7 +1637,7 @@ do
 	b(0.09, 0.09, 1.2, 1.9, 3.18, 1.8, rgb(30, 26, 24), M.Wood, { nc = true, shadow = false }, CFrame.Angles(0, rad(24), 0))
 	ghost("Journal", HUB * CFrame.new(0, 3.4, 1.9), HubF)
 	lantern(HUB * CFrame.new(-2.5, 3.1, 2.9))
-	chair(HUB * CFrame.new(4.6, 0, 0.6) * CFrame.Angles(0, rad(-70), 0))
+	chair(HUB * CFrame.new(4.8, 0, 0.6) * CFrame.Angles(0, rad(110), 0))
 
 	-- камин (по правую руку): полка с пятью свечами показывает выбранную ночь
 	do

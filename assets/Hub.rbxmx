@@ -1635,7 +1635,7 @@
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
           <bool name="CanTouch">false</bool>
-          <Color3uint8 name="Color3uint8">7154475</Color3uint8>
+          <Color3uint8 name="Color3uint8">4464672</Color3uint8>
           <token name="Material">1312</token>
           <Vector3 name="size">
             <X>1.1000061</X>
@@ -1701,7 +1701,7 @@
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
           <bool name="CanTouch">false</bool>
-          <Color3uint8 name="Color3uint8">7351340</Color3uint8>
+          <Color3uint8 name="Color3uint8">4530208</Color3uint8>
           <token name="Material">1312</token>
           <Vector3 name="size">
             <X>1.1000061</X>
@@ -1999,7 +1999,7 @@
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
           <bool name="CanTouch">false</bool>
-          <Color3uint8 name="Color3uint8">6563623</Color3uint8>
+          <Color3uint8 name="Color3uint8">4202014</Color3uint8>
           <token name="Material">1312</token>
           <Vector3 name="size">
             <X>1.1000061</X>
@@ -2065,7 +2065,7 @@
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
           <bool name="CanTouch">false</bool>
-          <Color3uint8 name="Color3uint8">5907235</Color3uint8>
+          <Color3uint8 name="Color3uint8">3873563</Color3uint8>
           <token name="Material">1312</token>
           <Vector3 name="size">
             <X>1.1000061</X>
@@ -2083,7 +2083,7 @@
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>-1.5599976</X>
-            <Y>5.399994</Y>
+            <Y>5.550003</Y>
             <Z>-1388.8</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -2102,7 +2102,7 @@
           <token name="Material">528</token>
           <Vector3 name="size">
             <X>3.050003</X>
-            <Y>8.800003</Y>
+            <Y>9.100006</Y>
             <Z>0.3999939</Z>
           </Vector3>
           <token name="TopSurface">0</token>
@@ -2248,7 +2248,7 @@
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>1.5599976</X>
-            <Y>5.399994</Y>
+            <Y>5.550003</Y>
             <Z>-1388.8</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -2267,7 +2267,7 @@
           <token name="Material">528</token>
           <Vector3 name="size">
             <X>3.050003</X>
-            <Y>8.800003</Y>
+            <Y>9.100006</Y>
             <Z>0.3999939</Z>
           </Vector3>
           <token name="TopSurface">0</token>
@@ -3474,18 +3474,18 @@
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
-            <X>4.600006</X>
+            <X>4.800003</X>
             <Y>3</Y>
             <Z>-1399.4</Z>
-            <R00>0.34202576</R00>
+            <R00>-0.34202576</R00>
             <R01>0</R01>
-            <R02>-0.93969727</R02>
+            <R02>0.93969727</R02>
             <R10>0</R10>
             <R11>1</R11>
             <R12>0</R12>
-            <R20>0.93969727</R20>
+            <R20>-0.93969727</R20>
             <R21>0</R21>
-            <R22>0.34202576</R22>
+            <R22>-0.34202576</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
@@ -3507,18 +3507,18 @@
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
-            <X>3.8482513</X>
+            <X>5.551758</X>
             <Y>4.399994</Y>
-            <Z>-1399.1265</Z>
-            <R00>0.34202576</R00>
+            <Z>-1399.6736</Z>
+            <R00>-0.34202576</R00>
             <R01>0</R01>
-            <R02>-0.93969727</R02>
+            <R02>0.93969727</R02>
             <R10>0</R10>
             <R11>1</R11>
             <R12>0</R12>
-            <R20>0.93969727</R20>
+            <R20>-0.93969727</R20>
             <R21>0</R21>
-            <R22>0.34202576</R22>
+            <R22>-0.34202576</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
@@ -3540,18 +3540,18 @@
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
-            <X>5.0183716</X>
+            <X>4.3816223</X>
             <Y>2</Y>
-            <Z>-1400.2972</Z>
-            <R00>0.34202576</R00>
+            <Z>-1398.5028</Z>
+            <R00>-0.34202576</R00>
             <R01>0</R01>
-            <R02>-0.93969727</R02>
+            <R02>0.93969727</R02>
             <R10>0</R10>
             <R11>1</R11>
             <R12>0</R12>
-            <R20>0.93969727</R20>
+            <R20>-0.93969727</R20>
             <R21>0</R21>
-            <R22>0.34202576</R22>
+            <R22>-0.34202576</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
@@ -3573,18 +3573,18 @@
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
-            <X>3.7028046</X>
+            <X>5.6972046</X>
             <Y>2</Y>
-            <Z>-1399.8184</Z>
-            <R00>0.34202576</R00>
+            <Z>-1398.9817</Z>
+            <R00>-0.34202576</R00>
             <R01>0</R01>
-            <R02>-0.93969727</R02>
+            <R02>0.93969727</R02>
             <R10>0</R10>
             <R11>1</R11>
             <R12>0</R12>
-            <R20>0.93969727</R20>
+            <R20>-0.93969727</R20>
             <R21>0</R21>
-            <R22>0.34202576</R22>
+            <R22>-0.34202576</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
@@ -3606,18 +3606,18 @@
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
-            <X>5.4971924</X>
+            <X>3.9028015</X>
             <Y>2</Y>
-            <Z>-1398.9817</Z>
-            <R00>0.34202576</R00>
+            <Z>-1399.8184</Z>
+            <R00>-0.34202576</R00>
             <R01>0</R01>
-            <R02>-0.93969727</R02>
+            <R02>0.93969727</R02>
             <R10>0</R10>
             <R11>1</R11>
             <R12>0</R12>
-            <R20>0.93969727</R20>
+            <R20>-0.93969727</R20>
             <R21>0</R21>
-            <R22>0.34202576</R22>
+            <R22>-0.34202576</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
@@ -3639,18 +3639,18 @@
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
-            <X>4.1816254</X>
+            <X>5.2183685</X>
             <Y>2</Y>
-            <Z>-1398.5028</Z>
-            <R00>0.34202576</R00>
+            <Z>-1400.2972</Z>
+            <R00>-0.34202576</R00>
             <R01>0</R01>
-            <R02>-0.93969727</R02>
+            <R02>0.93969727</R02>
             <R10>0</R10>
             <R11>1</R11>
             <R12>0</R12>
-            <R20>0.93969727</R20>
+            <R20>-0.93969727</R20>
             <R21>0</R21>
-            <R22>0.34202576</R22>
+            <R22>-0.34202576</R22>
           </CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">true</bool>
@@ -24443,7 +24443,7 @@
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
-            <X>4.512268</X>
+            <X>4.5456543</X>
             <Y>1.1459961</Y>
             <Z>-1404</Z>
             <R00>0</R00>
@@ -24465,7 +24465,7 @@
           <Vector3 name="size">
             <X>0.020004272</X>
             <Y>4</Y>
-            <Z>3.061386</Z>
+            <Z>3.1281433</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.72</float>
@@ -24477,7 +24477,7 @@
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
-            <X>0.18281555</X>
+            <X>0.089660645</X>
             <Y>1.1459961</Y>
             <Z>-1400.25</Z>
             <R00>1</R00>
@@ -24497,7 +24497,7 @@
           <Color3uint8 name="Color3uint8">0</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>11.720306</X>
+            <X>11.534012</X>
             <Y>0.020004272</Y>
             <Z>3.5</Z>
           </Vector3>
@@ -24505,7 +24505,41 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="739">
+      <Item class="WedgePart" referent="739">
+        <Properties>
+          <string name="Name">ShadowPatch</string>
+          <bool name="Anchored">true</bool>
+          <token name="BottomSurface">0</token>
+          <CoordinateFrame name="CFrame">
+            <X>5.9832</X>
+            <Y>1.1459961</Y>
+            <Z>-1400.25</Z>
+            <R00>0</R00>
+            <R01>0</R01>
+            <R02>-1</R02>
+            <R10>-1</R10>
+            <R11>0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>1</R21>
+            <R22>0</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">0</Color3uint8>
+          <token name="Material">288</token>
+          <Vector3 name="size">
+            <X>0.020004272</X>
+            <Y>3.5</Y>
+            <Z>0.25305176</Z>
+          </Vector3>
+          <token name="TopSurface">0</token>
+          <float name="Transparency">0.72</float>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="740">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24539,13 +24573,13 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="740">
+      <Item class="WedgePart" referent="741">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
-            <X>5.346298</X>
+            <X>5.2527924</X>
             <Y>1.1459961</Y>
             <Z>-1396.5</Z>
             <R00>0</R00>
@@ -24567,13 +24601,13 @@
           <Vector3 name="size">
             <X>0.020004272</X>
             <Y>4</Y>
-            <Z>1.3947601</Z>
+            <Z>1.2077484</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="741">
+      <Item class="Part" referent="742">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24607,7 +24641,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="742">
+      <Item class="WedgePart" referent="743">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24641,7 +24675,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="743">
+      <Item class="Part" referent="744">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24675,7 +24709,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="744">
+      <Item class="WedgePart" referent="745">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24709,7 +24743,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="745">
+      <Item class="WedgePart" referent="746">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24743,7 +24777,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="746">
+      <Item class="Part" referent="747">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24777,7 +24811,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="747">
+      <Item class="Part" referent="748">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24811,7 +24845,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="748">
+      <Item class="WedgePart" referent="749">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24845,7 +24879,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="749">
+      <Item class="Part" referent="750">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24879,7 +24913,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="750">
+      <Item class="Part" referent="751">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24913,7 +24947,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="751">
+      <Item class="WedgePart" referent="752">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24947,7 +24981,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="752">
+      <Item class="WedgePart" referent="753">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -24981,7 +25015,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="753">
+      <Item class="Part" referent="754">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25015,7 +25049,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="754">
+      <Item class="Part" referent="755">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25049,7 +25083,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="755">
+      <Item class="WedgePart" referent="756">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25083,7 +25117,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="756">
+      <Item class="Part" referent="757">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25117,7 +25151,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="757">
+      <Item class="WedgePart" referent="758">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25151,7 +25185,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="758">
+      <Item class="Part" referent="759">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25185,7 +25219,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="759">
+      <Item class="WedgePart" referent="760">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25219,7 +25253,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="760">
+      <Item class="Part" referent="761">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25253,7 +25287,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="761">
+      <Item class="WedgePart" referent="762">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25287,7 +25321,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="762">
+      <Item class="Part" referent="763">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25321,7 +25355,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="763">
+      <Item class="WedgePart" referent="764">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25355,7 +25389,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="764">
+      <Item class="Part" referent="765">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25389,7 +25423,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="765">
+      <Item class="Part" referent="766">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25423,7 +25457,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="766">
+      <Item class="WedgePart" referent="767">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25457,7 +25491,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="767">
+      <Item class="Part" referent="768">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25491,7 +25525,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="768">
+      <Item class="WedgePart" referent="769">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25525,7 +25559,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="769">
+      <Item class="Part" referent="770">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25559,7 +25593,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="770">
+      <Item class="Part" referent="771">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25593,7 +25627,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="771">
+      <Item class="WedgePart" referent="772">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25627,7 +25661,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="772">
+      <Item class="Part" referent="773">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25661,7 +25695,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="773">
+      <Item class="WedgePart" referent="774">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25695,7 +25729,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="774">
+      <Item class="Part" referent="775">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25729,7 +25763,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="775">
+      <Item class="WedgePart" referent="776">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25763,7 +25797,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="776">
+      <Item class="Part" referent="777">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25797,7 +25831,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="777">
+      <Item class="WedgePart" referent="778">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25831,7 +25865,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="778">
+      <Item class="Part" referent="779">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25865,7 +25899,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="779">
+      <Item class="WedgePart" referent="780">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25899,7 +25933,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="780">
+      <Item class="Part" referent="781">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25933,7 +25967,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="781">
+      <Item class="Part" referent="782">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -25967,7 +26001,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="782">
+      <Item class="Part" referent="783">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26001,7 +26035,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="783">
+      <Item class="Part" referent="784">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26035,7 +26069,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="784">
+      <Item class="Part" referent="785">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26069,7 +26103,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="785">
+      <Item class="Part" referent="786">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26103,7 +26137,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="786">
+      <Item class="WedgePart" referent="787">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26137,7 +26171,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="787">
+      <Item class="Part" referent="788">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26171,7 +26205,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="788">
+      <Item class="WedgePart" referent="789">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26205,7 +26239,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="789">
+      <Item class="Part" referent="790">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26239,7 +26273,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="790">
+      <Item class="WedgePart" referent="791">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26273,7 +26307,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="791">
+      <Item class="WedgePart" referent="792">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26307,7 +26341,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="792">
+      <Item class="Part" referent="793">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26341,7 +26375,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="793">
+      <Item class="WedgePart" referent="794">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26375,7 +26409,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="794">
+      <Item class="Part" referent="795">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26409,7 +26443,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="795">
+      <Item class="WedgePart" referent="796">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26443,7 +26477,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="796">
+      <Item class="WedgePart" referent="797">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26477,7 +26511,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="797">
+      <Item class="Part" referent="798">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26511,7 +26545,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="798">
+      <Item class="Part" referent="799">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26545,7 +26579,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="799">
+      <Item class="WedgePart" referent="800">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26579,7 +26613,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="800">
+      <Item class="WedgePart" referent="801">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26613,7 +26647,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="801">
+      <Item class="Part" referent="802">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26647,7 +26681,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="802">
+      <Item class="WedgePart" referent="803">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26681,7 +26715,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="803">
+      <Item class="WedgePart" referent="804">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26715,7 +26749,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="804">
+      <Item class="Part" referent="805">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26749,7 +26783,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="805">
+      <Item class="Part" referent="806">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26783,7 +26817,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="806">
+      <Item class="Part" referent="807">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26817,7 +26851,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="807">
+      <Item class="WedgePart" referent="808">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26851,7 +26885,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="808">
+      <Item class="Part" referent="809">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26885,7 +26919,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="809">
+      <Item class="Part" referent="810">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26919,7 +26953,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="810">
+      <Item class="WedgePart" referent="811">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26953,7 +26987,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="811">
+      <Item class="Part" referent="812">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -26987,7 +27021,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="812">
+      <Item class="Part" referent="813">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27021,7 +27055,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="813">
+      <Item class="Part" referent="814">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27055,7 +27089,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="814">
+      <Item class="Part" referent="815">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27089,7 +27123,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="815">
+      <Item class="WedgePart" referent="816">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27123,7 +27157,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="816">
+      <Item class="Part" referent="817">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27157,7 +27191,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="817">
+      <Item class="WedgePart" referent="818">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27191,7 +27225,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="818">
+      <Item class="Part" referent="819">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27225,7 +27259,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="819">
+      <Item class="Part" referent="820">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27259,7 +27293,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="820">
+      <Item class="WedgePart" referent="821">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27293,7 +27327,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="821">
+      <Item class="WedgePart" referent="822">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27327,7 +27361,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="822">
+      <Item class="Part" referent="823">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27361,7 +27395,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="823">
+      <Item class="WedgePart" referent="824">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27395,7 +27429,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="824">
+      <Item class="WedgePart" referent="825">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27429,7 +27463,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="825">
+      <Item class="Part" referent="826">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27463,7 +27497,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="826">
+      <Item class="WedgePart" referent="827">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27497,7 +27531,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="827">
+      <Item class="WedgePart" referent="828">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27531,7 +27565,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="828">
+      <Item class="Part" referent="829">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27565,7 +27599,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="829">
+      <Item class="WedgePart" referent="830">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27599,7 +27633,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="830">
+      <Item class="Part" referent="831">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27633,7 +27667,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="831">
+      <Item class="Part" referent="832">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27667,7 +27701,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="832">
+      <Item class="WedgePart" referent="833">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27701,7 +27735,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="833">
+      <Item class="WedgePart" referent="834">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27735,7 +27769,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="834">
+      <Item class="Part" referent="835">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27769,7 +27803,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="835">
+      <Item class="WedgePart" referent="836">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27803,7 +27837,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="836">
+      <Item class="WedgePart" referent="837">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27837,7 +27871,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="837">
+      <Item class="Part" referent="838">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27871,7 +27905,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="838">
+      <Item class="Part" referent="839">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27905,7 +27939,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="839">
+      <Item class="WedgePart" referent="840">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27939,7 +27973,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="840">
+      <Item class="Part" referent="841">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -27973,7 +28007,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="841">
+      <Item class="WedgePart" referent="842">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28007,7 +28041,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="842">
+      <Item class="Part" referent="843">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28041,7 +28075,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="843">
+      <Item class="WedgePart" referent="844">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28075,7 +28109,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="844">
+      <Item class="Part" referent="845">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28109,7 +28143,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="845">
+      <Item class="Part" referent="846">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28143,7 +28177,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="846">
+      <Item class="WedgePart" referent="847">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28177,7 +28211,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="847">
+      <Item class="Part" referent="848">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28211,7 +28245,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="848">
+      <Item class="WedgePart" referent="849">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28245,7 +28279,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="849">
+      <Item class="Part" referent="850">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28279,7 +28313,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="850">
+      <Item class="WedgePart" referent="851">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28313,7 +28347,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="851">
+      <Item class="Part" referent="852">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28347,7 +28381,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="852">
+      <Item class="Part" referent="853">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28381,7 +28415,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="853">
+      <Item class="Part" referent="854">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28415,7 +28449,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="854">
+      <Item class="WedgePart" referent="855">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28449,7 +28483,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="855">
+      <Item class="Part" referent="856">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28483,7 +28517,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="856">
+      <Item class="Part" referent="857">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28517,7 +28551,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="857">
+      <Item class="Part" referent="858">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28551,7 +28585,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="858">
+      <Item class="Part" referent="859">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28585,7 +28619,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="859">
+      <Item class="Part" referent="860">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28619,7 +28653,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="860">
+      <Item class="WedgePart" referent="861">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28653,7 +28687,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="861">
+      <Item class="Part" referent="862">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28687,7 +28721,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="862">
+      <Item class="WedgePart" referent="863">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28721,7 +28755,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="863">
+      <Item class="Part" referent="864">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28755,7 +28789,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="864">
+      <Item class="Part" referent="865">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28789,7 +28823,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="865">
+      <Item class="WedgePart" referent="866">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28823,7 +28857,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="866">
+      <Item class="Part" referent="867">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28857,7 +28891,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="867">
+      <Item class="WedgePart" referent="868">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28891,7 +28925,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="868">
+      <Item class="Part" referent="869">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28925,7 +28959,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="869">
+      <Item class="WedgePart" referent="870">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28959,7 +28993,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="870">
+      <Item class="WedgePart" referent="871">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -28993,7 +29027,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="871">
+      <Item class="Part" referent="872">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29027,7 +29061,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="872">
+      <Item class="WedgePart" referent="873">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29061,7 +29095,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="873">
+      <Item class="Part" referent="874">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29095,7 +29129,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="874">
+      <Item class="Part" referent="875">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29129,7 +29163,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="875">
+      <Item class="Part" referent="876">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29163,7 +29197,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="876">
+      <Item class="Part" referent="877">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29197,7 +29231,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="877">
+      <Item class="WedgePart" referent="878">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29231,7 +29265,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="878">
+      <Item class="Part" referent="879">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29265,7 +29299,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="879">
+      <Item class="Part" referent="880">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29299,7 +29333,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="880">
+      <Item class="WedgePart" referent="881">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29333,7 +29367,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="881">
+      <Item class="Part" referent="882">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29367,7 +29401,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="882">
+      <Item class="Part" referent="883">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29401,7 +29435,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="883">
+      <Item class="Part" referent="884">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29435,7 +29469,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="884">
+      <Item class="Part" referent="885">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29469,7 +29503,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="885">
+      <Item class="WedgePart" referent="886">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29503,7 +29537,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="886">
+      <Item class="WedgePart" referent="887">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29537,7 +29571,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="887">
+      <Item class="Part" referent="888">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29571,7 +29605,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="888">
+      <Item class="Part" referent="889">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29605,7 +29639,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="889">
+      <Item class="Part" referent="890">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29639,7 +29673,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="890">
+      <Item class="WedgePart" referent="891">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29673,7 +29707,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="891">
+      <Item class="Part" referent="892">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29707,7 +29741,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="892">
+      <Item class="WedgePart" referent="893">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29741,7 +29775,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="893">
+      <Item class="Part" referent="894">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29775,7 +29809,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="894">
+      <Item class="WedgePart" referent="895">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29809,7 +29843,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="895">
+      <Item class="Part" referent="896">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29843,7 +29877,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="896">
+      <Item class="WedgePart" referent="897">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29877,7 +29911,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="897">
+      <Item class="Part" referent="898">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29911,7 +29945,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="898">
+      <Item class="WedgePart" referent="899">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29945,7 +29979,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="899">
+      <Item class="Part" referent="900">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -29979,7 +30013,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="900">
+      <Item class="WedgePart" referent="901">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30013,7 +30047,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="901">
+      <Item class="Part" referent="902">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30047,7 +30081,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="902">
+      <Item class="WedgePart" referent="903">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30081,7 +30115,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="903">
+      <Item class="WedgePart" referent="904">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30115,7 +30149,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="904">
+      <Item class="Part" referent="905">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30149,7 +30183,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="905">
+      <Item class="WedgePart" referent="906">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30183,7 +30217,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="906">
+      <Item class="WedgePart" referent="907">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30217,7 +30251,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="907">
+      <Item class="Part" referent="908">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30251,7 +30285,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="908">
+      <Item class="WedgePart" referent="909">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30285,7 +30319,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="909">
+      <Item class="Part" referent="910">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30319,7 +30353,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="910">
+      <Item class="Part" referent="911">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30353,7 +30387,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="911">
+      <Item class="WedgePart" referent="912">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30387,7 +30421,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="912">
+      <Item class="Part" referent="913">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30421,7 +30455,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="913">
+      <Item class="Part" referent="914">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30455,7 +30489,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="914">
+      <Item class="WedgePart" referent="915">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30489,7 +30523,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="915">
+      <Item class="WedgePart" referent="916">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30523,7 +30557,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="916">
+      <Item class="Part" referent="917">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30557,7 +30591,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="917">
+      <Item class="WedgePart" referent="918">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30591,7 +30625,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="918">
+      <Item class="WedgePart" referent="919">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30625,7 +30659,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="919">
+      <Item class="Part" referent="920">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30659,7 +30693,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="920">
+      <Item class="WedgePart" referent="921">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30693,7 +30727,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="921">
+      <Item class="WedgePart" referent="922">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30727,7 +30761,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="922">
+      <Item class="Part" referent="923">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30761,7 +30795,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="923">
+      <Item class="WedgePart" referent="924">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30795,7 +30829,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="924">
+      <Item class="WedgePart" referent="925">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30829,7 +30863,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="925">
+      <Item class="Part" referent="926">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30863,7 +30897,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="926">
+      <Item class="WedgePart" referent="927">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30897,7 +30931,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="927">
+      <Item class="WedgePart" referent="928">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30931,7 +30965,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="928">
+      <Item class="Part" referent="929">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30965,7 +30999,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="929">
+      <Item class="WedgePart" referent="930">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -30999,7 +31033,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="930">
+      <Item class="Part" referent="931">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31033,7 +31067,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="931">
+      <Item class="Part" referent="932">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31067,7 +31101,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="932">
+      <Item class="Part" referent="933">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31101,7 +31135,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="933">
+      <Item class="WedgePart" referent="934">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31135,7 +31169,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="934">
+      <Item class="Part" referent="935">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31169,7 +31203,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="935">
+      <Item class="WedgePart" referent="936">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31203,7 +31237,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="936">
+      <Item class="Part" referent="937">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31237,7 +31271,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="937">
+      <Item class="Part" referent="938">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31271,7 +31305,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="938">
+      <Item class="WedgePart" referent="939">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31305,7 +31339,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="939">
+      <Item class="WedgePart" referent="940">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31339,7 +31373,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="940">
+      <Item class="Part" referent="941">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31373,7 +31407,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="941">
+      <Item class="Part" referent="942">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31407,7 +31441,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="942">
+      <Item class="Part" referent="943">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31441,7 +31475,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="943">
+      <Item class="WedgePart" referent="944">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31475,7 +31509,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="944">
+      <Item class="WedgePart" referent="945">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31509,7 +31543,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="945">
+      <Item class="Part" referent="946">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31543,7 +31577,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="946">
+      <Item class="WedgePart" referent="947">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31577,7 +31611,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="947">
+      <Item class="Part" referent="948">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31611,7 +31645,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="948">
+      <Item class="WedgePart" referent="949">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31645,7 +31679,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="949">
+      <Item class="Part" referent="950">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31679,7 +31713,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="950">
+      <Item class="WedgePart" referent="951">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31713,7 +31747,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="951">
+      <Item class="Part" referent="952">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31747,7 +31781,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="952">
+      <Item class="WedgePart" referent="953">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31781,7 +31815,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="953">
+      <Item class="Part" referent="954">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31815,7 +31849,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="954">
+      <Item class="WedgePart" referent="955">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31849,7 +31883,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="955">
+      <Item class="Part" referent="956">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31883,7 +31917,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="956">
+      <Item class="Part" referent="957">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31917,7 +31951,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="957">
+      <Item class="WedgePart" referent="958">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31951,7 +31985,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="958">
+      <Item class="Part" referent="959">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -31985,7 +32019,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="959">
+      <Item class="Part" referent="960">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32019,7 +32053,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="960">
+      <Item class="WedgePart" referent="961">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32053,7 +32087,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="961">
+      <Item class="Part" referent="962">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32087,7 +32121,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="962">
+      <Item class="WedgePart" referent="963">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32121,7 +32155,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="963">
+      <Item class="WedgePart" referent="964">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32155,7 +32189,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="964">
+      <Item class="Part" referent="965">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32189,7 +32223,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="965">
+      <Item class="WedgePart" referent="966">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32223,7 +32257,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="966">
+      <Item class="Part" referent="967">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32257,7 +32291,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="967">
+      <Item class="Part" referent="968">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32291,7 +32325,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="968">
+      <Item class="WedgePart" referent="969">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32325,7 +32359,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="969">
+      <Item class="Part" referent="970">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32359,7 +32393,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="970">
+      <Item class="WedgePart" referent="971">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32393,7 +32427,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="971">
+      <Item class="Part" referent="972">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32427,7 +32461,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="972">
+      <Item class="WedgePart" referent="973">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32461,7 +32495,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="973">
+      <Item class="Part" referent="974">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32495,7 +32529,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="974">
+      <Item class="Part" referent="975">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32529,7 +32563,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="975">
+      <Item class="WedgePart" referent="976">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32563,7 +32597,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="976">
+      <Item class="Part" referent="977">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32597,7 +32631,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="977">
+      <Item class="Part" referent="978">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32631,7 +32665,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="978">
+      <Item class="Part" referent="979">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32665,7 +32699,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="979">
+      <Item class="Part" referent="980">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32699,7 +32733,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="980">
+      <Item class="WedgePart" referent="981">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32733,7 +32767,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="981">
+      <Item class="Part" referent="982">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32767,7 +32801,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="982">
+      <Item class="WedgePart" referent="983">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32801,7 +32835,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="983">
+      <Item class="Part" referent="984">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32835,7 +32869,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="984">
+      <Item class="WedgePart" referent="985">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32869,7 +32903,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="985">
+      <Item class="Part" referent="986">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32903,7 +32937,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="986">
+      <Item class="Part" referent="987">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32937,7 +32971,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="987">
+      <Item class="WedgePart" referent="988">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -32971,7 +33005,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="988">
+      <Item class="Part" referent="989">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33005,7 +33039,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="989">
+      <Item class="WedgePart" referent="990">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33039,7 +33073,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="990">
+      <Item class="Part" referent="991">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33073,7 +33107,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="991">
+      <Item class="WedgePart" referent="992">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33107,7 +33141,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="992">
+      <Item class="Part" referent="993">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33141,7 +33175,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="993">
+      <Item class="WedgePart" referent="994">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33175,7 +33209,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="994">
+      <Item class="Part" referent="995">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33209,7 +33243,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="995">
+      <Item class="Part" referent="996">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33243,7 +33277,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="996">
+      <Item class="Part" referent="997">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33277,7 +33311,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="997">
+      <Item class="Part" referent="998">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33311,7 +33345,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="998">
+      <Item class="WedgePart" referent="999">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33345,40 +33379,6 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="999">
-        <Properties>
-          <string name="Name">ShadowPatch</string>
-          <bool name="Anchored">true</bool>
-          <token name="BottomSurface">0</token>
-          <CoordinateFrame name="CFrame">
-            <X>14.725998</X>
-            <Y>3.75</Y>
-            <Z>-1401.2018</Z>
-            <R00>0</R00>
-            <R01>-1</R01>
-            <R02>0</R02>
-            <R10>0</R10>
-            <R11>0</R11>
-            <R12>-1</R12>
-            <R20>1</R20>
-            <R21>0</R21>
-            <R22>0</R22>
-          </CoordinateFrame>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanQuery">false</bool>
-          <bool name="CanTouch">false</bool>
-          <bool name="CastShadow">false</bool>
-          <Color3uint8 name="Color3uint8">0</Color3uint8>
-          <token name="Material">288</token>
-          <Vector3 name="size">
-            <X>2.4477997</X>
-            <Y>0.020004272</Y>
-            <Z>0.5</Z>
-          </Vector3>
-          <token name="TopSurface">0</token>
-          <float name="Transparency">0.72</float>
-        </Properties>
-      </Item>
       <Item class="Part" referent="1000">
         <Properties>
           <string name="Name">ShadowPatch</string>
@@ -33386,8 +33386,8 @@
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>14.725998</X>
-            <Y>2.75</Y>
-            <Z>-1400.832</Z>
+            <Y>3.75</Y>
+            <Z>-1401.5773</Z>
             <R00>0</R00>
             <R01>-1</R01>
             <R02>0</R02>
@@ -33405,7 +33405,7 @@
           <Color3uint8 name="Color3uint8">0</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>1.8558502</X>
+            <X>1.6968079</X>
             <Y>0.020004272</Y>
             <Z>0.5</Z>
           </Vector3>
@@ -33413,7 +33413,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1001">
+      <Item class="Part" referent="1001">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33421,7 +33421,41 @@
           <CoordinateFrame name="CFrame">
             <X>14.725998</X>
             <Y>2.75</Y>
-            <Z>-1397.0239</Z>
+            <Z>-1401.2356</Z>
+            <R00>0</R00>
+            <R01>-1</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>0</R11>
+            <R12>-1</R12>
+            <R20>1</R20>
+            <R21>0</R21>
+            <R22>0</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">false</bool>
+          <Color3uint8 name="Color3uint8">0</Color3uint8>
+          <token name="Material">288</token>
+          <Vector3 name="size">
+            <X>1.0487518</X>
+            <Y>0.020004272</Y>
+            <Z>0.5</Z>
+          </Vector3>
+          <token name="TopSurface">0</token>
+          <float name="Transparency">0.72</float>
+        </Properties>
+      </Item>
+      <Item class="WedgePart" referent="1002">
+        <Properties>
+          <string name="Name">ShadowPatch</string>
+          <bool name="Anchored">true</bool>
+          <token name="BottomSurface">0</token>
+          <CoordinateFrame name="CFrame">
+            <X>14.725998</X>
+            <Y>2.75</Y>
+            <Z>-1397.4275</Z>
             <R00>-1</R00>
             <R01>0</R01>
             <R02>0</R02>
@@ -33441,13 +33475,13 @@
           <Vector3 name="size">
             <X>0.020004272</X>
             <Y>0.5</Y>
-            <Z>5.760254</Z>
+            <Z>6.5673523</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1002">
+      <Item class="Part" referent="1003">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33455,7 +33489,7 @@
           <CoordinateFrame name="CFrame">
             <X>14.725998</X>
             <Y>3.25</Y>
-            <Z>-1400.9684</Z>
+            <Z>-1401.3394</Z>
             <R00>0</R00>
             <R01>-1</R01>
             <R02>0</R02>
@@ -33473,7 +33507,7 @@
           <Color3uint8 name="Color3uint8">0</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>1.9808502</X>
+            <X>1.2208099</X>
             <Y>0.020004272</Y>
             <Z>0.5</Z>
           </Vector3>
@@ -33481,7 +33515,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1003">
+      <Item class="WedgePart" referent="1004">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33489,7 +33523,7 @@
           <CoordinateFrame name="CFrame">
             <X>14.725998</X>
             <Y>3.25</Y>
-            <Z>-1402.1923</Z>
+            <Z>-1402.1877</Z>
             <R00>-1</R00>
             <R01>0</R01>
             <R02>0</R02>
@@ -33509,13 +33543,13 @@
           <Vector3 name="size">
             <X>0.020004272</X>
             <Y>0.5</Y>
-            <Z>0.46696472</Z>
+            <Z>0.47601318</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1004">
+      <Item class="Part" referent="1005">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33549,7 +33583,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1005">
+      <Item class="Part" referent="1006">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33583,7 +33617,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1006">
+      <Item class="WedgePart" referent="1007">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33617,7 +33651,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1007">
+      <Item class="Part" referent="1008">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33651,7 +33685,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1008">
+      <Item class="WedgePart" referent="1009">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33685,7 +33719,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1009">
+      <Item class="Part" referent="1010">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33719,7 +33753,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1010">
+      <Item class="Part" referent="1011">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33753,7 +33787,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1011">
+      <Item class="WedgePart" referent="1012">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33787,7 +33821,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1012">
+      <Item class="Part" referent="1013">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33821,7 +33855,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1013">
+      <Item class="WedgePart" referent="1014">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33855,7 +33889,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1014">
+      <Item class="WedgePart" referent="1015">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33889,7 +33923,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1015">
+      <Item class="Part" referent="1016">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33923,7 +33957,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1016">
+      <Item class="WedgePart" referent="1017">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33957,7 +33991,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1017">
+      <Item class="Part" referent="1018">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -33991,7 +34025,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1018">
+      <Item class="WedgePart" referent="1019">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34025,7 +34059,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1019">
+      <Item class="WedgePart" referent="1020">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34059,7 +34093,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1020">
+      <Item class="Part" referent="1021">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34093,7 +34127,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1021">
+      <Item class="WedgePart" referent="1022">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34127,7 +34161,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1022">
+      <Item class="Part" referent="1023">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34161,7 +34195,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1023">
+      <Item class="Part" referent="1024">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34195,7 +34229,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1024">
+      <Item class="Part" referent="1025">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34229,7 +34263,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1025">
+      <Item class="Part" referent="1026">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34263,7 +34297,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1026">
+      <Item class="Part" referent="1027">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34297,7 +34331,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1027">
+      <Item class="Part" referent="1028">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34331,7 +34365,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1028">
+      <Item class="WedgePart" referent="1029">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34365,7 +34399,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1029">
+      <Item class="Part" referent="1030">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34399,7 +34433,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1030">
+      <Item class="Part" referent="1031">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34433,7 +34467,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1031">
+      <Item class="WedgePart" referent="1032">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34467,7 +34501,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1032">
+      <Item class="Part" referent="1033">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34501,7 +34535,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1033">
+      <Item class="Part" referent="1034">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34535,7 +34569,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1034">
+      <Item class="WedgePart" referent="1035">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34569,7 +34603,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1035">
+      <Item class="Part" referent="1036">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34603,7 +34637,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1036">
+      <Item class="WedgePart" referent="1037">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34637,7 +34671,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1037">
+      <Item class="Part" referent="1038">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34671,7 +34705,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1038">
+      <Item class="WedgePart" referent="1039">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34705,7 +34739,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1039">
+      <Item class="Part" referent="1040">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34739,7 +34773,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1040">
+      <Item class="WedgePart" referent="1041">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34773,7 +34807,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1041">
+      <Item class="Part" referent="1042">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34807,7 +34841,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1042">
+      <Item class="Part" referent="1043">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34841,7 +34875,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1043">
+      <Item class="Part" referent="1044">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34875,7 +34909,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1044">
+      <Item class="Part" referent="1045">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34909,7 +34943,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1045">
+      <Item class="WedgePart" referent="1046">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34943,7 +34977,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1046">
+      <Item class="Part" referent="1047">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -34977,7 +35011,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1047">
+      <Item class="WedgePart" referent="1048">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35011,7 +35045,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1048">
+      <Item class="Part" referent="1049">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35045,7 +35079,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1049">
+      <Item class="WedgePart" referent="1050">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35079,7 +35113,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1050">
+      <Item class="Part" referent="1051">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35113,7 +35147,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1051">
+      <Item class="WedgePart" referent="1052">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35147,7 +35181,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1052">
+      <Item class="WedgePart" referent="1053">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35181,7 +35215,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1053">
+      <Item class="Part" referent="1054">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35215,7 +35249,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1054">
+      <Item class="Part" referent="1055">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35249,7 +35283,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1055">
+      <Item class="WedgePart" referent="1056">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35283,7 +35317,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1056">
+      <Item class="WedgePart" referent="1057">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35317,7 +35351,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1057">
+      <Item class="Part" referent="1058">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35351,7 +35385,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1058">
+      <Item class="Part" referent="1059">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35385,7 +35419,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1059">
+      <Item class="WedgePart" referent="1060">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35419,7 +35453,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1060">
+      <Item class="Part" referent="1061">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35453,7 +35487,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1061">
+      <Item class="WedgePart" referent="1062">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35487,7 +35521,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1062">
+      <Item class="WedgePart" referent="1063">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35521,7 +35555,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1063">
+      <Item class="Part" referent="1064">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35555,7 +35589,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1064">
+      <Item class="WedgePart" referent="1065">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35589,7 +35623,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1065">
+      <Item class="WedgePart" referent="1066">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35623,7 +35657,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1066">
+      <Item class="Part" referent="1067">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35657,7 +35691,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1067">
+      <Item class="WedgePart" referent="1068">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35691,7 +35725,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1068">
+      <Item class="WedgePart" referent="1069">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35725,7 +35759,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="1069">
+      <Item class="Part" referent="1070">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
@@ -35759,7 +35793,7 @@
           <float name="Transparency">0.72</float>
         </Properties>
       </Item>
-      <Item class="WedgePart" referent="1070">
+      <Item class="WedgePart" referent="1071">
         <Properties>
           <string name="Name">ShadowPatch</string>
           <bool name="Anchored">true</bool>
