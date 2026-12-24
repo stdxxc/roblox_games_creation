@@ -5022,10 +5022,11 @@ local function mateTorch(p: Player)
 			n.Parent = head
 			l = n
 		end
-		(l :: SpotLight).Enabled = p:GetAttribute("Flash") == true and not p:GetAttribute("Hidden")
+		(l :: SpotLight).Enabled = p:GetAttribute("Flash") == true and p:GetAttribute("InRun") == true and not p:GetAttribute("Hidden")
 	end
 	p:GetAttributeChangedSignal("Flash"):Connect(apply)
 	p:GetAttributeChangedSignal("Hidden"):Connect(apply)
+	p:GetAttributeChangedSignal("InRun"):Connect(apply)
 	p.CharacterAdded:Connect(function(ch)
 		ch:WaitForChild("Head", 10)
 		apply()
@@ -5115,7 +5116,16 @@ local function mates(): { Player }
 	end
 	return out
 end
+-- тело того, чьими глазами смотрим, прячем только у себя
+local function ghost(p: Player?, k: number)
+	for _, d in p and p.Character and p.Character:GetDescendants() or {} do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = k
+		end
+	end
+end
 local function nextMate()
+	ghost(watched, 0)
 	local list = mates()
 	if #list == 0 then
 		watched = nil -- напарник возрождается: ждём
@@ -5126,6 +5136,7 @@ local function nextMate()
 	UI.toast(`Вы смотрите глазами: {(watched :: Player).DisplayName}` .. (#list > 1 and (touch and ". «Дальше» — другой" or ". E — другой") or ""), 4)
 end
 local function stopWatching()
+	ghost(watched, 0)
 	watching, watched = false, nil
 	ContextActionService:UnbindAction("NextMate")
 end
@@ -5379,11 +5390,7 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 		local head = ch and ch:FindFirstChild("Head") :: BasePart?
 		if mate and head and mate:GetAttribute("InRun") and not mate:GetAttribute("Out") and not mate:GetAttribute("Escaped") then
 			cam.CFrame = cam.CFrame:Lerp(head.CFrame, 1 - math.exp(-dt * 12)).Rotation + head.Position + Vector3.new(0, 0.3, 0)
-			for _, d in (ch :: Model):GetDescendants() do -- своё лицо изнутри не видно
-				if d:IsA("BasePart") then
-					d.LocalTransparencyModifier = 1
-				end
-			end
+			ghost(mate, 1)
 		else
 			nextMate()
 		end
