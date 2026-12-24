@@ -109,29 +109,37 @@ function World.start()
 		end
 	end)
 
-	-- тени от ламп и лунных окон: только у ближайших, чтобы не тормозило
-	local shadowed: { { light: Light, pos: Vector3, d: number } } = {}
+	-- тени: у ближайших ламп и лунных окон. Луна без тени светила бы сквозь стены, поэтому дальняя гаснет
+	type Caster = { light: Light, pos: Vector3, d: number }
+	local lamps: { Caster }, moons: { Caster } = {}, {}
 	for _, l in CollectionService:GetTagged("NearShadow") do
 		if l:IsDescendantOf(workspace) then
-			table.insert(shadowed, { light = l, pos = l.Parent.Position, d = 0 })
+			table.insert(l.Name == "Moon" and moons or lamps, { light = l, pos = l.Parent.Position, d = 0 })
 		end
 	end
+	local function pickNearest(list: { Caster }, count: number, eye: Vector3, each: (Light, boolean) -> ())
+		for _, s in list do
+			local v = s.pos - eye
+			s.d = Vector3.new(v.X, v.Y * 1.8, v.Z).Magnitude -- свой этаж важнее соседнего
+		end
+		table.sort(list, function(a, b)
+			return a.d < b.d
+		end)
+		for i, s in list do
+			each(s.light, i <= count and s.d < 60)
+		end
+	end
+	local moonCount = math.ceil(Config.ShadowLights / 3)
 	task.spawn(function()
 		while true do
 			local cam = workspace.CurrentCamera.CFrame
 			local eye = cam.Position + cam.LookVector * 8
-			for _, s in shadowed do
-				s.d = (s.pos - eye).Magnitude
-			end
-			table.sort(shadowed, function(a, b)
-				return a.d < b.d
+			pickNearest(lamps, Config.ShadowLights - moonCount, eye, function(l, on)
+				l.Shadows = on
 			end)
-			for i, s in shadowed do
-				local on = i <= Config.ShadowLights and s.d < 60
-				if s.light.Shadows ~= on then
-					s.light.Shadows = on
-				end
-			end
+			pickNearest(moons, moonCount, eye, function(l, on)
+				l.Shadows, l.Enabled = on, on
+			end)
 			task.wait(0.4)
 		end
 	end)
@@ -145,7 +153,9 @@ function World.start()
 			local t = os.clock()
 			for _, f in flames do
 				local p = f.part.Position
-				local near = (p - cam).Magnitude < 105
+				-- лампа без тени просвечивает пол и потолок: на чужом этаже дома её не зажигаем
+				local leak = not f.light.Shadows and inHouse(p) and inHouse(cam) and math.abs(p.Y - cam.Y) > 8
+				local near = (p - cam).Magnitude < 105 and not leak
 				f.light.Enabled = near
 				if near then
 					local v = p - g

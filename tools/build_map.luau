@@ -327,7 +327,7 @@ for _, op in openings do
 			{ t = 1, nc = true, nq = true, shadow = false, name = "MoonPart", parent = glass })
 		local moon = new("SpotLight", "Moon", moonPart)
 		moon.Face = Enum.NormalId.Front
-		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(120, 156, 225), 34, 3, 70, false
+		moon.Color, moon.Range, moon.Brightness, moon.Angle, moon.Shadows = rgb(120, 156, 225), 34, 2, 70, false
 		moon:AddTag("NearShadow")
 		glass:SetAttribute("Out", side)
 		for _, s in { -1, 1 } do
@@ -676,7 +676,7 @@ do -- камин
 	b(4.6, 6, 1.8, 0, 9, 0.3, C.brick, M.Brick)
 	b(3.6, 3, 0.2, 0, 1.6, -1.2, rgb(12, 10, 10), M.Slate, { nc = true })
 	local e = b(2.2, 0.3, 0.4, 0, 0.3, -1.4, rgb(255, 96, 30), M.Neon, { nc = true, nq = true, name = "Embers" })
-	light(e, rgb(255, 110, 50), 34, 2.4, true)
+	light(e, rgb(255, 110, 50), 26, 1.3, true)
 end
 do -- диван и кресло
 	local function sofa(cf, w)

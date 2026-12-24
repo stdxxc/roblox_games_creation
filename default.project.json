@@ -13,13 +13,13 @@
     "Lighting": {
       "$properties": {
         "Technology": "Future", "ClockTime": 2.6, "GeographicLatitude": 35, "Brightness": 4,
-        "Ambient": [0.1, 0.12, 0.17], "OutdoorAmbient": [0.22, 0.265, 0.37],
+        "Ambient": [0.065, 0.08, 0.12], "OutdoorAmbient": [0.22, 0.265, 0.37],
         "ColorShift_Top": [0.12, 0.22, 0.45], "EnvironmentDiffuseScale": 0.25, "EnvironmentSpecularScale": 0.6,
-        "ExposureCompensation": 0.36, "GlobalShadows": true, "ShadowSoftness": 0.12
+        "ExposureCompensation": 0.28, "GlobalShadows": true, "ShadowSoftness": 0.12
       },
       "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.46, "Offset": 0.05, "Color": [0.2, 0.24, 0.31], "Decay": [0.09, 0.11, 0.16], "Glare": 0, "Haze": 2.6 } },
       "Sky": { "$className": "Sky", "$properties": { "StarCount": 0, "CelestialBodiesShown": true, "MoonAngularSize": 15 } },
-      "Grade": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": -0.14, "Contrast": 0, "Brightness": 0, "TintColor": [0.95, 0.97, 1] } },
+      "Grade": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": -0.14, "Contrast": 0.04, "Brightness": 0, "TintColor": [0.95, 0.97, 1] } },
       "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.4, "Size": 24, "Threshold": 1.6 } }
     },
     "ReplicatedStorage": {
