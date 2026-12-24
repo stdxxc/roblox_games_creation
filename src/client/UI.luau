@@ -4,6 +4,18 @@ local TweenService = game:GetService("TweenService")
 
 local UI = {}
 local FONT = Enum.Font.Merriweather
+-- Берём только шрифты, в которых есть русские буквы; остальные Roblox молча подменяет.
+local function face(name: string, weight: Enum.FontWeight?, italic: boolean?): Font
+	return Font.new(`rbxasset://fonts/families/{name}.json`, weight or Enum.FontWeight.Regular, italic and Enum.FontStyle.Italic or Enum.FontStyle.Normal)
+end
+local FACES = {
+	Scrawl = face("AmaticSC", Enum.FontWeight.Bold), -- от руки: мел, спешка, крупные титры
+	Italic = face("Merriweather", nil, true), -- дневник, пояснения
+	Slant = face("Ubuntu", nil, true), -- обрывок страницы
+	Typed = face("RobotoMono"), -- учёт: журнал Садовника, цифры
+	Label = face("Oswald"), -- кнопки
+}
+UI.FACES = FACES
 local PAPER, DIM, RED = Color3.fromRGB(222, 214, 196), Color3.fromRGB(150, 144, 130), Color3.fromRGB(150, 28, 24)
 
 local gui = Instance.new("ScreenGui")
@@ -57,7 +69,7 @@ end
 function UI.danger(k: number)
 	for _, f in edges do
 		f.BackgroundColor3 = Color3.new(0.3 * k, 0, 0)
-		f.BackgroundTransparency = 0.7 - 0.6 * k
+		f.BackgroundTransparency = 0.55 - 0.45 * k
 	end
 end
 
@@ -194,18 +206,31 @@ make("UISizeConstraint", { MaxSize = Vector2.new(480, 560) }, sheet)
 make("UIPadding", { PaddingLeft = UDim.new(0, 34), PaddingRight = UDim.new(0, 34), PaddingTop = UDim.new(0, 28), PaddingBottom = UDim.new(0, 22) }, sheet)
 local INK = Color3.fromRGB(44, 32, 26)
 local noteTitle = make("TextLabel", { Size = UDim2.new(1, 0, 0, 34), TextColor3 = INK, TextSize = 24, TextXAlignment = "Left", TextStrokeTransparency = 1, ZIndex = 8 }, sheet)
+-- у каждой записки свой почерк, бумага и наклон
+local LOOKS: { [string]: any } = {
+	Hand = { face = FACES.Scrawl, size = 31, paper = Color3.fromRGB(186, 172, 136), ink = Color3.fromRGB(40, 30, 30), tilt = -1.6 },
+	Diary = { face = FACES.Italic, size = 19, paper = Color3.fromRGB(196, 178, 150), ink = Color3.fromRGB(58, 34, 44), tilt = 0.6 },
+	Scrap = { face = FACES.Slant, size = 21, paper = Color3.fromRGB(168, 160, 138), ink = Color3.fromRGB(36, 40, 56), tilt = 2.4 },
+	Carved = { face = FACES.Scrawl, size = 44, paper = Color3.fromRGB(38, 27, 22), ink = Color3.fromRGB(150, 34, 26), tilt = -0.8 },
+	Log = { face = FACES.Typed, size = 17, paper = Color3.fromRGB(160, 158, 128), ink = Color3.fromRGB(34, 44, 34), tilt = 0 },
+}
 local noteText = make("TextLabel", {
 	Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -84), TextColor3 = INK, TextSize = 19, TextWrapped = true, TextXAlignment = "Left", TextYAlignment = "Top",
 	TextStrokeTransparency = 1, LineHeight = 1.25, ZIndex = 8,
 }, sheet)
-make("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 11 }, noteText)
+local noteSize = make("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 11 }, noteText)
 noteText.TextScaled = true
 make("TextLabel", {
 	AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 22), TextColor3 = Color3.fromRGB(110, 92, 72), TextSize = 15, Text = "Нажмите, чтобы убрать",
 	TextStrokeTransparency = 1, ZIndex = 8,
 }, sheet)
-function UI.note(title: string, text: string, onClose: () -> ())
+function UI.note(title: string, text: string, look: string?, onClose: () -> ())
+	local l = LOOKS[look or "Hand"] or LOOKS.Hand
 	noteTitle.Text, noteText.Text = title, text
+	noteTitle.FontFace, noteText.FontFace, noteSize.MaxTextSize = l.face, l.face, l.size
+	noteTitle.TextSize = math.min(l.size + 6, 40)
+	noteTitle.TextColor3, noteText.TextColor3 = l.ink, l.ink
+	sheet.BackgroundColor3, sheet.Rotation = l.paper, l.tilt
 	note.Visible = true
 	local c
 	c = note.Activated:Connect(function()
@@ -223,9 +248,9 @@ local black = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparen
 local title = make("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromScale(0.92, 0.14), TextScaled = true, Text = "", ZIndex = 21,
 })
-make("UITextSizeConstraint", { MaxTextSize = 58 }, title)
+local titleSize = make("UITextSizeConstraint", { MaxTextSize = 58 }, title)
 local sub = make("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.86, 0.4), TextSize = 20, TextColor3 = DIM, TextWrapped = true,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.86, 0.4), TextSize = 20, FontFace = FACES.Italic, TextColor3 = DIM, TextWrapped = true,
 	TextYAlignment = "Top", LineHeight = 1.35, Text = "", ZIndex = 21,
 })
 function UI.black(to: number, time: number)
@@ -237,6 +262,8 @@ end
 function UI.card(head: string, text: string, color: Color3?)
 	title.Text, sub.Text = head, text
 	title.TextColor3 = color or PAPER
+	title.FontFace = color == RED and FACES.Scrawl or Font.fromEnum(FONT) -- плохие вести нацарапаны
+	titleSize.MaxTextSize = color == RED and 92 or 58
 	title.TextTransparency, sub.TextTransparency = 1, 1
 	title.TextStrokeTransparency, sub.TextStrokeTransparency = 1, 1
 	tween(title, 1, { TextTransparency = 0 })

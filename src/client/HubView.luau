@@ -12,7 +12,7 @@ local Sounds = require(script.Parent.Sounds)
 
 local HubView = {}
 local plr = Players.LocalPlayer
-local make = UI.make
+local make, FACES = UI.make, UI.FACES
 local SHEET, INK, FADED, RED = Color3.fromRGB(190, 176, 140), Color3.fromRGB(44, 32, 26), Color3.fromRGB(104, 86, 66), Color3.fromRGB(132, 30, 24)
 local CHALK, CHALK_DIM = Color3.fromRGB(206, 204, 194), Color3.fromRGB(140, 142, 134)
 
@@ -95,17 +95,18 @@ local function send(what: string, value: any?)
 end
 
 local LX, RX, PW = 44, 494, 362
-text(LX, 30, PW, 36, 28, "Садовый журнал")
-text(RX, 30, PW, 36, 28, "Какая ночь")
+text(LX, 22, PW, 50, 46, "Садовый журнал", { FontFace = FACES.Scrawl })
+text(RX, 22, PW, 50, 46, "Какая ночь", { FontFace = FACES.Scrawl })
 local solo = button(LX, 82, PW / 2 - 6, 46, 22, "Соло", send("Mode", "Solo"))
 local duo = button(LX + PW / 2 + 6, 82, PW / 2 - 6, 46, 22, "Пати", send("Mode", "Party"))
 for _, b in { solo, duo } do
+	b.FontFace = FACES.Label
 	make("UIStroke", { Color = INK, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 end
-local about = text(LX, 142, PW, 66, 17, "", { TextColor3 = FADED })
-local keysLine = text(LX, 214, PW, 26, 20, "")
-local livesLine = text(LX, 242, PW, 26, 20, "")
-local rosterHead = text(LX, 286, PW, 24, 17, "Отряд", { TextColor3 = FADED })
+local about = text(LX, 142, PW, 66, 16, "", { TextColor3 = FADED, FontFace = FACES.Italic })
+local keysLine = text(LX, 214, PW, 26, 18, "", { FontFace = FACES.Typed })
+local livesLine = text(LX, 242, PW, 26, 18, "", { FontFace = FACES.Typed })
+local rosterHead = text(LX, 286, PW, 24, 17, "Отряд", { TextColor3 = FADED, FontFace = FACES.Italic })
 local roster = {}
 for i = 1, Config.Party.Max do
 	roster[i] = text(LX, 286 + i * 25, PW, 24, 19, "", { TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
@@ -114,15 +115,15 @@ local help = text(LX, 286, PW, 150, 17, "", { TextColor3 = FADED, LineHeight = 1
 local rows = {}
 for n = 0, 5 do
 	local b = button(RX, 78 + n * 40, PW, 38, 21, "", send("Night", n))
-	local num = text(RX + 12, 78 + n * 40, 26, 38, 23, tostring(n), { TextYAlignment = "Center" })
+	local num = text(RX + 12, 78 + n * 40, 26, 38, 34, tostring(n), { TextYAlignment = "Center", FontFace = FACES.Scrawl })
 	local name = text(RX + 46, 78 + n * 40, PW - 50, 38, 21, Config.Nights[n].Name, { TextYAlignment = "Center" })
 	rows[n] = { b = b, num = num, name = name }
 end
-local nightText = text(RX, 330, PW, 74, 17, "", { TextColor3 = FADED })
+local nightText = text(RX, 330, PW, 74, 16, "", { TextColor3 = FADED, FontFace = FACES.Italic })
 local meters = {}
 for i, q in { { "Speed", "Скорость" }, { "Mind", "Ум" }, { "Senses", "Чутьё" } } do
 	local y = 408 + (i - 1) * 25
-	text(RX, y, 120, 22, 17, q[2])
+	text(RX, y, 120, 22, 16, q[2], { FontFace = FACES.Typed })
 	local cells = {}
 	for k = 1, 5 do
 		cells[k] = make("Frame", { Position = UDim2.fromOffset(RX + 118 + (k - 1) * 26, y + 7), Size = UDim2.fromOffset(20, 9), BackgroundColor3 = INK, ZIndex = 14 }, sheet)
@@ -130,8 +131,9 @@ for i, q in { { "Speed", "Скорость" }, { "Mind", "Ум" }, { "Senses", "
 	meters[q[1]] = cells
 end
 local go = button(RX, 504, PW, 48, 22, "Выйти в сад", function() end)
-go.BackgroundTransparency, go.TextColor3 = 0, SHEET
+go.BackgroundTransparency, go.TextColor3, go.FontFace = 0, SHEET, FACES.Label
 local shut = button(LX, 504, 160, 48, 20, "Закрыть", function() end)
+shut.FontFace = FACES.Label
 make("UIStroke", { Color = INK, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, shut)
 
 function HubView.close()
@@ -210,10 +212,10 @@ function HubView.open()
 	end
 end
 
-local function chalk(parent: Instance, y: number, h: number, size: number, color: Color3): TextLabel
+local function chalk(parent: Instance, y: number, h: number, size: number, color: Color3): any
 	return make("TextLabel", {
 		Position = UDim2.fromScale(0.06, y), Size = UDim2.fromScale(0.88, h), TextSize = size, TextColor3 = color, TextStrokeTransparency = 1, TextWrapped = true,
-		TextXAlignment = "Left", TextYAlignment = "Top", LineHeight = 1.2, Text = "",
+		TextXAlignment = "Left", TextYAlignment = "Top", LineHeight = 1.05, Text = "", FontFace = FACES.Scrawl,
 	}, parent)
 end
 
@@ -233,9 +235,9 @@ function HubView.start(state: Instance, act: RemoteEvent, touch: boolean)
 	gui.SizingMode, gui.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 70
 	gui.LightInfluence, gui.Brightness, gui.ResetOnSpawn = 0.35, 1, false
 	gui.Parent = plr:WaitForChild("PlayerGui")
-	boardTitle = chalk(gui, 0.06, 0.16, 56, CHALK)
-	boardText = chalk(gui, 0.25, 0.57, 35, CHALK_DIM)
-	boardNames = chalk(gui, 0.84, 0.13, 32, CHALK)
+	boardTitle = chalk(gui, 0.04, 0.2, 84, CHALK)
+	boardText = chalk(gui, 0.25, 0.57, 50, CHALK_DIM)
+	boardNames = chalk(gui, 0.84, 0.14, 46, CHALK)
 	for i = 1, 5 do
 		local c = hub.Candles:WaitForChild("Candle" .. i)
 		candles[i] = { part = c, light = c.Light, k = 0, base = c.Light.Brightness }

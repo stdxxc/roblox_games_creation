@@ -98,7 +98,7 @@ local beam = Instance.new("SpotLight")
 beam.Face = Enum.NormalId.Front
 beam.Angle = 84
 beam.Range = 60
-beam.Brightness = 3.2
+beam.Brightness = 4
 beam.Color = Color3.fromRGB(255, 244, 228)
 beam.Shadows = true
 beam.Parent = torch
@@ -133,7 +133,7 @@ local function mateTorch(p: Player)
 		if not l then
 			local n = Instance.new("SpotLight")
 			n.Name = "MateTorch"
-			n.Angle, n.Range, n.Brightness = 84, 55, 2.6
+			n.Angle, n.Range, n.Brightness = 84, 55, 3.2
 			n.Color = beam.Color
 			n.Parent = head
 			l = n
@@ -376,7 +376,7 @@ local handlers: { [string]: (...any) -> () } = {
 	Note = function(id)
 		ProximityPromptService.Enabled = false
 		Sounds.play("Rustle", nil, 0.7, 1.4)
-		UI.note(Config.Notes[id].Title, Config.Notes[id].Text, function()
+		UI.note(Config.Notes[id].Title, Config.Notes[id].Text, Config.Notes[id].Look, function()
 			ProximityPromptService.Enabled = view == nil
 		end)
 	end,

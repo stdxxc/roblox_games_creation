@@ -34,6 +34,7 @@ local limit = Instance.new("UITextSizeConstraint")
 limit.MaxTextSize = 54
 limit.Parent = title
 local tip = label(0.62, 0.08, 19, DIM, TIPS[math.random(#TIPS)])
+tip.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Regular, Enum.FontStyle.Italic)
 local line = Instance.new("Frame")
 line.AnchorPoint, line.Position, line.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.52), UDim2.new(0.5, 0, 0, 2)
 line.BackgroundColor3, line.BackgroundTransparency, line.BorderSizePixel = PAPER, 0.85, 0
