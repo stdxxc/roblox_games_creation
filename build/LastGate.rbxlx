@@ -4973,6 +4973,22 @@ local scareStart = 0
 local warm: CFrame? = nil -- камера, пока сад прогружается
 local watching, watched = false, nil :: Player? -- за кем наблюдаем, когда сами выбыли
 local prepId = 0
+-- Свет ламп на новом месте движок считает не сразу, а за сколько-то кадров. Ждём их за чёрным экраном:
+-- не меньше sec секунд и frames кадров, но не дольше limit.
+local function settle(sec: number, frames: number, limit: number, tick: ((number) -> ())?)
+	local start, n = os.clock(), 0
+	while true do
+		RunService.RenderStepped:Wait()
+		n += 1
+		local t = os.clock() - start
+		if tick then
+			tick(math.min(1, t / sec, n / frames))
+		end
+		if (t >= sec and n >= frames) or t >= limit then
+			return
+		end
+	end
+end
 local function inRun(): boolean
 	return plr:GetAttribute("InRun") == true
 end
@@ -5187,7 +5203,10 @@ local function onCharacter(ch: Model)
 	UI.progress(nil)
 	UI.showHud(inRun())
 	if plr:GetAttribute("BootDone") then
-		UI.black(1, 2)
+		settle(0.4, 24, 4)
+		if hum == ch:FindFirstChild("Humanoid") then
+			UI.black(1, 2)
+		end
 	end
 end
 
@@ -5239,16 +5258,18 @@ local function prepare()
 		UI.progress(i / #WARM * 0.9)
 		task.wait(warmed and 0.12 or 0.32)
 	end
-	while ContentProvider.RequestQueueSize > 0 and os.clock() - start < 12 do
+	while ContentProvider.RequestQueueSize > 0 and os.clock() - start < 10 do
 		task.wait(0.1)
 	end
-	task.wait(math.max(0, 4.5 - (os.clock() - start))) -- успеть прочитать титр
+	if id == prepId then
+		warm = CFrame.lookAt(Vector3.new(0, 6, 16), Vector3.new(0, 8, -20)) -- отсюда начнётся забег
+	end
+	settle(math.max(1.2, 5 - (os.clock() - start)), 90, 6) -- заодно успеть прочитать титр
 	warmed = true
 	if id ~= prepId then
 		return
 	end
 	UI.progress(1)
-	warm = CFrame.lookAt(Vector3.new(0, 6, 16), Vector3.new(0, 8, -20))
 	Act:FireServer("Ready")
 end
 
@@ -5370,8 +5391,10 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	end
 	onCharacter(plr.Character :: Model)
 	local start = os.clock()
-	while os.clock() - start < 2.5 or (ContentProvider.RequestQueueSize > 0 and os.clock() - start < 10) do
-		plr:SetAttribute("Boot", 0.75 + 0.25 * math.min(1, (os.clock() - start) / 2.5))
+	settle(4.8, 150, 12, function(k)
+		plr:SetAttribute("Boot", 0.75 + 0.25 * k)
+	end)
+	while ContentProvider.RequestQueueSize > 0 and os.clock() - start < 12 do
 		task.wait(0.1)
 	end
 	UI.black(1, 0)
