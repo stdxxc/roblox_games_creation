@@ -4678,7 +4678,7 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	dangerK += (near - dangerK) * math.min(1, dt * 2)
 	UI.danger(dangerK)
 	tint.Saturation = -0.35 * dangerK
-	tint.Contrast = 0.12 * dangerK
+	tint.Contrast = 0.05 * dangerK
 	heartT -= dt
 	if dangerK > 0.12 and heartT <= 0 and not scareCam then
 		heartT = 1.15 - 0.72 * dangerK
@@ -4857,8 +4857,13 @@ function View.update(dt: number)
 		shake = 0.09
 	end
 	eyeLight.Brightness = scare and 0 or 5 -- в скримере не слепим, лицо должно быть видно
+	local eye = workspace.CurrentCamera.CFrame.Position
 	for _, b in eyeBeams do
-		b.Enabled = scare == nil
+		-- камера рядом с лучом видела бы его плоской полосой во весь экран: остаётся только сам свет
+		local from, to = (b.Attachment0 :: Attachment).WorldPosition, (b.Attachment1 :: Attachment).WorldPosition
+		local line = to - from
+		local k = math.clamp((eye - from):Dot(line) / math.max(line:Dot(line), 0.01), 0, 1)
+		b.Enabled = scare == nil and (from + line * k - eye).Magnitude > 7
 	end
 	local bob = CFrame.new(0, math.abs(math.cos(phase)) * 0.22 * walk, 0)
 	local torso = bob * CFrame.Angles(lean + math.sin(t * 1.7) * 0.02, 0, s * 0.05 * walk)

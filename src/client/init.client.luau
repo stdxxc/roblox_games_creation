@@ -394,7 +394,7 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	dangerK += (near - dangerK) * math.min(1, dt * 2)
 	UI.danger(dangerK)
 	tint.Saturation = -0.35 * dangerK
-	tint.Contrast = 0.12 * dangerK
+	tint.Contrast = 0.05 * dangerK
 	heartT -= dt
 	if dangerK > 0.12 and heartT <= 0 and not scareCam then
 		heartT = 1.15 - 0.72 * dangerK
