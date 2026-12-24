@@ -98,7 +98,7 @@ local beam = Instance.new("SpotLight")
 beam.Face = Enum.NormalId.Front
 beam.Angle = 84
 beam.Range = 60
-beam.Brightness = 4
+beam.Brightness = 4.6
 beam.Color = Color3.fromRGB(255, 244, 228)
 beam.Shadows = true
 beam.Parent = torch
@@ -133,7 +133,7 @@ local function mateTorch(p: Player)
 		if not l then
 			local n = Instance.new("SpotLight")
 			n.Name = "MateTorch"
-			n.Angle, n.Range, n.Brightness = 84, 55, 3.2
+			n.Angle, n.Range, n.Brightness = 84, 55, 3.7
 			n.Color = beam.Color
 			n.Parent = head
 			l = n

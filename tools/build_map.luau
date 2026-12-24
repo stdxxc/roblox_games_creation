@@ -1790,7 +1790,7 @@ end
 ---------------------------------------------------------------- сила ламп: общий множитель на всю игру
 for _, e in all do
 	if e.light then
-		e.light.bright *= 0.7
+		e.light.bright *= e.cf.Z < -900 and 0.85 or 0.5 -- сторожка и так тёмная, в ней нужно читать
 		local lamp = e.p:FindFirstChild("Light")
 		if lamp then
 			lamp.Brightness = e.light.bright

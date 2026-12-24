@@ -80,10 +80,10 @@ make("Frame", {
 	BackgroundColor3 = PAPER, BackgroundTransparency = 0.5, ZIndex = 2,
 }, hud)
 local objective = make("TextLabel", {
-	Position = UDim2.new(0, 28, 0, 64), Size = UDim2.new(0.6, 0, 0, 26), TextXAlignment = "Left", TextSize = 21, ZIndex = 2,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.new(0.6, 0, 0, 26), TextSize = 21, ZIndex = 2,
 }, hud)
 local lives = make("TextLabel", {
-	Position = UDim2.new(0, 28, 0, 92), Size = UDim2.new(0.6, 0, 0, 22), TextXAlignment = "Left", TextSize = 16, TextColor3 = DIM, ZIndex = 2,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 50), Size = UDim2.new(0.6, 0, 0, 22), TextSize = 16, FontFace = FACES.Italic, TextColor3 = DIM, ZIndex = 2,
 }, hud)
 local barBack = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -34), Size = UDim2.fromOffset(220, 4), BackgroundTransparency = 1, ZIndex = 2,
@@ -208,11 +208,11 @@ local INK = Color3.fromRGB(44, 32, 26)
 local noteTitle = make("TextLabel", { Size = UDim2.new(1, 0, 0, 34), TextColor3 = INK, TextSize = 24, TextXAlignment = "Left", TextStrokeTransparency = 1, ZIndex = 8 }, sheet)
 -- у каждой записки свой почерк, бумага и наклон
 local LOOKS: { [string]: any } = {
-	Hand = { face = FACES.Scrawl, size = 31, paper = Color3.fromRGB(186, 172, 136), ink = Color3.fromRGB(40, 30, 30), tilt = -1.6 },
-	Diary = { face = FACES.Italic, size = 19, paper = Color3.fromRGB(196, 178, 150), ink = Color3.fromRGB(58, 34, 44), tilt = 0.6 },
-	Scrap = { face = FACES.Slant, size = 21, paper = Color3.fromRGB(168, 160, 138), ink = Color3.fromRGB(36, 40, 56), tilt = 2.4 },
-	Carved = { face = FACES.Scrawl, size = 44, paper = Color3.fromRGB(38, 27, 22), ink = Color3.fromRGB(150, 34, 26), tilt = -0.8 },
-	Log = { face = FACES.Typed, size = 17, paper = Color3.fromRGB(160, 158, 128), ink = Color3.fromRGB(34, 44, 34), tilt = 0 },
+	Hand = { face = FACES.Scrawl, size = 38, paper = Color3.fromRGB(186, 172, 136), ink = Color3.fromRGB(40, 30, 30), tilt = -1.6 },
+	Diary = { face = FACES.Italic, size = 24, paper = Color3.fromRGB(196, 178, 150), ink = Color3.fromRGB(58, 34, 44), tilt = 0.6 },
+	Scrap = { face = FACES.Slant, size = 27, paper = Color3.fromRGB(168, 160, 138), ink = Color3.fromRGB(36, 40, 56), tilt = 2.4 },
+	Carved = { face = FACES.Scrawl, size = 64, paper = Color3.fromRGB(38, 27, 22), ink = Color3.fromRGB(150, 34, 26), tilt = -0.8 },
+	Log = { face = FACES.Typed, size = 21, paper = Color3.fromRGB(160, 158, 128), ink = Color3.fromRGB(34, 44, 34), tilt = 0 },
 }
 local noteText = make("TextLabel", {
 	Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -84), TextColor3 = INK, TextSize = 19, TextWrapped = true, TextXAlignment = "Left", TextYAlignment = "Top",
@@ -228,7 +228,7 @@ function UI.note(title: string, text: string, look: string?, onClose: () -> ())
 	local l = LOOKS[look or "Hand"] or LOOKS.Hand
 	noteTitle.Text, noteText.Text = title, text
 	noteTitle.FontFace, noteText.FontFace, noteSize.MaxTextSize = l.face, l.face, l.size
-	noteTitle.TextSize = math.min(l.size + 6, 40)
+	noteTitle.TextSize = math.min(l.size + 4, 40)
 	noteTitle.TextColor3, noteText.TextColor3 = l.ink, l.ink
 	sheet.BackgroundColor3, sheet.Rotation = l.paper, l.tilt
 	note.Visible = true
