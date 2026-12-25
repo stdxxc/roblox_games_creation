@@ -11,6 +11,7 @@ local Config = require(Shared.Config) :: any
 local Nav = require(Shared.Nav)
 local Rules = require(Shared.Rules)
 local Brain = require(script.MonsterBrain)
+local Analytics = require(script.Analytics)
 local Props = ReplicatedStorage:WaitForChild("Props")
 local Map: any = workspace:WaitForChild("Map")
 local Hub: any = workspace:WaitForChild("Hub")
@@ -75,6 +76,24 @@ local function tellRun(...: any)
 			Net:FireClient(p, ...)
 		end
 	end
+end
+-- отряд прошёл очередной шаг забега: засчитываем всем, кто ещё в игре
+local function trackRun(step: number)
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InRun") and not p:GetAttribute("Out") then
+			Analytics.run(p, step)
+		end
+	end
+end
+-- где игрок сейчас: для аналитики уходов
+local function whereabouts(plr: Player): string
+	return not plr:GetAttribute("Loaded") and "Loading screen"
+		or not plr:GetAttribute("InRun") and "Gatehouse"
+		or State:GetAttribute("Phase") == "Starting" and "Garden loading"
+		or plr:GetAttribute("Escaped") and "After escape"
+		or plr:GetAttribute("Out") and "No respawns left"
+		or plr:GetAttribute("Caught") and "Just caught"
+		or "Garden"
 end
 local function canAct(plr: Player): boolean
 	return playing() and plr:GetAttribute("InRun") == true and feetOf(plr) ~= nil and not plr:GetAttribute("Hidden") and not plr:GetAttribute("Caught")
@@ -331,6 +350,10 @@ local function placeKeys(mode: string, players: number)
 				State:SetAttribute("Keys", n)
 				brain.keys = Rules.anger(Config, n, total)
 				tellRun("KeyTaken", plr.DisplayName, n, total, key.Shaft.Position)
+				local step = Analytics.keyStep(n, total)
+				if step then
+					trackRun(step)
+				end
 				key:Destroy()
 				-- Садовник чувствует пропажу и идёт проверить место
 				local feet = feetOf(plr)
@@ -364,6 +387,7 @@ gatePrompt.Triggered:Connect(function(plr)
 	brain:enrage()
 	brain:hear(Vector3.new(0, 0, 168))
 	tellRun("GateOpened")
+	trackRun(5)
 end)
 
 ---------------------------------------------------------------- забег
@@ -522,6 +546,7 @@ local function startRun(list: { Player }, night: number, mode: string)
 			root.Anchored = true
 		end
 		Net:FireClient(p, "Prepare")
+		Analytics.leftHub(p)
 	end
 	-- ждём, пока карта прогрузится у всех; того, кто завис, ждём не вечно
 	local t0 = os.clock()
@@ -540,7 +565,9 @@ local function startRun(list: { Player }, night: number, mode: string)
 	end
 	State:SetAttribute("Phase", "Playing")
 	brain:reset(from, Config.Nights[night].Grace)
+	local size = #inRun()
 	for _, p in inRun() do
+		Analytics.startRun(p, night, mode, size)
 		task.spawn(spawnAt, p, mapSpawn)
 	end
 	checkEnd()
@@ -551,6 +578,7 @@ function onCatch(plr: Player)
 		return
 	end
 	plr:SetAttribute("Caught", true)
+	Analytics.caught(plr)
 	if hideOf[plr] then
 		leaveHide(plr, true)
 	end
@@ -593,6 +621,7 @@ end
 
 local function escaped(plr: Player)
 	plr:SetAttribute("Escaped", true)
+	Analytics.run(plr, 6)
 	local root = rootOf(plr)
 	if root then
 		root.Anchored = true
@@ -622,13 +651,16 @@ local function depart(list: { Player }, night: number, mode: string)
 		Net:FireClient(list[1], "Toast", "The garden is taken. Wait until the run ends.")
 		return
 	end
+	local played = {}
 	for _, p in list do
 		departing[p] = true
+		played[tostring(p.UserId)] = Analytics.played(p)
+		Analytics.leftHub(p)
 		Net:FireClient(p, "Toast", "This garden is taken. Finding you another…", {}, 12)
 	end
 	local opt = Instance.new("TeleportOptions")
 	opt.ShouldReserveServer = true
-	opt:SetTeleportData({ night = night, mode = mode, count = #list })
+	opt:SetTeleportData({ night = night, mode = mode, count = #list, played = played })
 	local ok, err = pcall(function()
 		TeleportService:TeleportAsync(game.PlaceId, list, opt)
 	end)
@@ -680,6 +712,7 @@ prompt(Hub.Door, "Go Outside", "Door", 9).Triggered:Connect(goOut)
 prompt(Hub.Journal, "Open", "Garden Journal", 8).Triggered:Connect(function(plr)
 	if not plr:GetAttribute("InRun") then
 		Net:FireClient(plr, "Journal")
+		Analytics.journal(plr)
 	end
 end)
 
@@ -693,7 +726,10 @@ Act.OnServerEvent:Connect(function(plr, what, value)
 	elseif what == "Flash" then
 		plr:SetAttribute("Flash", value == true)
 	elseif what == "Loaded" then
-		plr:SetAttribute("Loaded", true)
+		if not plr:GetAttribute("Loaded") then
+			plr:SetAttribute("Loaded", true)
+			Analytics.loaded(plr)
+		end
 	elseif what == "Ready" then
 		ready[plr] = true
 	elseif what == "Quit" then -- вернуться в сторожку посреди забега
@@ -759,7 +795,18 @@ local function arrive(plr: Player)
 	end)
 end
 
+-- сколько секунд игрок провёл на сервере, с которого приехал
+local function playedBefore(plr: Player): number
+	if game.PrivateServerId == "" or game.PrivateServerOwnerId ~= 0 then
+		return 0
+	end
+	local data = plr:GetJoinData().TeleportData :: any
+	local t = type(data) == "table" and type(data.played) == "table" and data.played[tostring(plr.UserId)]
+	return type(t) == "number" and t == t and math.clamp(t, 0, 86400) or 0
+end
+
 local function onPlayer(plr: Player)
+	Analytics.join(plr, playedBefore(plr))
 	plr:SetAttribute("Mode", "Solo")
 	plr:SetAttribute("Night", Rules.night(Config.DefaultNight))
 	arrive(plr)
@@ -784,6 +831,7 @@ local function onPlayer(plr: Player)
 end
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(plr)
+	Analytics.leave(plr, whereabouts(plr), departing[plr] == true)
 	freeSpot(plr)
 	immuneUntil[plr], ready[plr], departing[plr], lastStart[plr] = nil, nil, nil, nil
 	plr:SetAttribute("InRun", nil)

@@ -152,7 +152,12 @@ function M:SetTeleportData(d) rawset(self, "data", d) end
 local Physics = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 local Collection = { GetTagged = function(_, t) return table.clone(tags[t] or {}) end }
 function M:Raycast() return nil end
-local services = { Players = Players, ReplicatedStorage = Storage, RunService = RunService, TeleportService = Teleport, PhysicsService = Physics, CollectionService = Collection }
+local events = {} -- что ушло в аналитику
+local Stats = {}
+for _, m in { "LogOnboardingFunnelStepEvent", "LogFunnelStepEvent", "LogCustomEvent" } do
+	Stats[m] = function(_, plr, ...) table.insert(events, { m = m, plr = plr, ... }) end
+end
+local services = { Players = Players, ReplicatedStorage = Storage, RunService = RunService, TeleportService = Teleport, AnalyticsService = Stats, PhysicsService = Physics, CollectionService = Collection }
 local game_ = { GetService = function(_, n) return services[n] end, PrivateServerId = "", PrivateServerOwnerId = 0, PlaceId = 1 }
 local RandomNew = { new = function()
 	return {
@@ -163,11 +168,13 @@ local RandomNew = { new = function()
 end }
 local any_ = setmetatable({}, { __index = function(s) return s end })
 local clock = setmetatable({ clock = function() return now end }, { __index = os })
+local warned = 0
+modules.Analytics = load("src/server/Analytics.luau", { game = game_, os = clock, task = task_, print = function() end, warn = function() warned += 1 end })
 load("src/server/init.server.luau", {
 	Vector3 = V3, CFrame = CF, game = game_, workspace = workspace_, task = task_, os = clock, Random = RandomNew, Enum = any_,
 	Instance = { new = function(c) return new(c, c, nil, { CFrame = c == "Part" and CF.new() or nil }) end },
 	RaycastParams = { new = function() return {} end },
-	script = { MonsterBrain = "MonsterBrain" },
+	script = { MonsterBrain = "MonsterBrain", Analytics = "Analytics" },
 	warn = function(...) error("warn: " .. table.concat({ ... }, " ")) end,
 	require = function(m) return modules[type(m) == "string" and m or m.Name] end,
 })
@@ -354,7 +361,105 @@ run(0.5)
 check(S("Phase") == "Playing" and S("Mode") == "Party", "забег на отдельном сервере не пошёл")
 leave(e) leave(f)
 run(1)
-join("Мусор", { night = "плохо", mode = {}, count = 0 / 0 })
+leave(join("Мусор", { night = "плохо", mode = {}, count = 0 / 0, played = { [tostring(ids + 1)] = "много" } }))
 run(46)
+game_.PrivateServerId = ""
+
+print("Аналитика")
+studio = false
+-- события игрока одной строкой; what: "Onboarding", "Time played", "Run" или имя события
+local function log(p, what)
+	local out = {}
+	for _, q in events do
+		if q.plr == p then
+			if q.m == "LogOnboardingFunnelStepEvent" and what == "Onboarding" then
+				table.insert(out, q[1])
+			elseif q.m == "LogFunnelStepEvent" and q[1] == what then
+				table.insert(out, q[3])
+			elseif q.m == "LogCustomEvent" and q[1] == what then
+				local f = q[3] or {}
+				table.insert(out, table.concat({ f.CustomField01, f.CustomField02, f.CustomField03 }, "/"))
+			end
+		end
+	end
+	return table.concat(out, " ")
+end
+local function same(got, want, msg) check(got == want, `{msg}: «{got}» вместо «{want}»`) end
+local g = join("Женя")
+Hub.Journal.ProximityPrompt.Triggered:Fire(g) Hub.Journal.ProximityPrompt.Triggered:Fire(g)
+check(#log(g, "Journal opened") == 0 and events[#events][1] == "Journal opened", "открытие журнала не записано")
+check(warned == 0, "аналитика сбоит")
+local count = #events
+act(g, "Loaded")
+check(#events == count, "повторный Loaded записан дважды")
+act(g, "Night", 1)
+start(g, { g })
+takeKeys(g)
+goFree(g)
+same(log(g, "Onboarding"), "1 2 3 4 5 6 7 8 9", "воронка новичка")
+same(log(g, "Run"), "1 2 3 4 5 6", "воронка забега")
+run(Config.ReturnDelay + 1)
+act(g, "Night", 5)
+start(g, { g })
+away(g)
+local runs = {}
+for _, q in events do
+	if q.plr == g and q[1] == "Run" and q[3] == 1 then table.insert(runs, q) end
+end
+check(#runs == 2 and runs[1][2] ~= runs[2][2], "у двух забегов один номер")
+check(runs[1][5].CustomField01 == "Night 1" and runs[2][5].CustomField01 == "Night 5" and runs[2][5].CustomField03 == "Players 1", "у забега не те поля")
+run(70)
+getCaught(g)
+same(log(g, "Caught"), "Night 5/Solo/Catch 1", "поимка")
+local timeline = string.split(log(g, "Time played"), " ")
+for i, s in timeline do check(tonumber(s) == i, "шаги времени идут не по порядку") end
+check(#timeline >= 3, "время в игре не записывается")
+leave(g)
+local last = events[#events]
+check(last[1] == "Left game" and last[3].CustomField01 == "No respawns left" and last[3].CustomField03 == "Was caught", "уход записан неверно")
+run(1)
+
+local h1, h2 = join("Зоя"), join("Илья")
+start(h1, { h1 })
+away(h1)
+run(40)
+act(h2, "Start")
+local t = teleports[#teleports].data.played[tostring(h2.UserId)]
+check(t >= 40, "время не переезжает вместе с игроком")
+leave(h2)
+same(log(h2, "Left game"), "", "переезд засчитан как уход")
+leave(h1)
+same(log(h1, "Left game"), "Garden/0-1 min/Never caught", "уход из сада")
+run(1)
+game_.PrivateServerId = "x"
+local k = join("Ким", { night = 1, mode = "Solo", count = 1, played = { [tostring(ids + 1)] = 100 } })
+run(25)
+same(log(k, "Time played"), "1 4", "после переезда время пошло заново")
+leave(k)
+same(log(k, "Left game"), "Gatehouse/1-3 min/Never caught", "время до переезда потеряно")
+game_.PrivateServerId = ""
+local z = new("Player", "Лёва", nil, { UserId = 999, DisplayName = "Лёва" })
+heard[z] = {}
+z.Parent = Players
+Players.PlayerAdded:Fire(z)
+run(5)
+leave(z)
+same(log(z, "Left game"), "Loading screen/0-1 min/Never caught", "уход с экрана загрузки")
+run(1)
+for _, q in events do
+	for _, v in q do
+		if type(v) == "table" and v ~= q.plr then
+			for _, s in v do check(type(s) == "string", "поле аналитики должно быть строкой") end
+		end
+	end
+end
+studio = true
+count = #events
+leave(join("Марк"))
+check(#events == count, "из Studio события уходить не должны")
+studio = false
+Stats.LogOnboardingFunnelStepEvent = function() error("сбой") end
+local n = join("Нина")
+check(where(n) == "сторожка" and warned > 0, "сбой аналитики ломает игру")
 print(fails == 0 and "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" or `ОШИБОК: {fails}`)
 if fails > 0 then require("@lune/process").exit(1) end
