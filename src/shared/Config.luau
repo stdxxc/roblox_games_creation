@@ -1,7 +1,5 @@
--- Все настройки баланса и звука — здесь.
+-- Все настройки баланса и звука — здесь. Тексты ночей и записок — на двух языках, остальные — в src/Lang.luau.
 local Config = {
-	GameTitle = "ПОСЛЕДНЯЯ КАЛИТКА",
-
 	-- сколько ключей прячется в каждой зоне в соло
 	KeysPerZone = { Maze = 3, House = 1, Yard = 1 },
 	AngerSteps = 5, -- столько прибавок ChasePerKey он получит, когда найдены все ключи
@@ -18,15 +16,21 @@ local Config = {
 	-- Monster — чем он отличается от раздела Monster ниже; ночь 3 играет ровно по нему.
 	Nights = {
 		[0] = {
-			Name = "Выходной",
-			Text = "Он возится в огороде и не поднимает головы. Можно спокойно осмотреть дом, сад и лабиринт.",
+			Name = { en = "Day Off", ru = "Выходной" },
+			Text = {
+				en = "He potters in the vegetable patch and never looks up. A quiet chance to explore the house, the garden and the maze.",
+				ru = "Он возится в огороде и не поднимает головы. Можно спокойно осмотреть дом, сад и лабиринт.",
+			},
 			Speed = 0, Mind = 0, Senses = 0,
 			Respawns = 5, Grace = 3,
 			Monster = { Peaceful = true, PatrolSpeed = 5 },
 		},
 		[1] = {
-			Name = "Дремота",
-			Text = "Бредёт по саду, почти засыпая. Замечает не сразу и быстро бросает искать.",
+			Name = { en = "Half Asleep", ru = "Дремота" },
+			Text = {
+				en = "He drifts through the garden, nearly asleep. Slow to notice you, quick to give up.",
+				ru = "Бредёт по саду, почти засыпая. Замечает не сразу и быстро бросает искать.",
+			},
 			Speed = 1, Mind = 1, Senses = 1,
 			Respawns = 4, Grace = 40,
 			Monster = {
@@ -36,8 +40,11 @@ local Config = {
 			},
 		},
 		[2] = {
-			Name = "Обход",
-			Text = "Обходит свои владения. Бег услышит, но от него ещё можно оторваться.",
+			Name = { en = "The Rounds", ru = "Обход" },
+			Text = {
+				en = "He walks his grounds. He will hear you run, but you can still shake him off.",
+				ru = "Обходит свои владения. Бег услышит, но от него ещё можно оторваться.",
+			},
 			Speed = 2, Mind = 1, Senses = 2,
 			Respawns = 3, Grace = 30,
 			Monster = {
@@ -47,14 +54,20 @@ local Config = {
 			},
 		},
 		[3] = {
-			Name = "Ночная смена",
-			Text = "Он на работе. Видит, слышит и с каждым ключом становится быстрее.",
+			Name = { en = "Night Shift", ru = "Ночная смена" },
+			Text = {
+				en = "He is at work. He sees, he hears, and every key makes him faster.",
+				ru = "Он на работе. Видит, слышит и с каждым ключом становится быстрее.",
+			},
 			Speed = 3, Mind = 2, Senses = 3,
 			Respawns = 2, Grace = 25,
 		},
 		[4] = {
-			Name = "Облава",
-			Text = "Помнит, куда вы бежали, и срезает путь. Иногда заглядывает в укрытия.",
+			Name = { en = "The Hunt", ru = "Облава" },
+			Text = {
+				en = "He remembers where you ran and cuts you off. Sometimes he checks hiding places.",
+				ru = "Помнит, куда вы бежали, и срезает путь. Иногда заглядывает в укрытия.",
+			},
 			Speed = 4, Mind = 4, Senses = 4,
 			Respawns = 1, Grace = 15,
 			Monster = {
@@ -65,8 +78,11 @@ local Config = {
 			},
 		},
 		[5] = {
-			Name = "Жатва",
-			Text = "Быстрый, внимательный и терпеливый. Проверяет укрытия, сторожит ключи. Возрождений нет.",
+			Name = { en = "The Harvest", ru = "Жатва" },
+			Text = {
+				en = "Fast, alert and patient. He checks hiding places and guards the keys. No respawns.",
+				ru = "Быстрый, внимательный и терпеливый. Проверяет укрытия, сторожит ключи. Возрождений нет.",
+			},
 			Speed = 5, Mind = 5, Senses = 5,
 			Respawns = 0, Grace = 8,
 			Monster = {
@@ -158,28 +174,43 @@ local Config = {
 	Notes = {
 		{
 			Look = "Hand", -- почерк: Hand, Diary, Scrap, Carved, Log (описаны в UI.luau)
-			Title = "Записка у входа",
-			Text = "Если вы это читаете — ворота за вами уже закрыты.\n\nВыход один: старая калитка за лабиринтом. Он сам навесил на неё замки и сам разнёс ключи: больше всего оставил в живой изгороди, остальные — в доме и там, где копает землю или хоронит.",
+			Title = { en = "Note by the Door", ru = "Записка у входа" },
+			Text = {
+				en = "If you are reading this, the gates have already shut behind you.\n\nThere is one way out: the old gate behind the maze. He hung the locks on it himself and hid the keys himself. Most are in the hedges. The rest are in the house, and wherever he digs or buries.",
+				ru = "Если вы это читаете — ворота за вами уже закрыты.\n\nВыход один: старая калитка за лабиринтом. Он сам навесил на неё замки и сам разнёс ключи: больше всего оставил в живой изгороди, остальные — в доме и там, где копает землю или хоронит.",
+			},
 		},
 		{
 			Look = "Diary",
-			Title = "Дневник хозяйки",
-			Text = "Садовник не ушёл, когда мы его рассчитали. По ночам я слышу ножницы.\n\nОн плохо видит, но прекрасно слышит. Бег он слышит через весь сад. Если идти пригнувшись, он может пройти совсем рядом.",
+			Title = { en = "The Lady's Diary", ru = "Дневник хозяйки" },
+			Text = {
+				en = "The gardener did not leave when we dismissed him. At night I hear the shears.\n\nHis eyes are poor, but his ears are sharp. He hears running from across the garden. If you stay low, he may walk right past you.",
+				ru = "Садовник не ушёл, когда мы его рассчитали. По ночам я слышу ножницы.\n\nОн плохо видит, но прекрасно слышит. Бег он слышит через весь сад. Если идти пригнувшись, он может пройти совсем рядом.",
+			},
 		},
 		{
 			Look = "Scrap",
-			Title = "Вырванная страница",
-			Text = "Шкаф спас меня дважды. На третий раз я забежала в него у него на глазах.\n\nСначала сверни за угол. Потом прячься.",
+			Title = { en = "Torn Page", ru = "Вырванная страница" },
+			Text = {
+				en = "The wardrobe saved me twice. The third time, he watched me climb in.\n\nTurn a corner first. Then hide.",
+				ru = "Шкаф спас меня дважды. На третий раз я забежала в него у него на глазах.\n\nСначала сверни за угол. Потом прячься.",
+			},
 		},
 		{
 			Look = "Carved",
-			Title = "Надпись на полу чердака",
-			Text = "СВЕЧИ ГАСНУТ, КОГДА ОН РЯДОМ\nСВЕЧИ ГАСНУТ, КОГДА ОН РЯДОМ\nСВЕЧИ ГАСНУТ",
+			Title = { en = "Carved into the Attic Floor", ru = "Надпись на полу чердака" },
+			Text = {
+				en = "CANDLES DIE WHEN HE IS NEAR\nCANDLES DIE WHEN HE IS NEAR\nCANDLES DIE",
+				ru = "СВЕЧИ ГАСНУТ, КОГДА ОН РЯДОМ\nСВЕЧИ ГАСНУТ, КОГДА ОН РЯДОМ\nСВЕЧИ ГАСНУТ",
+			},
 		},
 		{
 			Look = "Log",
-			Title = "Садовый журнал",
-			Text = "14 октября. Подрезал северный ряд.\n15 октября. Подрезал южный ряд.\n16 октября. Хозяева кричали. Подрезал.\n17 октября. Тихо. Пугало опять смотрит не туда, куда я его ставил.",
+			Title = { en = "Garden Journal", ru = "Садовый журнал" },
+			Text = {
+				en = "October 14. Trimmed the north row.\nOctober 15. Trimmed the south row.\nOctober 16. The masters were screaming. Trimmed.\nOctober 17. Quiet. The scarecrow is facing the wrong way again. I did not turn it.",
+				ru = "14 октября. Подрезал северный ряд.\n15 октября. Подрезал южный ряд.\n16 октября. Хозяева кричали. Подрезал.\n17 октября. Тихо. Пугало опять смотрит не туда, куда я его ставил.",
+			},
 		},
 	},
 }

@@ -607,7 +607,7 @@ local function wardrobe(cf)
 			b(1.5, 0.12, 0.1, s * 1.1, 5.4 + i * 0.4, -1.58, rgb(14, 11, 10), M.Wood, { nc = true })
 		end
 	end
-	hide(cf, "Closet", "Шкаф", 5.2, -1.7, -3.8)
+	hide(cf, "Closet", "Wardrobe", 5.2, -1.7, -3.8)
 end
 local function bed(cf, color, w, hs)
 	hs = hs or 1
@@ -619,7 +619,7 @@ local function bed(cf, color, w, hs)
 	b(1.6, 0.5, w - 1.4, 3.3 * hs, 3.2, 0, rgb(150, 144, 130), M.Fabric)
 	b(0.4, 5.5, w + 0.2, 4.6 * hs, 2.75, 0, C.dark, M.Wood)
 	b(0.4, 3.4, w + 0.2, -4.6 * hs, 1.7, 0, C.dark, M.Wood)
-	hide(cf, "Bed", "Под кроватью", 1.0, -w / 2 - 0.1, -w / 2 - 2.4, 2)
+	hide(cf, "Bed", "Under the Bed", 1.0, -w / 2 - 0.1, -w / 2 - 2.4, 2)
 end
 local function barrel(cf, label, d)
 	d = d or 4
@@ -628,7 +628,7 @@ local function barrel(cf, label, d)
 	for _, y in { 0.8, 2.6, 4.4 } do
 		P(V(0.3, d + 0.2, d + 0.2), cf * CFrame.new(0, y, 0) * UP, C.iron, M.CorrodedMetal, { shape = "Cylinder", nc = true })
 	end
-	hide(cf, "Barrel", label or "Бочка", 4.6, -2.2, -4)
+	hide(cf, "Barrel", label or "Barrel", 4.6, -2.2, -4)
 end
 
 ---------------------------------------------------------------- точки ключей и записки
@@ -1140,7 +1140,7 @@ for i, e in dead do
 				CFrame.Angles(rr(-0.4, 0.4), rr(0, 3), 0))
 		end
 		b(4.4, 5, 2.8, 0, 2.5, 0.2, rgb(34, 54, 28), M.LeafyGrass)
-		hide(cf, "Bush", "Густой куст", 3.6, -2, -4.2)
+		hide(cf, "Bush", "Thick Bush", 3.6, -2, -4.2)
 	else
 		pedestal("Maze", bx, bz)
 	end
@@ -1169,7 +1169,7 @@ for _, q in { { 3, 2 }, { 11, 5 }, { 3, 9 }, { 10, 11 }, { 12, 9 } } do
 	local cf = against(q[1], q[2])
 	if cf and not used[key(q[1], q[2])] then
 		used[key(q[1], q[2])] = true
-		barrel(cf, "Садовая бочка", 3.2)
+		barrel(cf, "Garden Barrel", 3.2)
 	end
 end
 for r = 1, ROWS do -- фонарь примерно в каждой пятой клетке: от одного видно следующий
@@ -1358,8 +1358,8 @@ do
 	P(V(5.4, 0.4, 0.4), CFrame.new(x, 7, z), C.wood, M.Wood, { nc = true, shape = "Cylinder" })
 	spot("Yard", 57, 4, 15.4)
 end
-barrel(pose(48, 0, 24, -90), "Бочка с водой")
-barrel(pose(80, 0, -21.6, 180), "Бочка")
+barrel(pose(48, 0, 24, -90), "Water Barrel")
+barrel(pose(80, 0, -21.6, 180), "Barrel")
 
 ---------------------------------------------------------------- кладбище
 do
@@ -1393,7 +1393,7 @@ do
 	b(4.4, 0.6, 8.4, 0.9, 2.9, 0.4, C.stone, M.Marble, { nc = true }, CFrame.Angles(0, 0.2, 0))
 	spot("Yard", -96, 4, 22)
 	candle(-94.6, 3.2, 27)
-	hide(CFrame.new(-96, 0, 24) * CFrame.Angles(0, rad(-90), 0), "Tomb", "Саркофаг", 2.4, -2.3, -4.2)
+	hide(CFrame.new(-96, 0, 24) * CFrame.Angles(0, rad(-90), 0), "Tomb", "Sarcophagus", 2.4, -2.3, -4.2)
 	spot("Yard", -60, 1.2, -15.5)
 	-- качели на дереве
 	local m = new("Model", "Swing", YardF)
@@ -1409,8 +1409,8 @@ end
 lantern(CFrame.new(-46, 0, -16))
 lantern(CFrame.new(46, 0, -16.5))
 -- задний двор
-barrel(pose(-20, 0, -28.5, 180 + 180), "Бочка")
-barrel(pose(26, 0, -28.5, 0), "Бочка")
+barrel(pose(-20, 0, -28.5, 180 + 180), "Barrel")
+barrel(pose(26, 0, -28.5, 0), "Barrel")
 for i = 0, 5 do
 	for j = 0, 5 - i do
 		P(V(5, 1.1, 1.1), CFrame.new(4 + j * 1.15 + i * 0.57, 0.55 + i * 0.95, -28) * CFrame.Angles(0, rad(90), 0), vary(C.bark, 0.2), M.Wood, { shape = "Cylinder", nc = i > 0 })

@@ -11,6 +11,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local plr = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+local Lang = require(game:GetService("ReplicatedFirst"):WaitForChild("Lang")) :: any
+local T = Lang.t
 local UI = require(script:WaitForChild("UI"))
 local Sounds = require(script:WaitForChild("Sounds"))
 local Weather = require(script:WaitForChild("Weather"))
@@ -183,9 +185,9 @@ ContextActionService:BindAction("Torch", function(_, st)
 	end
 	return Pass
 end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
-ContextActionService:SetTitle("Sprint", "Бег")
-ContextActionService:SetTitle("Crouch", "Красться")
-ContextActionService:SetTitle("Torch", "Свет")
+ContextActionService:SetTitle("Sprint", T("Run"))
+ContextActionService:SetTitle("Crouch", T("Crouch"))
+ContextActionService:SetTitle("Torch", T("Light"))
 ContextActionService:SetPosition("Sprint", UDim2.new(1, -80, 1, -90))
 ContextActionService:SetPosition("Crouch", UDim2.new(1, -150, 1, -80))
 ContextActionService:SetPosition("Torch", UDim2.new(1, -90, 1, -160))
@@ -216,7 +218,7 @@ local function enterHide(cf: CFrame, kind: string)
 				end
 				return Sink
 			end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
-			ContextActionService:SetTitle("Leave", "Выйти")
+			ContextActionService:SetTitle("Leave", T("Leave"))
 			ContextActionService:SetPosition("Leave", UDim2.new(1, -200, 1, -150))
 		end
 	end)
@@ -249,7 +251,10 @@ local function nextMate()
 	end
 	local i = watched and table.find(list, watched) or 0
 	watched = list[(i or 0) % #list + 1]
-	UI.toast(`Вы смотрите глазами: {(watched :: Player).DisplayName}` .. (#list > 1 and (touch and ". «Дальше» — другой" or ". E — другой") or ""), 4)
+	local hint = #list == 1 and "Watching through the eyes of {name}"
+		or touch and "Watching through the eyes of {name}. “Next” to switch"
+		or "Watching through the eyes of {name}. E to switch"
+	UI.toast(T(hint, { name = (watched :: Player).DisplayName }), 4)
 end
 local function stopWatching()
 	ghost(watched, 0)
@@ -272,7 +277,7 @@ local function watchMates()
 		end
 		return Sink
 	end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
-	ContextActionService:SetTitle("NextMate", "Дальше")
+	ContextActionService:SetTitle("NextMate", T("Next"))
 	ContextActionService:SetPosition("NextMate", UDim2.new(1, -200, 1, -150))
 end
 
@@ -332,9 +337,9 @@ local function prepare()
 	UI.showHud(false)
 	UI.cutBlack()
 	local night = Config.Nights[State:GetAttribute("Night") :: number]
-	UI.card(`Ночь {State:GetAttribute("Night")}. {night.Name}`, night.Text .. "\n\n" .. (State:GetAttribute("Mode") == "Party"
-		and `Ключей: {State:GetAttribute("KeysTotal")}. Возрождений на всех: {State:GetAttribute("Lives")}.`
-		or `Ключей: {State:GetAttribute("KeysTotal")}. Возрождений: {State:GetAttribute("Lives")}.`))
+	UI.card(T("Night {n}. {night}", { n = State:GetAttribute("Night"), night = Lang.of(night.Name) }), Lang.of(night.Text) .. "\n\n"
+		.. T("Keys: {n}", { n = State:GetAttribute("KeysTotal") }) .. "     "
+		.. T(State:GetAttribute("Mode") == "Party" and "Shared respawns: {n}" or "Respawns: {n}", { n = State:GetAttribute("Lives") }))
 	UI.progress(0)
 	Sounds.play("Door", nil, 0.8, 0.8)
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
@@ -370,20 +375,20 @@ local handlers: { [string]: (...any) -> () } = {
 	Journal = HubView.open,
 	Hide = enterHide,
 	Unhide = unhide,
-	Toast = function(text)
-		UI.toast(text)
+	Toast = function(text, args, time)
+		UI.toast(T(text, args), time)
 	end,
 	Note = function(id)
 		ProximityPromptService.Enabled = false
 		Sounds.play("Rustle", nil, 0.7, 1.4)
-		UI.note(Config.Notes[id].Title, Config.Notes[id].Text, Config.Notes[id].Look, function()
+		UI.note(Lang.of(Config.Notes[id].Title), Lang.of(Config.Notes[id].Text), Config.Notes[id].Look, function()
 			ProximityPromptService.Enabled = view == nil
 		end)
 	end,
 	KeyTaken = function(name, n, total, pos)
 		Sounds.at("Key", pos)
 		Sounds.play("Key", nil, 0.4)
-		UI.toast(n >= total and "Последний ключ. К калитке!" or `{name} находит ключ — {n} из {total}`)
+		UI.toast(T(n >= total and "The last key. To the gate!" or "{name} found a key: {n} of {total}", { name = name, n = n, total = total }))
 		if n >= 2 then
 			task.delay(1.5, function()
 				Weather.strike(true)
@@ -393,7 +398,7 @@ local handlers: { [string]: (...any) -> () } = {
 	GateOpened = function()
 		Sounds.at("Unlock", Vector3.new(0, 5, 176), 1.5)
 		Sounds.play("Alert", nil, 1)
-		UI.toast("Калитка открыта. Он знает.", 5)
+		UI.toast(T("The gate is open. He knows."), 5)
 		task.spawn(Weather.strike, true)
 	end,
 	Caught = function(out, left)
@@ -408,20 +413,20 @@ local handlers: { [string]: (...any) -> () } = {
 		task.wait(1.25)
 		UI.cutBlack()
 		if out then
-			UI.card("ВЫ ОСТАЛИСЬ В САДУ", "Возрождений больше нет.", UI.RED)
+			UI.card(T("YOU STAY IN THE GARDEN"), T("There are no respawns left."), UI.RED)
 			task.wait(3)
 			scareCam = nil
 			Gardener.endScare()
 			watchMates()
 		else
 			local party = State:GetAttribute("Mode") == "Party"
-			UI.card("ОН НАШЁЛ ВАС", left == 0 and "Это было последнее возрождение." or party and `Возрождений на всех: {left}` or `Осталось возрождений: {left}`, UI.RED)
+			UI.card(T("HE FOUND YOU"), left == 0 and T("That was the last respawn.") or T(party and "Shared respawns: {n}" or "Respawns: {n}", { n = left }), UI.RED)
 		end
 	end,
 	Escaped = function()
 		UI.showHud(false)
 		UI.black(0, 1.5)
-		UI.card("ВЫ СБЕЖАЛИ", "Калитка скрипнула и закрылась за спиной.\nВ окне чердака погас свет.")
+		UI.card(T("YOU ESCAPED"), T("The gate creaks shut behind you.\nIn the attic window, the light goes out."))
 		task.wait(5)
 		watchMates()
 	end,
@@ -441,14 +446,14 @@ State:GetAttributeChangedSignal("Phase"):Connect(function()
 	if p == "Lost" then
 		UI.showHud(false)
 		UI.black(0, 1)
-		UI.card("САД ОСТАВИЛ ВАС СЕБЕ", "Вы очнётесь в сторожке.", UI.RED)
+		UI.card(T("THE GARDEN KEEPS YOU"), T("You will wake up in the gatehouse."), UI.RED)
 	elseif p == "Won" and not plr:GetAttribute("Escaped") then
 		UI.showHud(false)
 		UI.black(0, 1)
-		UI.card("ВЫ НЕ УСПЕЛИ", "Кто-то выбрался, но калитка снова заперта.", UI.RED)
+		UI.card(T("TOO LATE"), T("Someone got out, but the gate is locked again."), UI.RED)
 	elseif p == "Won" then
 		UI.black(0, 1)
-		UI.card("НОЧЬ КОНЧИЛАСЬ", "Калитка снова заперта. До следующего раза.")
+		UI.card(T("THE NIGHT IS OVER"), T("The gate is locked again. Until next time."))
 	end
 end)
 
@@ -476,6 +481,13 @@ Gardener.start()
 World.start()
 Steps.start()
 HubView.start(State, Act, touch)
+do -- заголовки записок стоят в подсказках
+	local titles = {}
+	for _, n in Config.Notes do
+		table.insert(titles, n.Title)
+	end
+	Lang.prompts(workspace, titles)
+end
 plr.CharacterAdded:Connect(onCharacter)
 task.spawn(function() -- экран загрузки уходит, когда сторожка уже нарисована и звуки на месте
 	if not plr.Character then
@@ -494,7 +506,7 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	Act:FireServer("Loaded")
 	task.wait(3)
 	if not inRun() then
-		UI.toast("В журнале на столе — ночь и отряд. За дверью — сад.", 7)
+		UI.toast(T("The journal on the table: night and party. The door: the garden."), 7)
 	end
 end)
 

@@ -4,14 +4,17 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
+local Lang = require(ReplicatedFirst:WaitForChild("Lang")) :: any
+local T = Lang.t
+
 local plr = Players.LocalPlayer
 local PAPER, DIM = Color3.fromRGB(222, 214, 196), Color3.fromRGB(150, 144, 130)
 local TIPS = {
-	"Бег он слышит через весь сад. Шаг — только рядом.",
-	"Свечи гаснут, когда он близко.",
-	"Сначала сверните за угол. Потом прячьтесь.",
-	"Калитка за лабиринтом. Ключи — везде.",
-	"В трудные ночи он заглядывает в шкафы.",
+	T("He hears running from across the garden. Walking, only up close."),
+	T("Candles go out when he is near."),
+	T("Turn a corner first. Then hide."),
+	T("The gate is behind the maze. The keys are everywhere."),
+	T("On the harder nights he looks inside wardrobes."),
 }
 
 local gui = Instance.new("ScreenGui")
@@ -25,10 +28,11 @@ local function label(y: number, h: number, size: number, color: Color3, text: st
 	l.AnchorPoint, l.Position, l.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, y), UDim2.fromScale(0.9, h)
 	l.BackgroundTransparency, l.Font, l.TextColor3, l.TextSize, l.TextWrapped = 1, Enum.Font.Merriweather, color, size, true
 	l.Text = text
+	l.AutoLocalize = Lang.auto
 	l.Parent = back
 	return l
 end
-local title = label(0.4, 0.12, 54, PAPER, "ПОСЛЕДНЯЯ КАЛИТКА")
+local title = label(0.4, 0.12, 54, PAPER, T("LATE GATE"))
 title.TextScaled = true
 local limit = Instance.new("UITextSizeConstraint")
 limit.MaxTextSize = 54

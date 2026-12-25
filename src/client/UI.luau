@@ -1,6 +1,8 @@
 -- Весь интерфейс строится кодом.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local Lang = require(game:GetService("ReplicatedFirst"):WaitForChild("Lang")) :: any
+local T = Lang.t
 
 local UI = {}
 local FONT = Enum.Font.Merriweather
@@ -37,6 +39,7 @@ local function make(class: string, props: { [string]: any }, parent: Instance?):
 		i.TextColor3 = PAPER
 		i.TextSize = 20
 		i.TextStrokeTransparency = 0.7
+		i.AutoLocalize = Lang.auto
 	end
 	for k, v in props do
 		i[k] = v
@@ -96,11 +99,11 @@ function UI.showHud(on: boolean)
 	hud.Visible = on
 end
 function UI.status(keys: number, total: number, left: number, gate: boolean, party: boolean)
-	objective.Text = gate and "Бегите через калитку!"
-		or keys >= total and "Откройте старую калитку за лабиринтом"
-		or `Найдите ключи: {keys} / {total}`
+	objective.Text = gate and T("Run through the gate!")
+		or keys >= total and T("Unlock the old gate behind the maze")
+		or T("Find the keys: {n} / {total}", { n = keys, total = total })
 	objective.TextColor3 = gate and Color3.fromRGB(220, 90, 70) or PAPER
-	lives.Text = left == 0 and "Возрождений не осталось" or party and `Возрождений на всех: {left}` or `Возрождений: {left}`
+	lives.Text = left == 0 and T("No respawns left") or T(party and "Shared respawns: {n}" or "Respawns: {n}", { n = left })
 end
 function UI.stamina(k: number)
 	bar.Size = UDim2.fromScale(k, 1)
@@ -194,7 +197,7 @@ function UI.hide(kind: string?, touch: boolean?)
 	for k, f in covers do
 		f.Visible = k == kind
 	end
-	leave.Text = touch and "Нажмите «Выйти»" or "[E] Выйти"
+	leave.Text = T(touch and "Tap “Leave”" or "[E] Leave")
 end
 
 ---------------------------------------------------------------- записка
@@ -221,7 +224,7 @@ local noteText = make("TextLabel", {
 local noteSize = make("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 11 }, noteText)
 noteText.TextScaled = true
 make("TextLabel", {
-	AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 22), TextColor3 = Color3.fromRGB(110, 92, 72), TextSize = 15, Text = "Нажмите, чтобы убрать",
+	AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 22), TextColor3 = Color3.fromRGB(110, 92, 72), TextSize = 15, Text = T("Click to put away"),
 	TextStrokeTransparency = 1, ZIndex = 8,
 }, sheet)
 function UI.note(title: string, text: string, look: string?, onClose: () -> ())

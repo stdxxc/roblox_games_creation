@@ -9,6 +9,8 @@ local Config = require(Shared:WaitForChild("Config")) :: any
 local Rules = require(Shared:WaitForChild("Rules"))
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
+local Lang = require(game:GetService("ReplicatedFirst"):WaitForChild("Lang")) :: any
+local T = Lang.t
 
 local HubView = {}
 local plr = Players.LocalPlayer
@@ -95,10 +97,10 @@ local function send(what: string, value: any?)
 end
 
 local LX, RX, PW = 44, 494, 362
-text(LX, 22, PW, 50, 46, "Садовый журнал", { FontFace = FACES.Scrawl })
-text(RX, 22, PW, 50, 46, "Какая ночь", { FontFace = FACES.Scrawl })
-local solo = button(LX, 82, PW / 2 - 6, 46, 22, "Соло", send("Mode", "Solo"))
-local duo = button(LX + PW / 2 + 6, 82, PW / 2 - 6, 46, 22, "Пати", send("Mode", "Party"))
+text(LX, 22, PW, 50, 46, T("Garden Journal"), { FontFace = FACES.Scrawl })
+text(RX, 22, PW, 50, 46, T("Which Night"), { FontFace = FACES.Scrawl })
+local solo = button(LX, 82, PW / 2 - 6, 46, 22, T("Solo"), send("Mode", "Solo"))
+local duo = button(LX + PW / 2 + 6, 82, PW / 2 - 6, 46, 22, T("Party"), send("Mode", "Party"))
 for _, b in { solo, duo } do
 	b.FontFace = FACES.Label
 	make("UIStroke", { Color = INK, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
@@ -106,7 +108,7 @@ end
 local about = text(LX, 142, PW, 66, 16, "", { TextColor3 = FADED, FontFace = FACES.Italic })
 local keysLine = text(LX, 214, PW, 26, 18, "", { FontFace = FACES.Typed })
 local livesLine = text(LX, 242, PW, 26, 18, "", { FontFace = FACES.Typed })
-local rosterHead = text(LX, 286, PW, 24, 17, "Отряд", { TextColor3 = FADED, FontFace = FACES.Italic })
+local rosterHead = text(LX, 286, PW, 24, 17, "", { TextColor3 = FADED, FontFace = FACES.Italic })
 local roster = {}
 for i = 1, Config.Party.Max do
 	roster[i] = text(LX, 286 + i * 25, PW, 24, 19, "", { TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
@@ -116,23 +118,23 @@ local rows = {}
 for n = 0, 5 do
 	local b = button(RX, 78 + n * 40, PW, 38, 21, "", send("Night", n))
 	local num = text(RX + 12, 78 + n * 40, 26, 38, 34, tostring(n), { TextYAlignment = "Center", FontFace = FACES.Scrawl })
-	local name = text(RX + 46, 78 + n * 40, PW - 50, 38, 21, Config.Nights[n].Name, { TextYAlignment = "Center" })
+	local name = text(RX + 46, 78 + n * 40, PW - 50, 38, 21, Lang.of(Config.Nights[n].Name), { TextYAlignment = "Center" })
 	rows[n] = { b = b, num = num, name = name }
 end
 local nightText = text(RX, 330, PW, 74, 16, "", { TextColor3 = FADED, FontFace = FACES.Italic })
 local meters = {}
-for i, q in { { "Speed", "Скорость" }, { "Mind", "Ум" }, { "Senses", "Чутьё" } } do
+for i, q in { "Speed", "Mind", "Senses" } do
 	local y = 408 + (i - 1) * 25
-	text(RX, y, 120, 22, 16, q[2], { FontFace = FACES.Typed })
+	text(RX, y, 120, 22, 16, T(q), { FontFace = FACES.Typed })
 	local cells = {}
 	for k = 1, 5 do
 		cells[k] = make("Frame", { Position = UDim2.fromOffset(RX + 118 + (k - 1) * 26, y + 7), Size = UDim2.fromOffset(20, 9), BackgroundColor3 = INK, ZIndex = 14 }, sheet)
 	end
-	meters[q[1]] = cells
+	meters[q] = cells
 end
-local go = button(RX, 504, PW, 48, 22, "Выйти в сад", function() end)
+local go = button(RX, 504, PW, 48, 22, T("Go Outside"), function() end)
 go.BackgroundTransparency, go.TextColor3, go.FontFace = 0, SHEET, FACES.Label
-local shut = button(LX, 504, 160, 48, 20, "Закрыть", function() end)
+local shut = button(LX, 504, 160, 48, 20, T("Close"), function() end)
 shut.FontFace = FACES.Label
 make("UIStroke", { Color = INK, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, shut)
 
@@ -157,21 +159,22 @@ local lit = 0
 local function refresh()
 	local p = pick()
 	local night = Config.Nights[p.night]
+	local nightInfo = Lang.of(night.Text)
 	lit = p.night
 	local party = p.mode == "Party"
 	for b, on in { [solo] = not party, [duo] = party } do
 		b.BackgroundTransparency = on and 0 or 1
 		b.TextColor3 = on and SHEET or INK
 	end
-	about.Text = party and "Идут все, кто записался в отряд. Запас возрождений общий, а ключей больше во всех зонах."
-		or "Только вы и он. Никто не отвлечёт его и не найдёт ключ за вас."
-	keysLine.Text = `Ключей: {p.keys}`
-	livesLine.Text = p.lives == 0 and "Возрождений нет" or party and `Возрождений на всех: {p.lives}` or `Возрождений: {p.lives}`
+	about.Text = T(party and "Everyone signed up for the party goes. Respawns are shared, and every area holds more keys."
+		or "Just you and him. No one to distract him, no one to find a key for you.")
+	keysLine.Text = T("Keys: {n}", { n = p.keys })
+	livesLine.Text = p.lives == 0 and T("No respawns left") or T(party and "Shared respawns: {n}" or "Respawns: {n}", { n = p.lives })
 	rosterHead.Visible, help.Visible = party, not party
-	rosterHead.Text = `Отряд: {#p.list} из {Config.Party.Max}`
+	rosterHead.Text = T("Party: {n} of {max}", { n = #p.list, max = Config.Party.Max })
 	for i, l in roster do
 		local m = party and p.list[i]
-		l.Text = m and (m.DisplayName .. (i == 1 and " — ведёт" or "")) or ""
+		l.Text = m and (i == 1 and T("{name} (leader)", { name = m.DisplayName }) or m.DisplayName) or ""
 		l.TextColor3 = m == plr and RED or INK
 	end
 	for n, r in rows do
@@ -181,22 +184,22 @@ local function refresh()
 		r.name.TextColor3 = (on or p.leads) and INK or FADED
 		r.b.Active = p.leads
 	end
-	nightText.Text = p.leads and night.Text or `{night.Text} Ночь выбирает тот, кто ведёт.`
+	nightText.Text = p.leads and nightInfo or `{nightInfo} {T("The leader picks the night.")}`
 	for k, cells in meters do
 		for i, c in cells do
 			c.BackgroundTransparency = i <= night[k] and 0.1 or 0.82
 		end
 	end
-	go.Text = p.leads and "Выйти в сад" or "Ждём того, кто ведёт"
+	go.Text = T(p.leads and "Go Outside" or "Waiting for the leader")
 	go.BackgroundTransparency = p.leads and 0 or 0.6
 	if boardTitle then
-		boardTitle.Text = `Ночь {p.night}. {night.Name}`
-		boardText.Text = `{night.Text}\n\nКлючей: {p.keys}     {livesLine.Text}`
+		boardTitle.Text = T("Night {n}. {night}", { n = p.night, night = Lang.of(night.Name) })
+		boardText.Text = `{nightInfo}\n\n{keysLine.Text}     {livesLine.Text}`
 		local names = {}
 		for _, m in p.list do
 			table.insert(names, m.DisplayName)
 		end
-		boardNames.Text = party and "Отряд: " .. table.concat(names, ", ") or "Идёте в одиночку"
+		boardNames.Text = party and T("Party: {names}", { names = table.concat(names, ", ") }) or T("Going alone")
 	end
 end
 
@@ -221,9 +224,9 @@ end
 
 function HubView.start(state: Instance, act: RemoteEvent, touch: boolean)
 	State, Act = state, act
-	help.Text = (touch and "Кнопки на экране: бег, красться, свет."
-		or "Shift — бег      C — красться\nF — фонарик      E — взаимодействие")
-		.. "\n\nВернуться в сторожку посреди забега: меню Roblox, кнопка Reset Character."
+	help.Text = T(touch and "On-screen buttons: run, crouch, light."
+		or "Shift: run      C: crouch\nF: flashlight      E: interact")
+		.. "\n\n" .. T("To return to the gatehouse mid-run: Roblox menu, Reset Character.")
 	for _, s in (workspace :: any):WaitForChild("Map"):WaitForChild("KeySpots"):GetChildren() do
 		local z = s:GetAttribute("Zone")
 		room[z] = (room[z] or 0) + 1

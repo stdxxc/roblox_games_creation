@@ -18,6 +18,7 @@ local Hub: any = workspace:WaitForChild("Hub")
 Players.CharacterAutoLoads = false
 
 ---------------------------------------------------------------- связь с клиентом
+-- Тексты сервер шлёт по-английски, клиент переводит их у себя (src/Lang.luau).
 -- Net: сервер -> клиент (тип, данные). Act: клиент -> сервер (что сделать, значение)
 local Net = Instance.new("RemoteEvent")
 Net.Name = "Net"
@@ -89,7 +90,7 @@ local function setDoor(d: Door, open: boolean)
 	d.model:SetAttribute("Open", open) -- клиент проигрывает поворот и скрип
 	d.panel.CanCollide = not open
 	d.panel.CanQuery = not open
-	d.prompt.ActionText = open and "Закрыть" or "Открыть"
+	d.prompt.ActionText = open and "Close" or "Open"
 end
 for _, m in CollectionService:GetTagged("Door") do
 	local model = m :: any
@@ -97,7 +98,7 @@ for _, m in CollectionService:GetTagged("Door") do
 		local d: Door = {
 			model = model,
 			panel = model.Panel,
-			prompt = prompt(model.PromptPart, "Открыть", "Дверь", 7),
+			prompt = prompt(model.PromptPart, "Open", "Door", 7),
 			pos = model.PromptPart.Position,
 			autoClose = 0,
 		}
@@ -249,7 +250,7 @@ end
 for _, m in CollectionService:GetTagged("HideSpot") do
 	local model = m :: any
 	if model:IsDescendantOf(workspace) then
-		local spot: Spot = { model = model, occupant = nil, prompt = prompt(model.PromptPart, "Спрятаться", model:GetAttribute("Label"), 7), pos = model.Exit.Position - Vector3.new(0, 3, 0) }
+		local spot: Spot = { model = model, occupant = nil, prompt = prompt(model.PromptPart, "Hide", model:GetAttribute("Label"), 7), pos = model.Exit.Position - Vector3.new(0, 3, 0) }
 		table.insert(hidePoints, spot)
 		spot.prompt.Triggered:Connect(function(plr)
 			local root = rootOf(plr)
@@ -275,7 +276,7 @@ end
 for _, n in CollectionService:GetTagged("Note") do
 	if n:IsDescendantOf(workspace) then
 		local id = n:GetAttribute("NoteId")
-		prompt(n, "Прочитать", Config.Notes[id].Title, 7).Triggered:Connect(function(plr)
+		prompt(n, "Read", Config.Notes[id].Title.en, 7).Triggered:Connect(function(plr)
 			if canAct(plr) then
 				Net:FireClient(plr, "Note", id)
 			end
@@ -284,7 +285,7 @@ for _, n in CollectionService:GetTagged("Note") do
 end
 
 ---------------------------------------------------------------- ключи и калитка
-local gatePrompt = prompt(Map.Gate.PromptPart, "Открыть замки", "Старая калитка", 10, 2.5)
+local gatePrompt = prompt(Map.Gate.PromptPart, "Unlock", "Old Gate", 10, 2.5)
 local gateParts: { Instance } = {}
 for _, d in Map.Gate.Locks:GetChildren() do
 	table.insert(gateParts, d)
@@ -321,7 +322,7 @@ local function placeKeys(mode: string, players: number)
 			key:AddTag("Key")
 			key.Parent = keyFolder
 			local taken = false
-			prompt(key.Shaft, "Взять", "Ржавый ключ", 9).Triggered:Connect(function(plr)
+			prompt(key.Shaft, "Take", "Rusty Key", 9).Triggered:Connect(function(plr)
 				if taken or not canAct(plr) then
 					return
 				end
@@ -351,7 +352,7 @@ gatePrompt.Triggered:Connect(function(plr)
 	end
 	local left = (State:GetAttribute("KeysTotal") :: number) - (State:GetAttribute("Keys") :: number)
 	if left > 0 then
-		Net:FireClient(plr, "Toast", `Не хватает ключей: {left}`)
+		Net:FireClient(plr, "Toast", "Keys still missing: {n}", { n = left })
 		return
 	end
 	gatePrompt.Enabled = false
@@ -567,7 +568,7 @@ function onCatch(plr: Player)
 	Net:FireClient(plr, "Caught", out, math.max(0, lives - 1))
 	for _, other in inRun() do
 		if other ~= plr then
-			Net:FireClient(other, "Toast", out and `{plr.DisplayName} остаётся в саду` or `Садовник поймал: {plr.DisplayName}`)
+			Net:FireClient(other, "Toast", out and "{name} stays in the garden" or "The Gardener caught {name}", { name = plr.DisplayName })
 		end
 	end
 	local id = runId
@@ -599,7 +600,7 @@ local function escaped(plr: Player)
 	Net:FireClient(plr, "Escaped")
 	checkEnd()
 	if playing() then
-		tellRun("Toast", `{plr.DisplayName} за калиткой. Осталось {Config.LastChance} секунд.`)
+		tellRun("Toast", "{name} made it out. {n} seconds left.", { name = plr.DisplayName, n = Config.LastChance })
 		local id = runId
 		task.delay(Config.LastChance, function()
 			if id == runId then
@@ -618,12 +619,12 @@ end
 local departing: { [Player]: boolean } = {}
 local function depart(list: { Player }, night: number, mode: string)
 	if RunService:IsStudio() then
-		Net:FireClient(list[1], "Toast", "Сад занят. Дождитесь, пока закончится забег.")
+		Net:FireClient(list[1], "Toast", "The garden is taken. Wait until the run ends.")
 		return
 	end
 	for _, p in list do
 		departing[p] = true
-		Net:FireClient(p, "Toast", "В этом саду уже кто-то есть. Ищем вам другой…", 12)
+		Net:FireClient(p, "Toast", "Someone is already in this garden. Finding you another one…", {}, 12)
 	end
 	local opt = Instance.new("TeleportOptions")
 	opt.ShouldReserveServer = true
@@ -639,7 +640,7 @@ local function depart(list: { Player }, night: number, mode: string)
 			if departing[p] then
 				departing[p] = nil
 				if p.Parent == Players then
-					Net:FireClient(p, "Toast", "Не получилось. Попробуйте ещё раз.")
+					Net:FireClient(p, "Toast", "That didn't work. Please try again.")
 				end
 			end
 		end
@@ -655,13 +656,13 @@ local function goOut(plr: Player)
 	local mode, list = "Solo", { plr }
 	if plr:GetAttribute("Mode") == "Party" then
 		if not isLeader(plr) then
-			Net:FireClient(plr, "Toast", "Дверь открывает тот, кто собрал отряд.")
+			Net:FireClient(plr, "Toast", "Only the party leader can open the door.")
 			return
 		end
 		mode, list = "Party", {}
 		for _, p in party() do
 			if not p:GetAttribute("Loaded") then
-				Net:FireClient(plr, "Toast", `{p.DisplayName} ещё загружается`)
+				Net:FireClient(plr, "Toast", "{name} is still loading", { name = p.DisplayName })
 				return
 			end
 			table.insert(list, p)
@@ -675,8 +676,8 @@ local function goOut(plr: Player)
 	end
 end
 
-prompt(Hub.Door, "Выйти в сад", "Дверь", 9).Triggered:Connect(goOut)
-prompt(Hub.Journal, "Открыть", "Садовый журнал", 8).Triggered:Connect(function(plr)
+prompt(Hub.Door, "Go Outside", "Door", 9).Triggered:Connect(goOut)
+prompt(Hub.Journal, "Open", "Garden Journal", 8).Triggered:Connect(function(plr)
 	if not plr:GetAttribute("InRun") then
 		Net:FireClient(plr, "Journal")
 	end
@@ -709,7 +710,7 @@ Act.OnServerEvent:Connect(function(plr, what, value)
 		syncLeader()
 	elseif what == "Mode" and value == "Party" and plr:GetAttribute("Mode") ~= "Party" then
 		if #party() >= Config.Party.Max then
-			Net:FireClient(plr, "Toast", "В отряде больше нет места.")
+			Net:FireClient(plr, "Toast", "The party is full.")
 			return
 		end
 		plr:SetAttribute("Mode", "Party")

@@ -7,5 +7,6 @@ lune run tools/build_map.luau
 pids=()
 for part in nav brain patrol; do lune run tests/run.luau "$part" & pids+=($!); done
 lune run tests/server.luau & pids+=($!)
+lune run tests/lang.luau & pids+=($!)
 for p in "${pids[@]}"; do wait "$p"; done
 rojo build -o build/LastGate.rbxlx
