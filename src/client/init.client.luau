@@ -446,7 +446,7 @@ State:GetAttributeChangedSignal("Phase"):Connect(function()
 	if p == "Lost" then
 		UI.showHud(false)
 		UI.black(0, 1)
-		UI.card(T("THE GARDEN KEEPS YOU"), T("You will wake up in the gatehouse."), UI.RED)
+		UI.card(T("THE GARDEN KEEPS YOU"), T("You wake in the gatehouse."), UI.RED)
 	elseif p == "Won" and not plr:GetAttribute("Escaped") then
 		UI.showHud(false)
 		UI.black(0, 1)
@@ -506,7 +506,7 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	Act:FireServer("Loaded")
 	task.wait(3)
 	if not inRun() then
-		UI.toast(T("The journal on the table: night and party. The door: the garden."), 7)
+		UI.toast(T("Pick a night in the journal, then take the door."), 7)
 	end
 end)
 

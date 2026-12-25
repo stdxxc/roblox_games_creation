@@ -18,7 +18,7 @@ local Config = {
 		[0] = {
 			Name = { en = "Day Off", ru = "Выходной" },
 			Text = {
-				en = "He potters in the vegetable patch and never looks up. A quiet chance to explore the house, the garden and the maze.",
+				en = "He tends his patch and never looks up. Explore the house, garden and maze in peace.",
 				ru = "Он возится в огороде и не поднимает головы. Можно спокойно осмотреть дом, сад и лабиринт.",
 			},
 			Speed = 0, Mind = 0, Senses = 0,

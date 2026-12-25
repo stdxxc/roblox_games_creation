@@ -624,7 +624,7 @@ local function depart(list: { Player }, night: number, mode: string)
 	end
 	for _, p in list do
 		departing[p] = true
-		Net:FireClient(p, "Toast", "Someone is already in this garden. Finding you another one…", {}, 12)
+		Net:FireClient(p, "Toast", "This garden is taken. Finding you another…", {}, 12)
 	end
 	local opt = Instance.new("TeleportOptions")
 	opt.ShouldReserveServer = true

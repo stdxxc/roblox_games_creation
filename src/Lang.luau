@@ -12,10 +12,10 @@ local Lang = {}
 local RU: { [string]: string } = {
 	-- экран загрузки
 	["LATE GATE"] = "ПОСЛЕДНЯЯ КАЛИТКА",
-	["He hears running from across the garden. Walking, only up close."] = "Бег он слышит через весь сад. Шаг — только рядом.",
+	["He hears running anywhere, walking only up close."] = "Бег он слышит через весь сад. Шаг — только рядом.",
 	["Candles go out when he is near."] = "Свечи гаснут, когда он близко.",
 	["Turn a corner first. Then hide."] = "Сначала сверните за угол. Потом прячьтесь.",
-	["The gate is behind the maze. The keys are everywhere."] = "Калитка за лабиринтом. Ключи — везде.",
+	["Gate past the maze. Keys everywhere."] = "Калитка за лабиринтом. Ключи — везде.",
 	["On the harder nights he looks inside wardrobes."] = "В трудные ночи он заглядывает в шкафы.",
 
 	-- подсказки у предметов: сервер ставит английский текст, клиент переводит
@@ -76,16 +76,16 @@ local RU: { [string]: string } = {
 	["YOU ESCAPED"] = "ВЫ СБЕЖАЛИ",
 	["The gate creaks shut behind you.\nIn the attic window, the light goes out."] = "Калитка скрипнула и закрылась за спиной.\nВ окне чердака погас свет.",
 	["THE GARDEN KEEPS YOU"] = "САД ОСТАВИЛ ВАС СЕБЕ",
-	["You will wake up in the gatehouse."] = "Вы очнётесь в сторожке.",
+	["You wake in the gatehouse."] = "Вы очнётесь в сторожке.",
 	["TOO LATE"] = "ВЫ НЕ УСПЕЛИ",
 	["Someone got out, but the gate is locked again."] = "Кто-то выбрался, но калитка снова заперта.",
 	["THE NIGHT IS OVER"] = "НОЧЬ КОНЧИЛАСЬ",
 	["The gate is locked again. Until next time."] = "Калитка снова заперта. До следующего раза.",
 
 	-- сторожка
-	["The journal on the table: night and party. The door: the garden."] = "В журнале на столе — ночь и отряд. За дверью — сад.",
+	["Pick a night in the journal, then take the door."] = "В журнале на столе — ночь и отряд. За дверью — сад.",
 	["The garden is taken. Wait until the run ends."] = "Сад занят. Дождитесь, пока закончится забег.",
-	["Someone is already in this garden. Finding you another one…"] = "В этом саду уже кто-то есть. Ищем вам другой…",
+	["This garden is taken. Finding you another…"] = "В этом саду уже кто-то есть. Ищем вам другой…",
 	["That didn't work. Please try again."] = "Не получилось. Попробуйте ещё раз.",
 	["Only the party leader can open the door."] = "Дверь открывает тот, кто собрал отряд.",
 	["{name} is still loading"] = "{name} ещё загружается",

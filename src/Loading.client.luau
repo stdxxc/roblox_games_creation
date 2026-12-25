@@ -10,10 +10,10 @@ local T = Lang.t
 local plr = Players.LocalPlayer
 local PAPER, DIM = Color3.fromRGB(222, 214, 196), Color3.fromRGB(150, 144, 130)
 local TIPS = {
-	T("He hears running from across the garden. Walking, only up close."),
+	T("He hears running anywhere, walking only up close."),
 	T("Candles go out when he is near."),
 	T("Turn a corner first. Then hide."),
-	T("The gate is behind the maze. The keys are everywhere."),
+	T("Gate past the maze. Keys everywhere."),
 	T("On the harder nights he looks inside wardrobes."),
 }
 
