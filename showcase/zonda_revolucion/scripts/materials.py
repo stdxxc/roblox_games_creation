@@ -186,6 +186,12 @@ def glass(name, col, rough=0., ior=1.5, shadow=.9, **k):
     return m
 
 
+def lamp_materials():
+    metal("Lamp_Chrome", (.66, .67, .69), .06); metal("Lamp_Reflector", (.17, .172, .18), .16); plastic("Lamp_Dark", (.012, .010, .008), .12, Coat_Weight=1.)
+    glass("Lamp_Cover", (.985, .99, .99), ior=1.27, shadow=.96)             # thin coated cover: low reflectance
+    return NEW
+
+
 def build():
     # ---- carbon
     carbon("Carbon_Gloss")
@@ -267,6 +273,7 @@ def build():
     # ---- glass
     glass("Glass_Screen", (.955, .975, .965), ior=1.52, shadow=.92)
     glass("Glass_Lamp", (.985, .99, .99), ior=1.50, shadow=.96)
+    lamp_materials()
     # the lamp materials keep the rig drivers of stage 5; only the unlit look is refined
     m = bpy.data.materials["EMIT_TailLight"]; b = m.node_tree.nodes["Principled BSDF"]; g = G(m.node_tree)
     s_, t_, _ = g.attr("Lamp").xyz(); a = (s_ / .030).frac() * .030 - .015; c = t_ - .0185                       # one row of round LED modules along the lamp
