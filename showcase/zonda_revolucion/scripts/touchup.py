@@ -49,6 +49,36 @@ for s, L in ((1, "L"), (-1, "R")):
     d = join([tube("DoorSeal_" + L, low, .0068, OB["FrontHood"].users_collection[0], rubber, 12), tube("_ds", top, .0068, OB["FrontHood"].users_collection[0], rubber, 12)], "DoorSeal_" + L)
     par = OB["Monocoque_" + "Tub"] if "Monocoque_Tub" in OB else OB["ZONDA_ROOT"]; d.parent = par; d.matrix_parent_inverse = par.matrix_world.inverted(); print("seal", L, "x", xs.min().round(3), xs.max().round(3), "parent", par.name)
 
+# ---------------------------------------------------------------- the same rubber under the top and rear edges of the door openings: the red seats showed through the panel gap from above (frames 433-500)
+def section(ob, y):
+    W_ = world(ob); P = []
+    for f in ob.data.polygons:
+        q = W_[list(f.vertices)]; d = q[:, 1] - y
+        for a in range(len(q)):
+            b = (a + 1) % len(q)
+            if d[a] * d[b] < 0: P.append(q[a] + (q[b] - q[a]) * d[a] / (d[a] - d[b]))
+    return np.array(P)
+
+
+for s, L in ((1, "L"), (-1, "R")):
+    mid, nor = [], []
+    for y in np.linspace(.932, 1.555, 60):
+        d, r = section(OB["Door_" + L], y), section(OB["Roof"], y); r = r[(r[:, 0] * s > .30) & (r[:, 2] > .70)]
+        dt = d[d[:, 2] > d[:, 2].max() - .004]; dt = dt[np.argmax(dt[:, 0] * s)]; k = r[r[:, 2] < r[:, 2].min() + .004]; k = k[np.argmax(k[:, 0] * s)]      # outer corners on both sides of the gap
+        far = r[(r[:, 2] < k[2] + .045) & (r[:, 2] > k[2] + .030)]; far = far[np.argmax(far[:, 0] * s + far[:, 2])]; t = far - k; n = np.array((s * t[2], 0, -s * t[0])); n /= np.linalg.norm(n)
+        mid.append((dt + k) / 2); nor.append(n)
+    mid, nor = np.array(mid), np.array(nor)
+    for _ in range(4):
+        for a in (mid, nor): a[1:-1] = (a[:-2] + 2 * a[1:-1] + a[2:]) / 4
+    tan = np.gradient(mid, axis=0); tan /= np.linalg.norm(tan, axis=1)[:, None]; nor -= (nor * tan).sum(1)[:, None] * tan; nor /= np.linalg.norm(nor, axis=1)[:, None]
+    side = np.cross(nor, tan); side *= np.sign(side[:, 2])[:, None]                                                                                       # towards the roof
+    sec = [(-.0050, -.0085), (-.0035, -.0072), (.0145, -.0072), (.0160, -.0085), (.0160, -.0125), (.0145, -.0138), (-.0035, -.0138), (-.0050, -.0125)]; m = len(sec)
+    V = np.concatenate([mid + a * side + b * nor for a, b in sec]).reshape(m, -1, 3).transpose(1, 0, 2).reshape(-1, 3); N_ = len(mid)
+    F = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(N_ - 1) for j in range(m)] + [tuple(range(m))[::-1], tuple(range((N_ - 1) * m, N_ * m))]
+    me = bpy.data.meshes.new("DoorSealTop_" + L); me.from_pydata(V.tolist(), [], F); bm_ = __import__("bmesh").new(); bm_.from_mesh(me); __import__("bmesh").ops.recalc_face_normals(bm_, faces=bm_.faces); bm_.to_mesh(me); bm_.free()
+    me.materials.append(rubber); d = bpy.data.objects.new("DoorSealTop_" + L, me); OB["Roof"].users_collection[0].objects.link(d); d.parent = OB["Roof"]; d.matrix_parent_inverse = OB["Roof"].matrix_world.inverted()
+    print("top seal", L, "from", mid[0].round(3), "to", mid[-1].round(3))
+
 # ---------------------------------------------------------------- splash plate between the wheel well and the front end of the sill
 black = bpy.data.materials["Plastic_Black_Gloss"] if "Plastic_Black_Satin" not in bpy.data.materials else bpy.data.materials["Plastic_Black_Satin"]
 for s, L in ((1, "L"), (-1, "R")):
