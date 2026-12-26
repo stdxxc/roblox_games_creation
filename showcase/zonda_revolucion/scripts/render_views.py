@@ -20,6 +20,8 @@ S.render.film_transparent = False
 w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (.72, .74, .78, 1)
 w.node_tree.nodes["Background"].inputs[1].default_value = .55
+GLOSS = os.environ.get("GLOSS") == "1"                 # dark studio with large softboxes: shows gloss black carbon, stripes and metals
+WS = .06 if GLOSS else .55
 
 
 def area(loc, target, sx, sy, e):
@@ -28,15 +30,20 @@ def area(loc, target, sx, sy, e):
     o.location = loc; o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 
 
-area((0, 1.3, 4.2), (0, 1.3, 0), 1.6, 5.5, 170)
-area((4.5, 1.3, 1.9), (0, 1.3, .5), 6, .5, 90)
-area((-4.5, 1.3, 1.9), (0, 1.3, .5), 6, .5, 90)
-area((0, -5, 2.2), (0, 0, .4), 3.5, .6, 70)
-area((0, 7.5, 2.2), (0, 2.5, .5), 3.5, .6, 70)
+if GLOSS:
+    area((0, 1.3, 3.6), (0, 1.3, 0), 1.5, 6.0, 190); area((6.0, 1.0, 2.0), (0, 1.0, .5), 7.5, .7, 150); area((-6.0, 1.0, 2.0), (0, 1.0, .5), 7.5, .7, 150)
+    area((2.5, -6.5, 2.4), (0, 0, .5), 3.2, .8, 100); area((-1.5, 8.0, 2.4), (0, 2.5, .5), 3.6, .8, 110)
+else: area((0, 1.3, 4.2), (0, 1.3, 0), 1.6, 5.5, 170)
+if GLOSS: S.view_settings.look = "AgX - Medium High Contrast"
+if not GLOSS:
+    area((4.5, 1.3, 1.9), (0, 1.3, .5), 6, .5, 90)
+    area((-4.5, 1.3, 1.9), (0, 1.3, .5), 6, .5, 90)
+    area((0, -5, 2.2), (0, 0, .4), 3.5, .6, 70)
+    area((0, 7.5, 2.2), (0, 2.5, .5), 3.5, .6, 70)
 me = bpy.data.meshes.new("floor"); me.from_pydata([(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [], [(0, 1, 2, 3)])
 fl = bpy.data.objects.new("floor", me); S.collection.objects.link(fl)
 m = bpy.data.materials.new("floor"); m.use_nodes = True
-m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.5, .5, .5, 1)
+m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.5, .5, .5, 1) if not GLOSS else (.16, .16, .165, 1)
 me.materials.append(m)
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); S.collection.objects.link(cam); S.camera = cam
 
@@ -92,11 +99,31 @@ V = {  # name: location, target, ortho scale or None, lens, w, h
     "r_steer": ((2.6, -3.9, .75), (.25, -.1, .42), None, 48, 1500, 850),
     "r_tail": ((1.7, 6.6, .95), (.0, 3.5, .60), None, 55, 1500, 850),
     "r_display": ((.33, 1.20, .93), (.30, .52, .63), None, 42, 1300, 850),
+    # material close-ups
+    "x_weave": ((.42, -.62, .98), (.30, -.42, .62), None, 85, 1200, 800),
+    "x_hood": ((.55, -1.55, 1.15), (.0, -.55, .55), None, 60, 1200, 800),
+    "x_nose": ((.75, -2.1, .75), (.05, -.80, .36), None, 70, 1200, 800),
+    "x_scoop": ((.75, -.45, 1.55), (0, 1.05, 1.05), None, 60, 1200, 800),
+    "x_side": ((3.0, .3, .85), (.95, 1.35, .42), None, 70, 1300, 700),
+    "x_corner": ((2.3, -2.2, .62), (.86, -.52, .30), None, 85, 1200, 800),
+    "x_deck": ((1.0, 5.2, 1.65), (0, 3.0, .70), None, 60, 1200, 800),
+    "x_tyre": ((1.75, -.42, .55), (.96, .0, .40), None, 70, 1200, 900),
+    "x_tips": ((.55, 4.55, .80), (0, 3.68, .52), None, 80, 1200, 800),
+    "x_seat": ((.98, .72, 1.00), (.42, 1.12, .52), None, 45, 1200, 900),
+    "x_tacho": ((.44, 1.20, .78), (.33, .82, .61), None, 75, 1200, 800),
+    "x_wing": ((1.1, 4.9, 1.75), (.0, 3.45, .95), None, 60, 1200, 700),
+    "x_lamp": ((1.35, 4.35, .80), (.82, 3.58, .61), None, 85, 1200, 800),
+    "x_head": ((.95, -1.75, .95), (.73, -.50, .59), None, 95, 1200, 800),
+    "x_plug": ((1.1, 2.7, 1.25), (.15, 2.0, .60), None, 60, 1200, 800),
+    "x_glass": ((.9, -1.5, 1.6), (0, .3, .85), None, 60, 1200, 800),
+    "x_rear": ((-.9, 5.0, .75), (-.55, 3.55, .42), None, 60, 1200, 800),
     "q_front_low": ((3.2, -4.2, .75), (.1, .6, .5), None, 45, 1600, 900),
 }
-VH = {"i_driver": "Door_L", "i_door": "Door_L", "i_wheel": "", "i_top": "Roof,Windshield,Door_,Headliner,Wiper,Cage_MainHoop", "i_seat": "Roof,Door_L,Windshield,Dashboard,Wiper,FrontHood,FrontFender_L", "i_corner": "Door_L", "i_card": "Seat_,Door_R,SteeringWheel", "i_pass": "Door_R", "i_pedals": "SteeringWheel,SteeringCord"}
+for f_ in filter(None, os.environ.get("PHOTOCAM", "").split(",")):              # cameras recovered from photos: file.json with R, c, f, W, H
+    import json; V["p_" + os.path.basename(f_)[:-5]] = json.load(open(f_))
+VH = {"x_seat": "Door_L", "x_tacho": "Door_L", "i_driver": "Door_L", "i_door": "Door_L", "i_wheel": "", "i_top": "Roof,Windshield,Door_,Headliner,Wiper,Cage_MainHoop", "i_seat": "Roof,Door_L,Windshield,Dashboard,Wiper,FrontHood,FrontFender_L", "i_corner": "Door_L", "i_card": "Seat_,Door_R,SteeringWheel", "i_pass": "Door_R", "i_pedals": "SteeringWheel,SteeringCord"}
 ALLO = dict(door_left=1, door_right=1, front_clip=1, rear_clip=1)
-VP = {"r_open_f": ALLO, "r_open_r": ALLO, "r_open_s": ALLO, "r_engine": dict(rear_clip=1), "r_nose": dict(front_clip=1), "r_door": dict(door_left=1), "r_hinge": dict(door_left=.8, front_clip=1),
+VP = {"r_open_f": ALLO, "r_open_r": ALLO, "r_open_s": ALLO, "x_plug": dict(rear_clip=1), "r_engine": dict(rear_clip=1), "r_nose": dict(front_clip=1), "r_door": dict(door_left=1), "r_hinge": dict(door_left=.8, front_clip=1),
       "r_steer": dict(steer=15, headlights=1), "r_tail": dict(taillights=1, brake_lights=.6, wing_flap=-9), "r_display": dict(display=1, door_left=1)}      # rig poses
 DIM = {"r_steer": .22, "r_tail": .30, "r_display": .35}                      # darker studio where the car's own lights are on
 fill = []
@@ -112,17 +139,21 @@ for v in views:
             if isinstance(CT[k_], float): CT[k_] = float(VP.get(v, {}).get(k_, 0))
         CT.update_tag(); bpy.context.view_layer.update()
     for n_, e_ in LG.items(): bpy.data.objects[n_].data.energy = e_ * DIM.get(v, 1)
-    w.node_tree.nodes["Background"].inputs[1].default_value = .55 * DIM.get(v, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = WS * DIM.get(v, 1)
     for o in bpy.data.objects: o.hide_render = o.name in base_hide
-    for lo_ in fill: lo_.hide_render = not v.startswith("i_")
+    for lo_ in fill: lo_.hide_render = not v.startswith(("i_", "x_seat", "x_tacho"))
     for h in filter(None, VH.get(v, "").split(",")):
         for o in list(bpy.data.objects):
             if o.name.startswith(h):
                 for q in [o] + list(o.children_recursive): q.hide_render = True
-    loc, tgt, ortho, lens, W, H = V[v]
+    if isinstance(V[v], dict):
+        from mathutils import Matrix
+        q_ = V[v]; R_ = Matrix(q_["R"]); W, H = q_["W"], q_["H"]; loc, tgt, ortho, lens = q_["c"], Vector(q_["c"]) + R_[2], None, 36 * q_["f"]
+    else: loc, tgt, ortho, lens, W, H = V[v]
     cam.location = loc
     q = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y")
     cam.rotation_euler = q.to_euler()
+    if isinstance(V[v], dict): cam.rotation_euler = Matrix((R_[0], -R_[1], -R_[2])).transposed().to_euler()
     if v == "top":                       # nose to the left, as on the drawing
         cam.rotation_euler = (0, 0, math.radians(90))
     cam.data.type = "ORTHO" if ortho else "PERSP"

@@ -22,7 +22,7 @@ for i, a in enumerate(A):
         k = hit(a, b)
         if k: seen.append((a.name, b.name, k))
 # Bolted, welded, pressed or threaded joints: contact is intended there. Anything else is an error.
-JOINTS = """Upright Caliper|HubBearing DriveJointOuter|HubBearing Upright|HubBearing BrakeBell|Wishbone(Upper|Lower) (Frame_PivotLug|Frame_LowerLug|FrontPivot|Fasteners_)|Wishbone Upright
+JOINTS = """Tyre Tyre_Marking|Engine_PlugCover Script_Plug|Script_Plug Script_Plug|Upright Caliper|HubBearing DriveJointOuter|HubBearing Upright|HubBearing BrakeBell|Wishbone(Upper|Lower) (Frame_PivotLug|Frame_LowerLug|FrontPivot|Fasteners_)|Wishbone Upright
 RockerPlate (Fasteners_|RockerPivot|PullRod|RollBarLink|Shock_)|RollBar RollBar|DriveShaft DriveJoint|DriveJointInner Gearbox|ToeLink (Upright|Frame_)|TieRod (Upright|SteeringRack)|PullRod Wishbone
 Shock_(\\w\\w) Shock_\\1|Shock ShockClevis|Shock Fasteners|SteeringRack SteeringRack|FrontSubframe (FrontPivot|SteeringRack)
 Engine_ Engine_|Engine_ Fasteners|Engine_RearPlate Gearbox|Engine_Head Exhaust_(Primaries|Flanges)|Engine_IntakeRunners Intake_Plenum|Intake_ (Intake_|Fasteners)|Engine_WiringLoom (Engine_|Gearbox|Intake_)

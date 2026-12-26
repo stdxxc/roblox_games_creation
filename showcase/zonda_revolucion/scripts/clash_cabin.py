@@ -13,7 +13,7 @@ for o in A + B:
     P = np.array([o.matrix_world @ v.co for v in o.data.vertices]); box[o.name] = (P.min(0), P.max(0)); tr[o.name] = bvh(o)
 fam = lambda n: re.split(r"[_]", n)[0]
 # parts of one assembly may touch, plus these mounts
-FAM = [{"Seat", "Harness", "Fasteners"}, {"SteeringWheel", "Tacho", "Fasteners"}, {"Display", "Fasteners"}, {"GaugePod", "Gauge", "Fasteners"}, {"Console", "Fasteners"}, {"SillBadge"}, {"Vent"}, {"Extinguisher"}, {"Pedal"}, {"CutOff", "ConsoleBox"},
+FAM = [{"Tacho", "Script"}, {"Seat", "Harness", "Fasteners"}, {"SteeringWheel", "Tacho", "Fasteners"}, {"Display", "Fasteners"}, {"GaugePod", "Gauge", "Fasteners"}, {"Console", "Fasteners"}, {"SillBadge"}, {"Vent"}, {"Extinguisher"}, {"Pedal"}, {"CutOff", "ConsoleBox"},
        {"ConsoleBox", "Fasteners"}, {"DoorCard", "DoorPull", "DoorStrap", "Fasteners"}, {"Cage", "Fasteners"}, {"HeelPlate"}, {"FootRest"}, {"Monocoque", "Footwell", "Floor"}]
 MOUNT = [("Vent|Display|GaugePod|Console", "Dashboard"), ("Cage", "Monocoque"), ("Fasteners_Cage", "Monocoque"), ("SteeringColumn", "SteeringColumn|SteeringShaft|SteeringWheel|Cage"), ("SteeringWheel_QuickRelease", "Steering"), ("SteeringShaft", "Monocoque|SteeringRack|SteeringShaft"),
          ("SteeringCord", "SteeringWheel|ConsoleBox"), ("Seat_Brackets|Extinguisher_Clamps|Pedal|HeelPlate|FootRest|CentreTunnel|ConsoleBox", "Floor|CentreTunnel|Monocoque"), ("ConsoleBox", "CentreTunnel"), ("SillBadge", "Monocoque"), ("DoorCard|DoorPull", "Door_"),
