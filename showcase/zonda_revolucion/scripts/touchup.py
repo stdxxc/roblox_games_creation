@@ -52,7 +52,7 @@ for s, L in ((1, "L"), (-1, "R")):
 # ---------------------------------------------------------------- splash plate between the wheel well and the front end of the sill
 black = bpy.data.materials["Plastic_Black_Gloss"] if "Plastic_Black_Satin" not in bpy.data.materials else bpy.data.materials["Plastic_Black_Satin"]
 for s, L in ((1, "L"), (-1, "R")):
-    P = [(.640, .115), (.925, .115), (.940, .200), (.938, .3245), (.925, .331), (.800, .333), (.780, .385), (.640, .385)]; P = [(s * x, z) for x, z in P]
+    P = [(.640, .115), (.925, .115), (.940, .200), (.938, .3245), (.918, .331), (.900, .352), (.780, .385), (.640, .385)]; P = [(s * x, z) for x, z in P]
     d = prism("SplashPlate_" + L, P if s > 0 else P[::-1], .4530, .4555, "y", OB["FrontHood"].users_collection[0], black); d.parent = OB["Monocoque_Tub"]; d.matrix_parent_inverse = OB["Monocoque_Tub"].matrix_world.inverted()
 
 # ---------------------------------------------------------------- flags: no bright slot between the ceiling flag and the wall flags
@@ -67,3 +67,13 @@ flag_size("Flag_Top", 10.9, 13.2, 4.92)
 for n in ("Flag_Front", "Flag_Rear"): flag_size(n, 10.8, 4.88, 2.49)
 for L in "LR": flag_size("Flag_Side_" + L, 11.0, 4.88, 2.49)
 bpy.data.collections.remove(TMP); bpy.context.view_layer.update()
+
+# ---------------------------------------------------------------- dark chips on panel rims: corner normals lying almost in the plane of their face go back to the face normal
+cnt = {}
+for o in OB:
+    if o.type != "MESH" or not o.data.has_custom_normals or not o.name.startswith(("FrontFender", "FrontArchFlare", "FrontCorner", "RearFender", "RearArch", "Door_", "FrontHood", "RearHood", "Roof", "Sill", "RearBumper")): continue
+    me = o.data; n = len(me.loops); C_ = np.empty(n * 3, np.float32); me.corner_normals.foreach_get("vector", C_); C_ = C_.reshape(-1, 3)
+    m = len(me.polygons); fn, ar, tot = np.empty(m * 3, np.float32), np.empty(m, np.float32), np.empty(m, np.int32); me.polygons.foreach_get("normal", fn); me.polygons.foreach_get("area", ar); me.polygons.foreach_get("loop_total", tot)
+    f = np.repeat(np.arange(m), tot); fn = fn.reshape(-1, 3)[f]; k = ((C_ * fn).sum(1) < .35) & (ar[f] > 5e-7)
+    if k.any(): C_[k] = fn[k]; me.normals_split_custom_set(C_.tolist()); cnt[o.name] = int(k.sum())
+print("bent corner normals", cnt)
