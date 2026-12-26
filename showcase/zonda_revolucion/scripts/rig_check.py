@@ -1,5 +1,5 @@
 """Moves every control of CTRL_Car through its range and lists parts that hit each other.
-usage: rig_check.py file.blend [doors,front,rear,steer,roll,flap,combo_doors_rear,combo_doors_front,combo_steer]   (Ctrl values are set through the drivers)
+usage: rig_check.py file.blend [doors,front,rear,steer,roll,flap,combo_doors_rear,combo_doors_front,combo_steer,anim]   (Ctrl values are set through the drivers)
 Pairs that already touch in the closed pose are joints and are not reported."""
 import os, sys, time
 import bpy
@@ -20,6 +20,10 @@ T = {
     "combo_doors_front": [dict(door_left=d, door_right=d, front_clip=r) for d in (.02, .06, .12, .25, .5, 1) for r in (.03, .1, .2, .33, .6, 1)],
     "combo_steer": [dict(steer=s, front_clip=r) for s in (-5, -3, 3, 5) for r in (.02, .05, .1, .2, .4, 1)] + [dict(steer=s, wheel_roll=r) for s in (-15, 15) for r in (.04, .08, .12, .16)],
 }
+if len(sys.argv) > 2 and "anim" in sys.argv[2]:                 # the poses of the film itself, read from the keys, then the action is taken off
+    AC = {f.data_path[2:-2]: f for l in CT.animation_data.action.layers for q in l.strips for b in q.channelbags for f in b.fcurves}
+    FR = [f for f in range(1, 601) if f % 3 == 0 and any(abs(c.evaluate(f) - c.evaluate(f - 3)) > 1e-4 for k, c in AC.items() if k in ("door_left", "rear_clip"))]
+    T["anim"] = [{k: AC[k].evaluate(f) for k in ("door_left", "rear_clip")} for f in FR]; CT.animation_data.action = None
 modes = [m for m in sys.argv[2].split(",") if m in T] if len(sys.argv) > 2 else list(T)
 PR = [k for k in CT.keys() if k in {p for m in T.values() for d in m for p in d}]
 
