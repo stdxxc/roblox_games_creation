@@ -612,3 +612,107 @@ def bolts(name, places, coll, mat, r=.006, h=.0025):
         fs.append(tuple(b + (len(prof) + 1) * k + i for i in range(k)))
         fs.append(tuple(b + i for i in range(k - 1, -1, -1)))
     return new_obj(name, vs, fs, coll, mat, angle=40)
+
+
+# =============================================================== stage 3 additions
+def V3(p):
+    return np.array(p, float)
+
+
+def basis(o, u, v):
+    """4x4 matrix: local x along u, local y close to v, local z = u x v, origin o."""
+    from mathutils import Matrix, Vector
+    u = Vector(u).normalized()
+    w = u.cross(Vector(v)).normalized()
+    y = w.cross(u)
+    return Matrix.Translation(Vector(o)) @ Matrix((u, y, w)).transposed().to_4x4()
+
+
+def plate(name, poly, th, M, coll, mat, holes=(), bevel=.0012):
+    """Flat machined plate: polygon in local xy, centred thickness along local z, optional holes."""
+    from mathutils import Matrix
+    ob = prism(name, poly, -th / 2, th / 2, "z", coll, mat)
+    for h in holes:
+        boolean(ob, prism("_h", h, -th, th, "z", coll), "DIFFERENCE")
+    if bevel:
+        panel_finish(ob, bevel, 40, 2)
+    ob.data.transform(M)
+    return ob
+
+
+def disc_poly(c, r, n=32):
+    return [(c[0] + r * math.cos(a), c[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+
+
+def lathe(name, a, b, prof, coll, mat, seg=40, angle=35):
+    """Turned part from point a towards b, profile = (distance, radius) along the axis, closed at both ends."""
+    from mathutils import Matrix, Vector
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    up = (0, 0, 1) if abs(d.z) < .9 else (0, 1, 0)
+    ob = revolve(name, [(0, prof[0][0])] + [(r, t) for t, r in prof] + [(0, prof[-1][0])], coll, mat, seg, closed=False, angle=angle)
+    ob.data.transform(frame_on(a, d, up) @ Matrix.Rotation(-math.pi / 2, 4, "Y"))
+    recalc(ob)
+    return ob
+
+
+def rod(name, a, b, r, coll, mat, seg=28, c=.0015):
+    L = float(np.linalg.norm(V3(b) - V3(a)))
+    return lathe(name, a, b, [(0, r - c), (c, r), (L - c, r), (L, r - c)], coll, mat, seg)
+
+
+def link(name, a, b, r, coll, mat, eye=.013, axis=(0, 1, 0)):
+    """Adjustable link: hex-ended rod with spherical bearings at both ends. Eyes are centred on a and b."""
+    a, b = V3(a), V3(b)
+    d = (b - a) / np.linalg.norm(b - a)
+    L = float(np.linalg.norm(b - a))
+    e = eye
+    o = [lathe("_l", a, b, [(e * .8, r * .55), (e * 2.0, r * .55), (e * 2.0, r * .95), (e * 2.7, r * .95), (e * 2.7, r * .75), (e * 3.6, r), (L - e * 3.6, r),
+                            (L - e * 2.7, r * .75), (L - e * 2.7, r * .95), (L - e * 2.0, r * .95), (L - e * 2.0, r * .55), (L - e * .8, r * .55)], coll, mat, 24)]
+    ax = V3(axis) / np.linalg.norm(axis)
+    for p in (a, b):
+        t = e * .55
+        o.append(lathe("_l", p - ax * t, p + ax * t, [(0, e * .93), (t * .25, e), (t * 1.75, e), (t * 2, e * .93)], coll, mat, 28))
+        o.append(lathe("_l", p - ax * t * 1.9, p + ax * t * 1.9, [(0, e * .52), (t * 3.8, e * .52)], coll, mat, 24))
+        o.append(lathe("_l", p - ax * t * 2.5, p + ax * t * 2.5, [(0, e * .50), (t * .6, e * .62), (t * .6, e * .70), (t * 4.4, e * .70), (t * 4.4, e * .62), (t * 5, e * .50)], coll, mat, 6))
+    return join(o, name)
+
+
+def spring(name, a, b, R, r, turns, coll, mat, seg=12):
+    """Coil spring with closed ground ends."""
+    a, b = V3(a), V3(b)
+    d = b - a
+    L = np.linalg.norm(d)
+    d = d / L
+    u = np.cross(d, [0, 0, 1.0] if abs(d[2]) < .9 else [0, 1.0, 0])
+    u /= np.linalg.norm(u)
+    w = np.cross(d, u)
+    n = int(turns * 36)
+    t = np.linspace(0, 1, n)
+    k = .75 / turns
+    s = np.where(t < k, t * .25, np.where(t > 1 - k, 1 - (1 - t) * .25, k * .25 + (t - k) * (1 - .5 * k) / (1 - 2 * k)))
+    P = [a + d * (r + (L - 2 * r) * si) + R * (math.cos(2 * math.pi * turns * ti) * u + math.sin(2 * math.pi * turns * ti) * w) for ti, si in zip(t, s)]
+    rad = np.minimum(1, np.minimum(np.arange(n), np.arange(n)[::-1]) / 10 + .55) * r
+    return tube(name, P, rad, coll, mat, seg)
+
+
+def bellows(name, path, r, coll, mat, pitch=.007, amp=.0035, seg=28):
+    """Corrugated hose along a curve."""
+    P = curve(path, 400)
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    n = max(8, int(L[-1] / pitch * 6))
+    s = np.linspace(0, L[-1], n)
+    Q = np.stack([np.interp(s, L, P[:, i]) for i in range(3)], 1)
+    return tube(name, Q, r + amp * np.cos(2 * math.pi * s / pitch), coll, mat, seg)
+
+
+def mirrored(ob, name, coll=None):
+    """Independent copy mirrored about x = 0 (mesh data only, identity transform expected)."""
+    o = duplicate(ob, name, coll or ob.users_collection[0])
+    for v in o.data.vertices:
+        v.co.x = -v.co.x
+    o.data.flip_normals()
+    if o.data.has_custom_normals:
+        weighted_normals(o)
+    o.location = (-ob.location.x, ob.location.y, ob.location.z)
+    return o

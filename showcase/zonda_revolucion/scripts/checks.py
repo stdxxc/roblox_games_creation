@@ -31,6 +31,7 @@ for i, a in enumerate(PANELS):
         k = _t(a).overlap(_t(b))
         if k: clash.append("%s x %s (%d)" % (a, b, len(k)))
 for a in ("Tyre_FL", "Tyre_RL", "Tyre_FR", "Tyre_RR", "RearWing_Flap", "Seat_L", "Seat_R", "Dashboard", "SteeringWheel", "Engine_Plenum"):
+    if a not in OB: continue
     for b in PANELS + ["RearWing_Main", "WingEndplate_L", "WingEndplate_R", "Monocoque_RearBulkhead", "SkirtBlock_L1", "SkirtBlock_L2"]:
         if b in OB and _t(a).overlap(_t(b)): clash.append(a + " x " + b)
 for L in "LR":                                    # lamps must stay under their covers

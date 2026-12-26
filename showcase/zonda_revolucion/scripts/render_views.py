@@ -8,6 +8,10 @@ views = sys.argv[3].split(",") if len(sys.argv) > 3 else ["front", "side", "rear
 spp = int(sys.argv[4]) if len(sys.argv) > 4 else 48
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(blend))
 S = bpy.context.scene
+for h in filter(None, os.environ.get("HIDE", "").split(",")):          # HIDE=RearHood,RearFender hides them with children
+    for o in list(bpy.data.objects):
+        if o.name.startswith(h):
+            for q in [o] + list(o.children_recursive): q.hide_render = True
 S.render.engine = "CYCLES"
 S.cycles.samples = spp
 S.cycles.use_denoising = True
@@ -55,6 +59,15 @@ V = {  # name: location, target, ortho scale or None, lens, w, h
     "c_deck": ((.55, 4.7, 1.05), (.0, 3.4, .62), None, 60, 1200, 800),
     "c_under": ((1.5, 5.4, .75), (-.55, 3.5, .33), None, 70, 1200, 800),
     "c_head": ((1.25, -1.45, .95), (.70, -.54, .58), None, 85, 1200, 800),
+    "w_front": ((3.0, -.75, .42), (.95, 0, .32), None, 85, 1000, 900),
+    "w_rear": ((3.1, 3.25, .50), (.95, 2.785, .35), None, 80, 1000, 900),
+    "w_macro": ((1.55, .40, .50), (.95, .06, .42), None, 60, 1200, 800),
+    "m_rear": ((0, 4.75, 1.20), (0, 2.35, .42), None, 42, 1400, 850),
+    "m_top": ((.05, 3.75, 1.45), (0, 2.38, .45), None, 48, 1400, 933),
+    "m_q": ((1.75, 4.25, 1.50), (.10, 2.55, .36), None, 46, 1400, 933),
+    "m_susp": ((.10, 3.70, .95), (.52, 2.72, .42), None, 60, 1400, 900),
+    "m_side": ((3.2, 2.6, .55), (0, 2.5, .38), None, 45, 1500, 800),
+    "m_front": ((1.1, -2.0, 1.35), (.35, .0, .32), None, 50, 1400, 900),
     "q_front_low": ((3.2, -4.2, .75), (.1, .6, .5), None, 45, 1600, 900),
 }
 for v in views:
