@@ -23,7 +23,6 @@ def ok(a, b):
     return any((re.match(p, x) and re.match(q, y)) for p, q in MOUNT for x, y in ((a, b), (b, a)))
 bad, n = [], 0
 for i, a in enumerate(A):
-    if a.name.endswith("_R") and "Pod" not in a.name: continue
     for b in A[i + 1:] + B:
         p, q = box[a.name], box[b.name]
         if (p[0] > q[1]).any() or (q[0] > p[1]).any(): continue
