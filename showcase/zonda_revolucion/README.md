@@ -6,8 +6,9 @@
 |---|---|---|
 | 1. Blockout и пропорции | `zonda_v01_blockout.blend` | принят |
 | 2. Кузов | `zonda_v02_body.blend` | принят |
-| 3. Колёса и механика | `zonda_v03_mechanics.blend` | ждёт подтверждения |
-| 4–9 | | не начаты |
+| 3. Колёса и механика | `zonda_v03_mechanics.blend` | принят |
+| 4. Салон | `zonda_v04_interior.blend` | ждёт подтверждения |
+| 5–9 | | не начаты |
 
 ## Запуск
 
@@ -30,7 +31,13 @@ python scripts/clash_mech.py zonda_v03_mechanics.blend
 python scripts/motion_check.py zonda_v03_mechanics.blend
 ```
 ```bash
-python scripts/render_views.py zonda_v03_mechanics.blend renders/stage3
+python scripts/build_stage4.py
+```
+```bash
+python scripts/clash_cabin.py zonda_v04_interior.blend
+```
+```bash
+python scripts/render_views.py zonda_v04_interior.blend renders/stage4 i_driver,i_door,i_console,i_wheel 20
 ```
 
 `build_stage2.py` берёт файл этапа 1 и заменяет в нём кузов. В конце каждой сборки `checks.py` печатает
@@ -39,6 +46,8 @@ python scripts/render_views.py zonda_v03_mechanics.blend renders/stage3
 `build_stage3.py` ставит колёса (`wheels.py`) и механику (`mechanics.py`) на кузов этапа 2.
 `clash_mech.py` перебирает все пары деталей механики: касания разрешены только в перечисленных соединениях.
 `motion_check.py` прокручивает колёса мимо суппортов и поворачивает переднее колесо.
+`build_stage4.py` собирает салон (`interior.py`) поверх этапа 3.
+`clash_cabin.py` проверяет все пары деталей салона с кузовом, стёклами и механикой и поворачивает руль на полный оборот.
 Переменная `HIDE=RearHood,RearFender` в `render_views.py` скрывает детали по началу имени.
 
 `compare_drawing.py` и `match_photo.py` сверяют модель с чертежом и фотографиями.
@@ -65,6 +74,14 @@ python scripts/render_views.py zonda_v03_mechanics.blend renders/stage3
 `Hub_*` стоит в центре колеса. На нём висят неподвижные суппорт, колодки и поворотный кулак, а `Spin_*`
 вращается вместе с шиной, диском, гайкой и тормозным диском.
 
+## Устройство салона
+
+- `SteeringWheel`: локальная ось Z совпадает с рулевой колонкой, кнопки, лепестки и тахометр висят на нём.
+- `Seat_L`, `Seat_R`: оболочка сиденья, на ней кожа, подушки, ремни и кронштейны.
+- `DoorCard_*`, `DoorPull_*`, `DoorStrap_*` висят на дверях и открываются вместе с ними.
+- `Pedal_*_Arm`: центр в оси качания педали.
+- `Display_UI`, `Display_ShiftLights`, `Gauge_*` это отдельные объекты, чтобы включать их в анимации.
+
 ## Чего нет на референсах
 
 - Прямого вида сзади именно Revolucion. Корма собрана по чертежу Zonda R и кадру из Женевы 2014.
@@ -72,4 +89,6 @@ python scripts/render_views.py zonda_v03_mechanics.blend renders/stage3
 - Креплений панелей: винты и быстросъёмы стоят там, где видны на фото и чертеже, их точное число условное.
 - Передней подвески. Собрана по аналогии: двойные рычаги, тянущая тяга (pull rod), лежачие амортизаторы (схема из данных завода).
 - Низа двигателя и коробки, привода переключения, точной разводки шлангов и проводки.
-- Днища, педалей, потолка, задней стенки салона.
+- Днища, потолка, задней стенки салона, точек крепления ремней и трубы каркаса за сиденьями. Сделаны по аналогии.
+- Салона именно Revolucion целиком: есть только крупные планы руля и центральной панели. Остальное снято с фото Zonda R.
+- Картинки на дисплее, подписей на тумблерах вне кадра и цвета сидений Revolucion.

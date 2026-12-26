@@ -68,9 +68,32 @@ V = {  # name: location, target, ortho scale or None, lens, w, h
     "m_susp": ((.10, 3.70, .95), (.52, 2.72, .42), None, 60, 1400, 900),
     "m_side": ((3.2, 2.6, .55), (0, 2.5, .38), None, 45, 1500, 800),
     "m_front": ((1.1, -2.0, 1.35), (.35, .0, .32), None, 50, 1400, 900),
+    "i_driver": ((.80, 1.47, 1.02), (.02, .55, .50), None, 27, 1200, 900),
+    "i_door": ((1.50, 1.62, 1.02), (.18, .78, .50), None, 40, 1310, 900),
+    "i_pass": ((-.62, 1.42, .98), (.42, .62, .50), None, 26, 1200, 900),
+    "i_top": ((0, .86, 3.2), (0, .80, .3), None, 60, 1300, 1100),
+    "i_wheel": ((.44, 1.32, .80), (.33, .72, .60), None, 45, 1200, 900),
+    "i_console": ((.02, 1.22, .74), (.02, .50, .50), None, 45, 1100, 1000),
+    "i_pedals": ((.40, .98, .46), (.36, .28, .26), None, 34, 1100, 800),
+    "i_card": ((-.35, 1.08, .56), (.80, 1.08, .50), None, 32, 1300, 800),
+    "i_corner": ((1.35, 1.15, .95), (.62, .47, .60), None, 60, 1100, 900),
+    "i_roof": ((.02, .86, .46), (.0, 1.42, .92), None, 20, 1200, 900),
+    "i_seat": ((.95, .10, 1.15), (.37, 1.18, .50), None, 50, 1000, 1000),
     "q_front_low": ((3.2, -4.2, .75), (.1, .6, .5), None, 45, 1600, 900),
 }
+VH = {"i_driver": "Door_L", "i_door": "Door_L", "i_wheel": "", "i_top": "Roof,Windshield,Door_,Headliner,Wiper,Cage_MainHoop", "i_seat": "Roof,Door_L,Windshield,Dashboard,Wiper,FrontHood,FrontFender_L", "i_corner": "Door_L", "i_card": "Seat_,Door_R,SteeringWheel", "i_pass": "Door_R", "i_pedals": "SteeringWheel,SteeringCord"}
+fill = []
+for p_, e_ in (((0, 1.0, .97), 9), ((.45, .62, .52), 2.5), ((-.45, .62, .52), 2.5)):      # small work lights for the cabin views only
+    l = bpy.data.lights.new("fill", "AREA"); l.size = .5 if e_ > 5 else .15; l.energy = e_
+    lo_ = bpy.data.objects.new("fill", l); lo_.location = p_; S.collection.objects.link(lo_); lo_.visible_camera = False; fill.append(lo_)
+base_hide = {o.name for o in bpy.data.objects if o.hide_render}
 for v in views:
+    for o in bpy.data.objects: o.hide_render = o.name in base_hide
+    for lo_ in fill: lo_.hide_render = not v.startswith("i_")
+    for h in filter(None, VH.get(v, "").split(",")):
+        for o in list(bpy.data.objects):
+            if o.name.startswith(h):
+                for q in [o] + list(o.children_recursive): q.hide_render = True
     loc, tgt, ortho, lens, W, H = V[v]
     cam.location = loc
     q = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y")

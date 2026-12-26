@@ -181,14 +181,29 @@ def duplicate(ob, name, coll=None):
 def join(obs, name):
     """Merge meshes into the first object without operators."""
     bm = bmesh.new()
+    mats = []                                             # keep every material of the merged parts
     for o in obs:
         t = o.data.copy()
         t.transform(o.matrix_world)
+        slot = []
+        for m in o.data.materials:
+            if m not in mats: mats.append(m)
+            slot.append(mats.index(m))
+        if slot and slot != [0]:
+            t.materials.clear()
+            for m in mats: t.materials.append(m)
+            src = [f.material_index for f in o.data.polygons]
+            t.polygons.foreach_set("material_index", [slot[min(i, len(slot) - 1)] for i in src])
         bm.from_mesh(t)
         bpy.data.meshes.remove(t)
     base = obs[0]
     bm.to_mesh(base.data)
     bm.free()
+    if len(mats) > 1:
+        idx = [f.material_index for f in base.data.polygons]
+        base.data.materials.clear()
+        for m in mats: base.data.materials.append(m)
+        base.data.polygons.foreach_set("material_index", idx)
     for o in obs[1:]:
         bpy.data.objects.remove(o)
     base.name = base.data.name = name
@@ -716,3 +731,117 @@ def mirrored(ob, name, coll=None):
         weighted_normals(o)
     o.location = (-ob.location.x, ob.location.y, ob.location.z)
     return o
+
+
+# =============================================================== stage 4 additions
+def solid(name, A, B, coll, mat, angle=35):
+    """Closed body between two grids of equal shape."""
+    A, B = np.array(A, float), np.array(B, float)
+    U, V = A.shape[:2]
+    n = U * V
+    i = lambda u, v: u * V + v
+    fs = []
+    for u in range(U - 1):
+        for v in range(V - 1):
+            q = (i(u, v), i(u + 1, v), i(u + 1, v + 1), i(u, v + 1))
+            fs += [q, tuple(n + k for k in q[::-1])]
+    e = [i(u, 0) for u in range(U)] + [i(U - 1, v) for v in range(1, V)] + [i(u, V - 1) for u in range(U - 2, -1, -1)] + [i(0, v) for v in range(V - 2, 0, -1)]
+    fs += [(a, b, n + b, n + a) for a, b in zip(e, e[1:] + e[:1])]
+    ob = new_obj(name, np.concatenate([A.reshape(-1, 3), B.reshape(-1, 3)]), fs, coll, mat)
+    recalc(ob)
+    finish(ob, True, angle)
+    return ob
+
+
+def loop_tube(name, path, ra, rb, coll, mat, seg=20, up=(0, 0, 1)):
+    """Closed ring along a closed path; ra lies in the plane of the ring, rb along up. Radii may be lists."""
+    P = np.array(path, float)
+    n = len(P)
+    T = np.roll(P, -1, 0) - np.roll(P, 1, 0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    up = np.array(up, float)
+    ra, rb = np.broadcast_to(ra, n), np.broadcast_to(rb, n)
+    vs, fs = [], []
+    for k in range(n):
+        a = np.cross(T[k], up)
+        a /= np.linalg.norm(a)
+        vs += [P[k] + a * ra[k] * math.cos(w) + up * rb[k] * math.sin(w) for w in np.linspace(0, 2 * math.pi, seg, endpoint=False)]
+    for k in range(n):
+        for j in range(seg):
+            fs.append((k * seg + j, k * seg + (j + 1) % seg, ((k + 1) % n) * seg + (j + 1) % seg, ((k + 1) % n) * seg + j))
+    ob = new_obj(name, vs, fs, coll, mat)
+    recalc(ob)
+    finish(ob, True, 60)
+    return ob
+
+
+def racetrack(L, W, n=10):
+    """Slot outline L long (x) and W wide, centred."""
+    r = W / 2
+    a = np.linspace(-math.pi / 2, math.pi / 2, n)
+    return [(L / 2 - r + r * math.cos(t), r * math.sin(t)) for t in a] + [(-L / 2 + r - r * math.cos(t), -r * math.sin(t)) for t in a]
+
+
+def ribbon(name, path, width, side, coll, mat, th=.0022, n=60):
+    """Flat webbing along a path; side is the width direction, made square to the path."""
+    P = curve(path, n)
+    if len(P) == 2: P = np.linspace(P[0], P[1], 8)
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    side = np.array(side, float)
+    side = np.broadcast_to(side, P.shape)
+    rings = []
+    for p, t, s in zip(P, T, side):
+        s = s - t * np.dot(s, t)
+        s = s / np.linalg.norm(s)
+        m = np.cross(t, s)
+        w, h = width / 2, th / 2
+        rings.append([p + s * a + m * b for a, b in ((-w, 0), (-w + h, h), (w - h, h), (w, 0), (w - h, -h), (-w + h, -h))])
+    return skin(name, rings, coll, mat, angle=50)
+
+
+def coil(name, path, R, r, pitch, coll, mat, seg=8):
+    """Curly cord along a path."""
+    P = curve(path, 200)
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    n = int(L[-1] / pitch * 18)
+    s = np.linspace(0, L[-1], n)
+    Q = np.stack([np.interp(s, L, P[:, i]) for i in range(3)], 1)
+    T = np.gradient(Q, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    u = np.cross(T, [1.0, 0, 0])
+    u /= np.linalg.norm(u, axis=1, keepdims=True)
+    v = np.cross(T, u)
+    a = 2 * math.pi * s / pitch
+    return tube(name, Q + R * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * v), r, coll, mat, seg)
+
+
+def text(body, size, M, coll, mat, th=.0004, align="CENTER"):
+    """Raised lettering as a mesh in the local xy plane of M."""
+    cu = bpy.data.curves.new("_txt", "FONT")
+    cu.body, cu.size, cu.extrude, cu.resolution_u = body, size, th, 3
+    cu.align_x, cu.align_y = align, "CENTER"
+    t = bpy.data.objects.new("_txt", cu)
+    coll.objects.link(t)
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    me = bpy.data.meshes.new_from_object(t.evaluated_get(dg))
+    bpy.data.objects.remove(t)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(mat)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    for d in (1e-6, 3e-6, 1e-5, 3e-5):                    # weld front, sides and back; coarser only if a sliver is left
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=d)
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=d)
+        if all(e.is_manifold for e in bm.edges): break
+    bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if len(e.link_faces) > 2])      # strokes that only touch along a line
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.transform(M)
+    ob = bpy.data.objects.new("_t", me)
+    coll.objects.link(ob)
+    finish(ob, True, 30)
+    return ob
