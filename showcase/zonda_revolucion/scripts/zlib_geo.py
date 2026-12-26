@@ -358,3 +358,257 @@ def mirror_obj(ob, name, coll=None):
     o.data.flip_normals()
     o.location.x = -ob.location.x
     return o
+
+
+# =============================================================== stage 2 additions
+def _pieces(n, creases):
+    c = [0] + sorted(k for k in creases if 0 < k < n - 1) + [n - 1]
+    return list(zip(c[:-1], c[1:]))
+
+
+def _smooth_pinned(Q, sigma):
+    """Gaussian smoothing along axis 0 that keeps both ends in place."""
+    n = len(Q)
+    if n < 5 or not sigma:
+        return Q
+    a = np.linspace(0, 1, n).reshape((-1,) + (1,) * (Q.ndim - 1))
+    base = Q[:1] * (1 - a) + Q[-1:] * a
+    D = Q - base
+    # odd reflection about both ends keeps D = 0 there and the slope continuous
+    m = min(n - 1, int(4 * sigma) + 1)
+    E = np.concatenate([-D[m:0:-1], D, -D[-2:-m - 2:-1]])
+    return base + gaussian_filter1d(E, sigma, axis=0, mode="nearest")[m:m + n]
+
+
+def crease_surface(stations, res_u=.012, res_v=.012, crease_u=(), crease_v=(), sig_u=.030, sig_v=.008, mirror=True, min_v=3):
+    """feature_surface with sharp stations / lines and an even grid.
+
+    Returns grid (U x V x 3), station indices, line indices (from the centre when mirrored).
+    """
+    P = np.array(stations, float)
+    S, K, _ = P.shape
+    d = np.linalg.norm(np.diff(P, axis=0), axis=2).mean(axis=1)
+    rows, ui = [], [0]
+    for a, b in _pieces(S, crease_u):
+        t = np.concatenate([[0], np.cumsum(d[a:b])])
+        tt = []
+        for i in range(b - a):
+            n = max(2, int(round(d[a + i] / res_u)))
+            tt += list(np.linspace(t[i], t[i + 1], n, endpoint=False))
+            ui.append(ui[-1] + n)
+        tt.append(t[-1])
+        Q = _interp(t, P[a:b + 1], np.array(tt), "makima") if b - a > 1 else \
+            P[a] + (P[b] - P[a]) * (np.array(tt) / t[-1])[:, None, None]
+        Q = _smooth_pinned(Q, sig_u / res_u)
+        rows.append(Q if b == S - 1 else Q[:-1])
+    Q = np.concatenate(rows)
+    if mirror:
+        F = np.concatenate([Q[:, 1:][:, ::-1] * np.array([-1, 1, 1]), Q], axis=1)
+        c = K - 1
+        cv = [c + k for k in crease_v] + [c - k for k in crease_v]
+    else:
+        F, c, cv = Q, 0, list(crease_v)
+    L = F.shape[1]
+    dv = np.linalg.norm(np.diff(F, axis=1), axis=2)
+    nseg = np.maximum(min_v, np.round(np.percentile(dv, 80, axis=0) / res_v)).astype(int)
+    off = np.concatenate([[0], np.cumsum(nseg)])
+    G = np.zeros((len(F), off[-1] + 1, 3))
+    for r, row in enumerate(F):
+        for a, b in _pieces(L, cv):
+            s = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff(row[a:b + 1], axis=0), axis=1), 1e-4) ** .6)])
+            ss = np.concatenate([np.linspace(s[i], s[i + 1], nseg[a + i], endpoint=False) for i in range(b - a)] + [[s[-1]]])
+            q = _interp(s, row[a:b + 1], ss, "makima") if b - a > 1 else row[a] + (row[b] - row[a]) * (ss / s[-1])[:, None]
+            G[r, off[a]:off[b] + 1] = _smooth_pinned(q, sig_v / res_v)
+    return G, ui, [int(off[c + k]) for k in range(L - c)]
+
+
+def grid_normals(G):
+    N = np.cross(np.gradient(G, axis=1), np.gradient(G, axis=0))
+    return N / np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+
+
+def offset_grid(G, d):
+    return G + grid_normals(G) * d
+
+
+def panel_finish(ob, bevel=.0012, angle=38, seg=2, merge=.0006):
+    """Clean the boolean result, round every hard edge and shade it."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=merge)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    lim = math.radians(angle)
+    if bevel:
+        # collapse slivers left by the cutter along hard edges, they would fold in the bevel
+        for _ in range(3):
+            hard = {e for e in bm.edges if e.is_manifold and e.calc_face_angle(0) > lim}
+            short = [e for e in hard if e.calc_length() < bevel * 1.6]
+            if not short:
+                break
+            used, pick = set(), []
+            for e in short:
+                if e.verts[0] in used or e.verts[1] in used:
+                    continue
+                used.update(e.verts)
+                pick.append(e)
+            bmesh.ops.collapse(bm, edges=pick)
+        hard = [e for e in bm.edges if e.is_manifold and e.calc_face_angle(0) > lim]
+        bmesh.ops.bevel(bm, geom=hard, offset=bevel, offset_type="OFFSET", segments=seg, profile=.6,
+                        affect="EDGES", clamp_overlap=False, miter_outer="ARC", miter_inner="SHARP")
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.00012)
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+    heal(bm)
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.shade_smooth()
+    ob.data.set_sharp_from_angle(angle=math.radians(50))
+    ob.data.update()
+    weighted_normals(ob)
+    return ob
+
+
+def heal(bm):
+    """Close the last pin holes: drop folded slivers, weld, fill small loops."""
+    for tol in (0, .0003, .0006, .0010, .0016):
+        bad = [e for e in bm.edges if not e.is_manifold]
+        if not bad:
+            break
+        for e in bad:
+            if e.is_valid and len(e.link_faces) > 2:
+                for f in sorted(e.link_faces, key=lambda f: f.calc_area())[:len(e.link_faces) - 2]:
+                    bm.faces.remove(f)
+        bmesh.ops.delete(bm, geom=[e for e in bm.edges if e.is_wire], context="EDGES")
+        rim = {v for e in bm.edges if e.is_boundary for v in e.verts}
+        if tol and rim:
+            bmesh.ops.remove_doubles(bm, verts=list(rim), dist=tol)
+            bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+        rim = [e for e in bm.edges if e.is_boundary]
+        if rim:
+            bmesh.ops.holes_fill(bm, edges=rim, sides=24)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    rim = [e for e in bm.edges if e.is_boundary and e.calc_length() < .004]
+    if rim:
+        bmesh.ops.collapse(bm, edges=rim)
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+    rim = {e for e in bm.edges if e.is_boundary}      # collinear slits that holes_fill refuses
+    while rim:
+        e = rim.pop()
+        loop = [e.verts[0], e.verts[1]]
+        while True:
+            n = next((x for x in loop[-1].link_edges if x in rim), None)
+            if n is None:
+                break
+            rim.discard(n)
+            v = n.other_vert(loop[-1])
+            if v is loop[0]:
+                break
+            loop.append(v)
+        area = sum(((loop[i].co - loop[0].co).cross(loop[i + 1].co - loop[0].co) for i in range(1, len(loop) - 1)), loop[0].co * 0).length / 2
+        if 3 <= len(loop) <= 12 and area < 2e-5 and bm.faces.get(loop) is None:
+            bm.faces.new(loop)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+
+def weld(ob, dist=1e-5, angle=45):
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist)
+    seen, dup = {}, []                # walls where a closed loop meets itself: drop both copies
+    for f in bm.faces:
+        seen.setdefault(frozenset(f.verts), []).append(f)
+    for v in seen.values():
+        if len(v) > 1:
+            dup += v
+    bmesh.ops.delete(bm, geom=dup, context="FACES")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+    finish(ob, True, angle)
+    return ob
+
+
+def slab(name, G, up, dz, coll):
+    """Closed solid under a grid: top moved out by up, bottom dropped by dz."""
+    U, V = G.shape[:2]
+    T, D = G + np.array([0, 0, up]), G - np.array([0, 0, dz])
+    vs = [tuple(p) for p in T.reshape(-1, 3)] + [tuple(p) for p in D.reshape(-1, 3)]
+    n = U * V
+    i = lambda u, v: u * V + v
+    fs = []
+    for u in range(U - 1):
+        for v in range(V - 1):
+            q = (i(u, v), i(u + 1, v), i(u + 1, v + 1), i(u, v + 1))
+            fs += [q, tuple(n + k for k in q[::-1])]
+    edge = [i(u, 0) for u in range(U)] + [i(U - 1, v) for v in range(1, V)] + [i(u, V - 1) for u in range(U - 2, -1, -1)] + [i(0, v) for v in range(V - 2, 0, -1)]
+    for a, b in zip(edge, edge[1:] + edge[:1]):
+        fs.append((a, b, n + b, n + a))
+    ob = new_obj(name, vs, fs, coll, None)
+    recalc(ob)
+    return ob
+
+
+def weighted_normals(ob):
+    """Face-area weighted custom normals: big faces keep their shape, bevels blend between them."""
+    m = ob.modifiers.new("wn", "WEIGHTED_NORMAL")
+    m.keep_sharp = True
+    m.weight = 50
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    ob.modifiers.remove(m)
+    old = ob.data
+    ob.data = me
+    me.name = ob.name
+    if not old.users:
+        bpy.data.meshes.remove(old)
+
+
+def bvh(ob):
+    from mathutils.bvhtree import BVHTree
+    return BVHTree.FromPolygons([ob.matrix_world @ v.co for v in ob.data.vertices], [p.vertices for p in ob.data.polygons])
+
+
+def blade(name, inner, outer, t, coll, mat, n=28, tip=.25, m=7):
+    """Curved aero blade between a root curve and an outer curve, lens-shaped in section."""
+    A, B = curve(inner, n), curve(outer, n)
+    top, bot = [], []
+    for k in range(m):
+        w = k / (m - 1)
+        h = t * (1 - (1 - tip) * w)
+        P = A + (B - A) * w
+        top.append(P + [0, 0, h / 2])
+        bot.append(P - [0, 0, h / 2])
+    rings = [[tuple(top[k][i]) for k in range(m)] + [tuple(bot[k][i]) for k in range(m - 1, -1, -1)] for i in range(n)]
+    return skin(name, rings, coll, mat)
+
+
+def frame_on(c, n, up=(0, 1, 0)):
+    """4x4 matrix with Z along n at c."""
+    from mathutils import Matrix, Vector
+    n = Vector(n).normalized()
+    y = Vector(up) - n * n.dot(Vector(up))
+    y.normalize()
+    x = y.cross(n)
+    return Matrix.Translation(Vector(c)) @ Matrix((x, y, n)).transposed().to_4x4()
+
+
+def bolts(name, places, coll, mat, r=.006, h=.0025):
+    """All screws of one panel as a single object: domed head with a hex socket."""
+    vs, fs = [], []
+    prof = [(1.0, 0), (1.0, .45), (.86, .85), (.55, 1.0)]
+    k = 18
+    for c, n in places:
+        M = frame_on(c, n, (0, 1, 0) if abs(n[1]) < .9 else (0, 0, 1))
+        b = len(vs)
+        from mathutils import Vector
+        for rr, hh in prof + [(.45, 1.0), (.45, .2)]:
+            for i in range(k):
+                a = 2 * math.pi * i / k
+                q = 1 if rr > .5 else math.cos(math.pi / 6) / math.cos((a % (math.pi / 3)) - math.pi / 6)
+                vs.append(tuple(M @ Vector((r * rr * q * math.cos(a), r * rr * q * math.sin(a), h * hh))))
+        for j in range(len(prof) + 1):
+            for i in range(k):
+                fs.append((b + j * k + i, b + j * k + (i + 1) % k, b + (j + 1) * k + (i + 1) % k, b + (j + 1) * k + i))
+        fs.append(tuple(b + (len(prof) + 1) * k + i for i in range(k)))
+        fs.append(tuple(b + i for i in range(k - 1, -1, -1)))
+    return new_obj(name, vs, fs, coll, mat, angle=40)

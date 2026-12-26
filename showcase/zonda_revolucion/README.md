@@ -4,8 +4,9 @@
 
 | Этап | Файл | Статус |
 |---|---|---|
-| 1. Blockout и пропорции | `zonda_v01_blockout.blend` | ждёт подтверждения |
-| 2–9 | | не начаты |
+| 1. Blockout и пропорции | `zonda_v01_blockout.blend` | принят |
+| 2. Кузов | `zonda_v02_body.blend` | ждёт подтверждения |
+| 3–9 | | не начаты |
 
 ## Запуск
 
@@ -16,8 +17,14 @@ pip install bpy pillow numpy scipy
 python scripts/build_stage1.py
 ```
 ```bash
-python scripts/render_views.py zonda_v01_blockout.blend renders/stage1
+python scripts/build_stage2.py
 ```
+```bash
+python scripts/render_views.py zonda_v02_body.blend renders/stage2
+```
+
+`build_stage2.py` берёт файл этапа 1 и заменяет в нём кузов. В конце каждой сборки `checks.py` печатает
+габарит, незамкнутые сетки, пересечения панелей, зазоры и проверяет, что воздушные каналы открыты.
 
 `compare_drawing.py` и `match_photo.py` сверяют модель с чертежом и фотографиями.
 Сами чертежи и фото чужие, в репозитории их нет.
@@ -42,4 +49,6 @@ python scripts/render_views.py zonda_v01_blockout.blend renders/stage1
 
 - Прямого вида сзади именно Revolucion. Корма собрана по чертежу Zonda R и кадру из Женевы 2014.
 - Петель дверей и капотов, механизма DRS (какая часть крыла поворачивается).
+- Креплений панелей: винты и быстросъёмы стоят там, где видны на фото и чертеже, их точное число условное.
+- Того, что за сетками и карманами кормы: пока там тёмные заглушки.
 - Днища, передней подвески, педалей, потолка, задней стенки салона.

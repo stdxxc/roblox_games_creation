@@ -43,6 +43,18 @@ V = {  # name: location, target, ortho scale or None, lens, w, h
     "top": ((0, 1.32, 12), (0, 1.32, 0), 5.2, 0, 1600, 720),
     "q_front": ((4.0, -4.9, 1.75), (0, 1.0, .45), None, 50, 1600, 900),
     "q_rear": ((3.9, 7.2, 1.9), (0, 1.6, .45), None, 50, 1600, 900),
+    # close-ups for detail checks
+    "c_nose": ((1.0, -3.4, 1.05), (.05, -.6, .40), None, 60, 1200, 800),
+    "c_hood": ((.0, -2.2, 2.1), (0, -.25, .60), None, 50, 1200, 800),
+    "c_side": ((4.2, -.2, 1.0), (.9, 1.35, .42), None, 60, 1200, 700),
+    "c_tail": ((2.2, 5.9, 1.25), (.25, 3.3, .50), None, 50, 1200, 800),
+    "c_roof": ((1.9, 4.6, 2.5), (.1, 1.9, .85), None, 50, 1200, 800),
+    "c_lamp": ((1.15, -1.75, 1.35), (.70, -.45, .60), None, 60, 1200, 800),
+    "c_fender": ((1.7, -.25, 1.35), (.80, .20, .76), None, 60, 1200, 800),
+    "c_duct": ((.35, -2.6, .45), (-.55, -.7, .28), None, 60, 1200, 800),
+    "c_deck": ((.55, 4.7, 1.05), (.0, 3.4, .62), None, 60, 1200, 800),
+    "c_under": ((1.5, 5.4, .75), (-.55, 3.5, .33), None, 70, 1200, 800),
+    "c_head": ((1.25, -1.45, .95), (.70, -.54, .58), None, 85, 1200, 800),
     "q_front_low": ((3.2, -4.2, .75), (.1, .6, .5), None, 45, 1600, 900),
 }
 for v in views:
@@ -55,6 +67,8 @@ for v in views:
     cam.data.type = "ORTHO" if ortho else "PERSP"
     if ortho: cam.data.ortho_scale = ortho
     else: cam.data.lens = lens
+    cam.data.clip_start = .02
     S.render.resolution_x, S.render.resolution_y = W, H
+    S.render.resolution_percentage = int(os.environ.get("PCT", 100))
     S.render.filepath = os.path.join(os.path.abspath(out), v + ".png")
     bpy.ops.render.render(write_still=True)
