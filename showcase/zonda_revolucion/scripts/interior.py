@@ -268,7 +268,7 @@ bt += button(MC, (0, .084), RED, .0044, .0150)
 bt += button(MC, (0, .012), BTN_G, .0022, .0110)
 kn += knob(MC, (.078, .004), .0022); kn += knob(MC, (-.078, .004), .0022); kn += knob(MC, (-.050, -.052), .0022, .011)
 for b, x, y, sz in (("POWER", .082, .092, .0070), ("FIRE", -.082, .092, .0070), ("PUMP 1", -.044, .084, .0050), ("PUMP 2", .044, .084, .0050), ("START", 0, .031, .0072), ("ENGINE MAPS", .078, .025, .0055), ("ABS MAPS", -.078, .025, .0055),
-                    ("TC MAPS", -.050, -.034, .0052), ("WIPER SPEED", .050, -.083, .0046), ("INTERIOR AIR", .078, -.026, .0046), ("LIGHTS", -.072, -.091, .0046), ("RAIN", -.036, -.091, .0046), ("FAN", 0, -.091, .0046)):
+                    ("POWER BOOST", -.050, -.034, .0052), ("WIPER SPEED", .050, -.083, .0046), ("INTERIOR AIR", .078, -.026, .0046), ("LIGHTS", -.072, -.091, .0046), ("RAIN", -.036, -.091, .0046), ("FAN", 0, -.091, .0046)):
     lb.append(text(b, sz, MC @ Matrix.Translation((x, y, .0046 if y > .05 else .0024)), TMP, TRIM, .0002))
 keep(join(tg, "Console_Toggles")); keep(join(bt, "Console_Buttons")); keep(join(kn, "Console_Knobs")); keep(join(lb, "Console_Labels"))
 fx += [screw(MC, (x, y), .0044, .0040) for x, y in ((-.103, .100), (.103, .100), (-.103, .058), (.103, .058))] + [screw(MC, (x, y), .0022, .0040) for x, y in ((-.112, -.020), (.112, -.020), (-.080, -.119), (.080, -.119))]

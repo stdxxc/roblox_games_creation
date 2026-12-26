@@ -68,6 +68,9 @@ V = {  # name: location, target, ortho scale or None, lens, w, h
     "m_susp": ((.10, 3.70, .95), (.52, 2.72, .42), None, 60, 1400, 900),
     "m_side": ((3.2, 2.6, .55), (0, 2.5, .38), None, 45, 1500, 800),
     "m_front": ((1.1, -2.0, 1.35), (.35, .0, .32), None, 50, 1400, 900),
+    "t_rear": ((0, 7.4, .72), (0, 3.6, .50), None, 95, 1500, 700),
+    "t_q": ((1.5, 5.3, .95), (.05, 3.6, .45), None, 60, 1300, 800),
+    "c_foot": ((1.25, -.35, 1.15), (.62, .47, .72), None, 90, 1100, 800),
     "i_driver": ((.80, 1.47, 1.02), (.02, .55, .50), None, 27, 1200, 900),
     "i_door": ((1.50, 1.62, 1.02), (.18, .78, .50), None, 40, 1310, 900),
     "i_pass": ((-.62, 1.42, .98), (.42, .62, .50), None, 26, 1200, 900),
@@ -79,15 +82,37 @@ V = {  # name: location, target, ortho scale or None, lens, w, h
     "i_corner": ((1.35, 1.15, .95), (.62, .47, .60), None, 60, 1100, 900),
     "i_roof": ((.02, .86, .46), (.0, 1.42, .92), None, 20, 1200, 900),
     "i_seat": ((.95, .10, 1.15), (.37, 1.18, .50), None, 50, 1000, 1000),
+    "r_open_f": ((4.6, -4.7, 2.0), (0, 1.05, .62), None, 42, 1600, 900),
+    "r_open_r": ((4.4, 7.3, 2.1), (0, 1.75, .70), None, 42, 1600, 900),
+    "r_open_s": ((12, 1.32, .85), (0, 1.32, .85), 6.4, 0, 1600, 640),
+    "r_engine": ((2.6, 4.9, 1.75), (.0, 2.35, .55), None, 45, 1500, 900),
+    "r_nose": ((2.3, -3.3, 1.25), (.1, -.15, .42), None, 42, 1500, 900),
+    "r_door": ((3.4, .15, 1.15), (.55, .95, .52), None, 42, 1400, 900),
+    "r_hinge": ((1.50, -.42, 1.02), (.93, .38, .53), None, 62, 1300, 900),
+    "r_steer": ((2.6, -3.9, .75), (.25, -.1, .42), None, 48, 1500, 850),
+    "r_tail": ((1.7, 6.6, .95), (.0, 3.5, .60), None, 55, 1500, 850),
+    "r_display": ((.33, 1.20, .93), (.30, .52, .63), None, 42, 1300, 850),
     "q_front_low": ((3.2, -4.2, .75), (.1, .6, .5), None, 45, 1600, 900),
 }
 VH = {"i_driver": "Door_L", "i_door": "Door_L", "i_wheel": "", "i_top": "Roof,Windshield,Door_,Headliner,Wiper,Cage_MainHoop", "i_seat": "Roof,Door_L,Windshield,Dashboard,Wiper,FrontHood,FrontFender_L", "i_corner": "Door_L", "i_card": "Seat_,Door_R,SteeringWheel", "i_pass": "Door_R", "i_pedals": "SteeringWheel,SteeringCord"}
+ALLO = dict(door_left=1, door_right=1, front_clip=1, rear_clip=1)
+VP = {"r_open_f": ALLO, "r_open_r": ALLO, "r_open_s": ALLO, "r_engine": dict(rear_clip=1), "r_nose": dict(front_clip=1), "r_door": dict(door_left=1), "r_hinge": dict(door_left=.8, front_clip=1),
+      "r_steer": dict(steer=15, headlights=1), "r_tail": dict(taillights=1, brake_lights=.6, wing_flap=-9), "r_display": dict(display=1, door_left=1)}      # rig poses
+DIM = {"r_steer": .22, "r_tail": .30, "r_display": .35}                      # darker studio where the car's own lights are on
 fill = []
 for p_, e_ in (((0, 1.0, .97), 9), ((.45, .62, .52), 2.5), ((-.45, .62, .52), 2.5)):      # small work lights for the cabin views only
     l = bpy.data.lights.new("fill", "AREA"); l.size = .5 if e_ > 5 else .15; l.energy = e_
     lo_ = bpy.data.objects.new("fill", l); lo_.location = p_; S.collection.objects.link(lo_); lo_.visible_camera = False; fill.append(lo_)
 base_hide = {o.name for o in bpy.data.objects if o.hide_render}
+CT = bpy.data.objects.get("CTRL_Car")
+LG = {o.name: o.data.energy for o in S.collection.objects if o.type == "LIGHT"}
 for v in views:
+    if CT:
+        for k_ in list(CT.keys()):
+            if isinstance(CT[k_], float): CT[k_] = float(VP.get(v, {}).get(k_, 0))
+        CT.update_tag(); bpy.context.view_layer.update()
+    for n_, e_ in LG.items(): bpy.data.objects[n_].data.energy = e_ * DIM.get(v, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = .55 * DIM.get(v, 1)
     for o in bpy.data.objects: o.hide_render = o.name in base_hide
     for lo_ in fill: lo_.hide_render = not v.startswith("i_")
     for h in filter(None, VH.get(v, "").split(",")):

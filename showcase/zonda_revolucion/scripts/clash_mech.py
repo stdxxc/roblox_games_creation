@@ -28,7 +28,9 @@ Shock_(\\w\\w) Shock_\\1|Shock ShockClevis|Shock Fasteners|SteeringRack Steering
 Engine_ Engine_|Engine_ Fasteners|Engine_RearPlate Gearbox|Engine_Head Exhaust_(Primaries|Flanges)|Engine_IntakeRunners Intake_Plenum|Intake_ (Intake_|Fasteners)|Engine_WiringLoom (Engine_|Gearbox|Intake_)
 Exhaust_ Exhaust_|Exhaust_Hanger Fasteners|Gearbox (Gearbox|Fasteners|ShockClevis|Frame_|Cradle_)|ShockClevis (Fasteners|ShockClevis)
 (Frame_|Cradle_) (Frame_|Cradle_|Fasteners)|Frame_(Main|Roof|Lower)\\w* Monocoque_RearBulkhead|DiffuserStay (Frame_|Diffuser)|(Oil|Coolant)Tank (Oil|Coolant)Hose|OilHose Engine|(OilHose|Engine_WiringLoom) Monocoque_RearBulkhead|CoolantHose Monocoque|Radiator_ Radiator_
-Tyre Rim|Tyre TyreValve|Rim (RimStripe|TyreValve|CentreNut)|Brake(Disc|Bell) Brake(Bell|Bobbins)|Caliper (BrakePads|Fasteners)|BrakePads Fasteners""".replace("\n", "|")
+Tyre Rim|Tyre TyreValve|Rim (RimStripe|TyreValve|CentreNut)|Brake(Disc|Bell) Brake(Bell|Bobbins)|Caliper (BrakePads|Fasteners)|BrakePads Fasteners
+TowHook (TowHook|Cradle_|Fasteners)|ServiceConnector (ServiceConnector|DiffuserPlate|Cradle_Bracket)|Exhaust_Hanger Cradle_Leg
+Fasteners_DoorHinge DoorHinge|DoorHinge_Bracket DoorHinge_Link|DoorHinge_Arm (Door_|DoorHinge_Link)""".replace("\n", "|")
 import re
 def split_top(t):
     out, d, c = [], 0, ""
