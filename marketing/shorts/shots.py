@@ -203,9 +203,11 @@ class Chase(Short):
         eye = Vector((x + math.cos(ph) * amp * .5, 4.0 + 1.0 * ease(t, 2.4, 3.2) + abs(math.sin(ph)) * amp, z))
         # куда смотрим: вперёд по пути, с оглядкой
         x2, z2 = self.at(d + 5)
-        yaw = math.atan2(x - x2, z - z2) if d < self.L[-1] - 4 else ease(t, 6.2, 6.6, self.last if hasattr(self, "last") else 0, 0)
-        if d < self.L[-1] - 4:
-            self.last = yaw
+        if d >= self.L[-1] - 4:
+            (x1, z1), (x2, z2) = self.at(self.L[-1] - 4), self.at(self.L[-1])
+            yaw = ease(t, 6.2, 6.6, math.atan2(x1 - x2, z1 - z2), 0)
+        else:
+            yaw = math.atan2(x - x2, z - z2)
         pitch = -.06 + .02 * noise(t * 1.4) + (-.05 if run else 0)
         if t < 3.75:
             pitch += -.16 * ease(t, .8, 1.8) * (1 - ease(t, 2.5, 2.75))

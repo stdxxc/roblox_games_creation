@@ -1,4 +1,5 @@
-"""python render.py nights|closet|chase ПАПКА [--at 0.5,3,9.7] [--from N --to N] [--samples 8] [--scale 1.0]"""
+"""Запуск: python render.py ... или blender -b --factory-startup -P render.py -- ...
+render.py nights|closet|chase ПАПКА [--at 0.5,3,9.7] [--from N --to N] [--samples 8] [--scale 1.0] [--gpu] [--budget 540]"""
 import argparse, json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shots import *
@@ -7,13 +8,17 @@ from bpy_extras.object_utils import world_to_camera_view as w2c
 ap = argparse.ArgumentParser()
 ap.add_argument("name"); ap.add_argument("out"); ap.add_argument("--at"); ap.add_argument("--from", dest="a", type=int, default=0)
 ap.add_argument("--to", dest="b", type=int); ap.add_argument("--samples", type=int, default=8); ap.add_argument("--scale", type=float, default=1)
-A = ap.parse_args()
+ap.add_argument("--gpu", action="store_true"); ap.add_argument("--budget", type=float, default=1e9)  # через столько секунд остановиться
+A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else None)
+T0 = time.time()
+A.out = os.path.abspath(A.out)  # иначе Blender на Windows пишет относительный путь в корень диска C
 os.makedirs(A.out, exist_ok=True)
 reset()
 S = SHORTS[A.name]()
 W, H = (int(v * A.scale) // 2 * 2 for v in S.size)
 S.cam = setup(W, H, A.samples, S.fov)
 S.build()
+print("DEVICE", use_gpu() if A.gpu else "CPU", bpy.app.version_string, W, H, flush=True)
 sc = bpy.context.scene
 R = sc.render
 
@@ -55,6 +60,8 @@ for i in frames:
     meta = f"{A.out}/{i:04d}.json"
     if os.path.exists(meta):
         continue
+    if time.time() - T0 > A.budget:
+        print("PAUSE", i, flush=True); break
     t0 = time.time()
     m = S.frame(t, i); bpy.context.view_layer.update()
     m["t"], m["i"] = t, i
@@ -70,3 +77,5 @@ for i in frames:
         shot(f"{A.out}/{i:04d}.exr", A.samples, crop if S.plate and not m["full"] else None)
     json.dump(m, open(meta, "w"))
     print("FRAME", i, round(time.time() - t0, 1), flush=True)
+else:
+    print("DONE", A.name, flush=True)

@@ -137,12 +137,10 @@ def frame(a):
         if n and u < .3: img = img * (1 + 2.2 * (1 - u / .3) * (1 if int(u * 30) % 3 else .3)) * np.array([.92, 1, 1.12], "f")  # молния на стыке
     if name == "closet" and 3.3 < t < 4.15:       # свеча мигает перед тем, как погаснуть
         q = .5 + .5 * math.sin(t * 40) * math.sin(t * 17)
-        img2 = PL.get("dark")
-        if img2 is None: img2 = PL["dark"] = exr(f"{d}/plate_dark.exr")[0]
-        img = img2 * (1 - q) + img * q
+        img = base(name, d, int(9.5 * FPS))[0] * (1 - q) + img * q  # на 9,5 с в кадре только тёмный фон
     if name == "chase" and m["dark"]: img = img * .8
     # свет глаз: ореол, особенно когда он смотрит прямо на нас
-    vis = [e for e in m.get("eyes", []) if e[2] > .4 and -.1 < e[0] < 1.1 and -.1 < e[1] < 1.1] if not m.get("hide") else []
+    vis = [e for e in m.get("eyes", []) if e[2] > .4 and -.1 < e[0] < 1.1 and -.1 < e[1] < 1.1] if not (m.get("hide") or name == "chase" and (t < 2.7 or 6.3 <= t < 10.25)) else []
     face = max(0, m.get("facing", 0))
     if vis and face > .3:
         yy, xx = np.mgrid[0:h, 0:w].astype("f")
@@ -152,7 +150,7 @@ def frame(a):
             img += (g * face ** 2 * (.07 if m.get("scare") or m.get("near") else 1))[..., None] * np.array([.72, .85, 1], "f")
     ex = {"nights": 2.0, "chase": 2.1, "closet": 2.2}[name]
     x = np.minimum(img * ex, 6)
-    sm = cv2.resize(np.maximum(x - .75, 0), (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+    sm = cv2.resize(np.maximum(x - .75, 0), (180, 320), interpolation=cv2.INTER_AREA)
     x = x + cv2.resize(cv2.GaussianBlur(sm, (0, 0), 4) * .3 + cv2.GaussianBlur(sm, (0, 0), 16) * .3, (w, h))
     x = tone(x)
     # лёгкое движение камеры, удары и хроматическая аберрация
@@ -210,7 +208,7 @@ if __name__ == "__main__":
         sys.exit()
     import audio
     wav = A.out[:-4] + ".wav"; audio.make(A.name, wav, DUR[A.name], CARD)
-    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "medium",
+    ff = subprocess.Popen([audio.FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "medium",
                            "-crf", "19", "-maxrate", "14M", "-bufsize", "20M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", A.out], stdin=subprocess.PIPE)
     n = int((DUR[A.name] + CARD) * FPS)
     with Pool(4) as p:

@@ -26,6 +26,14 @@ python render.py nights frames/nights
 python post.py nights frames/nights nights.mp4 --card frames/card
 ```
 
+На видеокарте NVIDIA тот же рендер идёт через обычный Blender 5.3 сразу в полном размере, около 1,5 с на кадр (`--scale 1.5` для `nights` и `closet`, `1.875` для `chase`):
+
+```bash
+blender -b --factory-startup -P render.py -- nights frames/nights --samples 32 --scale 1.5 --gpu
+```
+
+Без репозитория рядом карту можно взять из файла плейса: `PLACE=путь/LastGate.rbxlx`, звуки из папки `SOUNDS` с `SoundPack.ogg` и `SoundPack.luau`.
+
 Вместо `nights` можно подставить `closet` или `chase`. Рендер продолжает с места остановки. Тексты на экране лежат в `post.py` (`TEXT`), и ради них заново рендерить кадры не нужно. Движения Садовника и камеры в `shots.py`, звук в `audio.py`.
 
 Шрифты Oswald и Amatic SC распространяются по лицензии SIL OFL 1.1.

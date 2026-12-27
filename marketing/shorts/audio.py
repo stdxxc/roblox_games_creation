@@ -6,13 +6,20 @@ from scipy.signal import resample, butter, sosfilt
 
 SR = 44100
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+SOUNDS = os.environ.get("SOUNDS")  # папка с SoundPack.ogg и SoundPack.luau, если рядом нет репозитория
+OGG, LUAU = (f"{SOUNDS}/SoundPack.ogg", f"{SOUNDS}/SoundPack.luau") if SOUNDS else (f"{ROOT}/assets/sounds/SoundPack.ogg", f"{ROOT}/src/shared/SoundPack.luau")
+try:
+    import imageio_ffmpeg
+    FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+except ImportError:
+    FFMPEG = "ffmpeg"
 IDX = {n: [(float(a), float(b)) for a, b in re.findall(r"\{ ([\d.]+), ([\d.]+) \}", body)]
-       for n, body in re.findall(r"^\t(\w+) = \{ (.*) \},$", open(f"{ROOT}/src/shared/SoundPack.luau", encoding="utf8").read(), re.M)}
+       for n, body in re.findall(r"^\t(\w+) = \{ (.*) \},$", open(LUAU, encoding="utf8").read(), re.M)}
 C = [0, 2.6, 4.8, 7.2, 9.2, 11.4, 13.45]
 
 
 def pack():
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{ROOT}/assets/sounds/SoundPack.ogg", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    raw = subprocess.run([FFMPEG, "-v", "error", "-i", OGG, "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, "f4").reshape(-1, 2)
 
 
@@ -115,7 +122,7 @@ def make(name, out, dur, card):
     m.boom(dur, 1.1, 70, 28, 1.6); m.ev("ThunderFar", dur + .05, .6, cut=card, fade=1)
     x = np.tanh(m.x * .9); x[-int(.25 * SR):] *= np.linspace(1, 0, int(.25 * SR))[:, None]
     tmp = out + ".raw.wav"; wavfile.write(tmp, SR, (x / max(1, abs(x).max()) * 32000).astype("i2"))
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-af", "loudnorm=I=-14:TP=-1.2:LRA=14", "-ar", str(SR), out], check=True); os.remove(tmp)
+    subprocess.run([FFMPEG, "-v", "error", "-y", "-i", tmp, "-af", "loudnorm=I=-14:TP=-1.2:LRA=14", "-ar", str(SR), out], check=True); os.remove(tmp)
 
 
 if __name__ == "__main__":

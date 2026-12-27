@@ -5,7 +5,8 @@ import numpy as np
 import bpy
 from mathutils import Matrix, Vector
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+PLACE = os.environ.get("PLACE")  # путь к .rbxlx, если рядом нет папки assets
 R2B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 B2R = R2B.inverted()
 
@@ -30,6 +31,9 @@ def cf_matrix(c):
     return Matrix(((c[3], c[4], c[5], c[0]), (c[6], c[7], c[8], c[1]), (c[9], c[10], c[11], c[2]), (0, 0, 0, 1)))
 
 
+_place = None
+
+
 def load(name):
     out = []
 
@@ -49,7 +53,13 @@ def load(name):
         for ch in item.findall("Item"):
             walk(ch, path + "/" + n)
 
-    for it in ET.parse(os.path.join(ROOT, "assets", name + ".rbxmx")).getroot().findall("Item"):
+    if PLACE:
+        global _place
+        _place = _place or ET.parse(PLACE).getroot()
+        items = [i for i in _place.iter("Item") if i.get("class") == "Folder" and _props(i).get("Name") == name][:1]
+    else:
+        items = ET.parse(os.path.join(ROOT, "assets", name + ".rbxmx")).getroot().findall("Item")
+    for it in items:
         walk(it, "")
     return out
 
@@ -327,3 +337,18 @@ def setup(w=540, h=960, samples=8, fov=70, sky=(.012, .02, .045)):
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def use_gpu():
+    pr = bpy.context.preferences.addons["cycles"].preferences
+    for t in ("OPTIX", "CUDA"):
+        try:
+            pr.compute_device_type = t; pr.refresh_devices()
+            if any(d.type == t for d in pr.devices):
+                for d in pr.devices:
+                    d.use = d.type == t
+                bpy.context.scene.cycles.device = "GPU"; bpy.context.scene.cycles.denoising_use_gpu = True
+                return t
+        except TypeError:
+            pass
+    return "CPU"
