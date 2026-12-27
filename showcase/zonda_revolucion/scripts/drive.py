@@ -286,12 +286,15 @@ lerp = lambda p, q: (lambda u, i: car(i) @ (Vector(p) * (1 - u) + Vector(q) * u)
 c1 = camera("D1_Front", 701, 760, 38, 5.6, lerp((3.05, -4.55, .52), (1.75, -5.35, .62)), lerp((.10, .55, .50), (.0, .75, .50)), (.5, -.7, .5), .0035)
 camera("D2_Wheel", 761, 804, 35, 4.0, lerp((3.25, 2.10, .62), (2.75, -.95, .40)), lerp((.70, 1.00, .46), (.62, .28, .42)), (.95, .1, .36), .0030)
 camera("D3_Pass", 805, 850, 62, 5.6, lambda u, i: Vector(CAM3), lambda u, i: car(i) @ Vector((0, 1.1 - 1.2 * (u - .5), .55)), (.7, .8, .5), .0025)
-camera("D4_Chase", 851, 904, 35, 5.6, lerp((2.15, 7.6, 1.15), (.55, 11.2, 1.75)), lerp((.05, 1.6, .60), (0, -1.5, .75)), (.3, 3.5, .7), .0045)
+camera("D4_Chase", 851, 904, 35, 5.6, lerp((2.75, 7.2, 1.55), (.90, 11.0, 2.55)), lerp((.05, 1.6, .55), (0, -.5, .60)), (.3, 3.5, .7), .0045)
 SC.camera = c1
 
 # ---------------------------------------------------------------- scene settings
 SC.frame_start, SC.frame_end = F0, F1; R = SC.render; R.engine = "CYCLES"; R.resolution_x, R.resolution_y, R.resolution_percentage, R.fps = 1920, 1080, 100, FPS; R.use_motion_blur, R.motion_blur_shutter, R.use_persistent_data = True, .5, True; R.filepath = "//drive/frames/"
 C = SC.cycles; C.samples, C.use_adaptive_sampling, C.adaptive_threshold, C.use_denoising, C.denoiser = 128, True, .02, True, "OPENIMAGEDENOISE"; C.max_bounces, C.diffuse_bounces, C.glossy_bounces, C.transmission_bounces, C.transparent_max_bounces, C.sample_clamp_indirect = 8, 3, 4, 8, 12, 6; C.caustics_reflective = C.caustics_refractive = False; C.use_animated_seed = True; C.device = "GPU"
-SC.view_settings.view_transform = "AgX"; SC.view_settings.look = "AgX - Medium High Contrast"; SC.view_settings.exposure = .45
+SC.view_settings.view_transform = "AgX"; SC.view_settings.look = "AgX - Medium High Contrast"; SC.view_settings.exposure = .45; SC.view_settings.keyframe_insert("exposure", frame=F0); SC.view_settings.exposure = -.15; SC.view_settings.keyframe_insert("exposure", frame=851)      # the last shot looks towards the sun
+for f in fcurves(SC):
+    for k_ in f.keyframe_points: k_.interpolation = "CONSTANT"
+SC.animation_data.action.name = "DRV_Exposure"
 SC.unit_settings.system = FILM.unit_settings.system; SC.frame_set(F0)
 print("drive scene ready: trees %d, turf %d, distance %.0f m, speed %.0f-%.0f km/h, steering %.2f..%.2f deg, lean %.2f deg, side force %.2f g, %.1f s" % (nt, ng, np.interp(F1, FR, dist), v.min() * 3.6, v.max() * 3.6, steer.min(), steer.max(), np.degrees(abs(roll).max()), abs(g_lat).max(), time.time() - T_))
