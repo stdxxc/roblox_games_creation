@@ -26,15 +26,16 @@ leave.Activated:Connect(function()
 	end
 end)
 '''
-FIT = '''-- кнопки чуть крупнее обычных, а слово помещается в одну строку
-local function fitButton(action: string)
+FIT = '''-- Кнопки чуть крупнее обычных, слово помещается в одну строку. Место задаём самой кнопке: SetPosition,
+-- вызванный до её появления, Roblox иногда теряет, и «Свет» уезжал за нижний край экрана.
+local function fitButton(action: string, x: number, y: number)
 	if not touch then
 		return -- без сенсорного экрана GetButton может ждать вечно
 	end
 	task.spawn(function()
 		local b = ContextActionService:GetButton(action)
 		if b then
-			b.Size = UDim2.fromOffset(56, 56)
+			b.Size, b.Position = UDim2.fromOffset(56, 56), UDim2.new(1, x, 1, y)
 			for _, l in b:GetDescendants() do
 				if l:IsA("TextLabel") then
 					l.TextScaled, l.TextWrapped, l.TextSize = false, false, 13
@@ -43,9 +44,9 @@ local function fitButton(action: string)
 		end
 	end)
 end
-for _, a in { "Sprint", "Crouch", "Torch" } do
-	fitButton(a)
-end
+fitButton("Sprint", -80, -90)
+fitButton("Crouch", -150, -80)
+fitButton("Torch", -90, -160)
 '''
 POS = 'ContextActionService:SetPosition("%s", UDim2.new(1, %s))\n'
 FIX = {
@@ -61,6 +62,7 @@ FIX = {
         ('TextScaled = true, Text = "", ZIndex = 21,\n})', 'TextScaled = true, Text = "", ZIndex = 21,\n}, full)'),
         ('LineHeight = 1.35, Text = "", ZIndex = 21,\n})', 'LineHeight = 1.35, Text = "", ZIndex = 21,\n}, full)'),
         ('BackgroundTransparency = 0.85, Visible = false, ZIndex = 21 })', 'BackgroundTransparency = 0.85, Visible = false, ZIndex = 21 }, full)'),
+        ('local toast = make("TextLabel", {\n	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.74)', '-- на сенсорном экране строка стоит выше, чтобы не налезать на кнопки\nlocal toast = make("TextLabel", {\n	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, game:GetService("UserInputService").TouchEnabled and 0.63 or 0.74)'),
         ('UI.make = make\n', 'UI.make, UI.full = make, full\n'),
     ],
     "Lang": [('\t["Tap “Leave”"] = "Нажмите «Выйти»",\n', '')],
@@ -70,7 +72,7 @@ FIX = {
         (POS % ("Torch", "-90, 1, -160"), POS % ("Torch", "-90, 1, -160") + FIT),
         ('			ContextActionService:BindAction("Leave", function(_, st)', '			UI.onLeave(function()\n				Act:FireServer("LeaveHide")\n			end)\n			ContextActionService:BindAction("Leave", function(_, st)'),
         ('			end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)\n			ContextActionService:SetTitle("Leave", T("Leave"))\n			' + POS % ("Leave", "-200, 1, -150"), '			end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)\n'),
-        ('	' + POS % ("NextMate", "-200, 1, -150"), '	' + POS % ("NextMate", "-200, 1, -150") + '	fitButton("NextMate")\n'),
+        ('	' + POS % ("NextMate", "-200, 1, -150"), '	' + POS % ("NextMate", "-200, 1, -150") + '	fitButton("NextMate", -200, -150)\n'),
     ],
 }
 

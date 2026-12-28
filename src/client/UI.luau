@@ -114,8 +114,9 @@ function UI.stamina(k: number)
 end
 
 ---------------------------------------------------------------- сообщения
+-- на сенсорном экране строка стоит выше, чтобы не налезать на кнопки
 local toast = make("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.74), Size = UDim2.fromScale(0.9, 0.08), TextSize = 23, TextTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, game:GetService("UserInputService").TouchEnabled and 0.63 or 0.74), Size = UDim2.fromScale(0.9, 0.08), TextSize = 23, TextTransparency = 1,
 	TextStrokeTransparency = 1, TextWrapped = true, ZIndex = 3,
 })
 local toastId = 0

@@ -189,15 +189,16 @@ ContextActionService:SetTitle("Torch", "Свет")
 ContextActionService:SetPosition("Sprint", UDim2.new(1, -80, 1, -90))
 ContextActionService:SetPosition("Crouch", UDim2.new(1, -150, 1, -80))
 ContextActionService:SetPosition("Torch", UDim2.new(1, -90, 1, -160))
--- кнопки чуть крупнее обычных, а слово помещается в одну строку
-local function fitButton(action: string)
+-- Кнопки чуть крупнее обычных, слово помещается в одну строку. Место задаём самой кнопке: SetPosition,
+-- вызванный до её появления, Roblox иногда теряет, и «Свет» уезжал за нижний край экрана.
+local function fitButton(action: string, x: number, y: number)
 	if not touch then
 		return -- без сенсорного экрана GetButton может ждать вечно
 	end
 	task.spawn(function()
 		local b = ContextActionService:GetButton(action)
 		if b then
-			b.Size = UDim2.fromOffset(56, 56)
+			b.Size, b.Position = UDim2.fromOffset(56, 56), UDim2.new(1, x, 1, y)
 			for _, l in b:GetDescendants() do
 				if l:IsA("TextLabel") then
 					l.TextScaled, l.TextWrapped, l.TextSize = false, false, 13
@@ -206,9 +207,9 @@ local function fitButton(action: string)
 		end
 	end)
 end
-for _, a in { "Sprint", "Crouch", "Torch" } do
-	fitButton(a)
-end
+fitButton("Sprint", -80, -90)
+fitButton("Crouch", -150, -80)
+fitButton("Torch", -90, -160)
 
 ---------------------------------------------------------------- укрытие
 local function unhide()
@@ -295,7 +296,7 @@ local function watchMates()
 	end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
 	ContextActionService:SetTitle("NextMate", "Дальше")
 	ContextActionService:SetPosition("NextMate", UDim2.new(1, -200, 1, -150))
-	fitButton("NextMate")
+	fitButton("NextMate", -200, -150)
 end
 
 ---------------------------------------------------------------- персонаж
