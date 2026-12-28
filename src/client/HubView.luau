@@ -55,7 +55,7 @@ local function pick(): Pick
 end
 
 ---------------------------------------------------------------- журнал
-local menu = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.45, Text = "", AutoButtonColor = false, Visible = false, Modal = true, ZIndex = 12 })
+local menu = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.45, Text = "", AutoButtonColor = false, Visible = false, Modal = true, ZIndex = 12 }, UI.full)
 local W, H = 900, 580
 local sheet = make("TextButton", {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H), BackgroundColor3 = SHEET, BackgroundTransparency = 0,

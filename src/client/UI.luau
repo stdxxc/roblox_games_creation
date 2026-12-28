@@ -18,12 +18,17 @@ local FACES = {
 UI.FACES = FACES
 local PAPER, DIM, RED = Color3.fromRGB(222, 214, 196), Color3.fromRGB(150, 144, 130), Color3.fromRGB(150, 28, 24)
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "Horror"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.DisplayOrder = 10
-gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+-- Три слоя. Экранные кнопки Roblox живут на слое 0, поэтому всё, что рисуется поверх мира, лежит под ними.
+-- Затемнения идут до самых краёв экрана, под вырез камеры; текст и кнопки остаются в безопасной зоне.
+local function layer(name: string, order: number, insets: Enum.ScreenInsets): ScreenGui
+	local g = Instance.new("ScreenGui")
+	g.Name, g.ResetOnSpawn, g.DisplayOrder, g.ScreenInsets = name, false, order, insets
+	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	return g
+end
+local under = layer("HorrorUnder", -10, Enum.ScreenInsets.None) -- виньетка и вид из укрытий
+local gui = layer("Horror", 5, Enum.ScreenInsets.DeviceSafeInsets) -- панель, сообщения, «Выйти»
+local full = layer("HorrorFull", 10, Enum.ScreenInsets.None) -- записка, журнал, чёрный экран
 
 local function make(class: string, props: { [string]: any }, parent: Instance?): any
 	local i = Instance.new(class) :: any
@@ -58,7 +63,7 @@ for _, e in {
 	{ UDim2.fromScale(0.26, 1), UDim2.fromScale(0, 0), 0 },
 	{ UDim2.fromScale(0.26, 1), UDim2.fromScale(0.74, 0), 180 },
 } do
-	local f = make("Frame", { Size = e[1], Position = e[2], ZIndex = 1 })
+	local f = make("Frame", { Size = e[1], Position = e[2], ZIndex = 1 }, under)
 	make("UIGradient", {
 		Rotation = e[3],
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) }),
@@ -127,7 +132,7 @@ function UI.toast(text: string, time: number?)
 end
 
 ---------------------------------------------------------------- вид из укрытий
-local cover = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 4 })
+local cover = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 4 }, under)
 local covers: { [string]: any } = {}
 local function coverOf(kind: string)
 	covers[kind] = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 4 }, cover)
@@ -185,20 +190,34 @@ do -- куст: листва по краям, середина открыта
 		add(0.5 + math.cos(a) * r - s / 2, 0.5 + math.sin(a) * r - s / 2, s, s * 0.6, Color3.new(0.04 * g, 0.085 * g, 0.035 * g), rng:NextNumber(0, 180))
 	end
 end
-local leave = make("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -56), Size = UDim2.fromScale(1, 0.05), Text = "", ZIndex = 5,
-}, cover)
+local leave = make("TextButton", {
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -44), Size = UDim2.fromOffset(190, 52), BackgroundColor3 = Color3.fromRGB(20, 15, 12), AutoButtonColor = false, Text = "", Visible = false, ZIndex = 5,
+})
+make("UICorner", { CornerRadius = UDim.new(0, 6) }, leave)
+local leaveEdge = make("UIStroke", { Color = PAPER, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, leave)
+local onLeave: (() -> ())? = nil
+leave.Activated:Connect(function()
+	if onLeave then
+		onLeave()
+	end
+end)
 -- kind: Closet | Bed | Barrel | Tomb | Bush; nil — убрать
 function UI.hide(kind: string?, touch: boolean?)
 	cover.Visible = kind ~= nil
+	leave.Visible, onLeave = kind ~= nil, nil
+	leave.BackgroundTransparency, leaveEdge.Enabled = touch and 0.25 or 1, touch == true
 	for k, f in covers do
 		f.Visible = k == kind
 	end
-	leave.Text = touch and "Нажмите «Выйти»" or "[E] Выйти"
+	leave.Text = touch and "Выйти" or "[E] Выйти"
+end
+-- с этого момента надпись работает как кнопка
+function UI.onLeave(f: () -> ())
+	onLeave = f
 end
 
 ---------------------------------------------------------------- записка
-local note = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.45, Text = "", AutoButtonColor = false, Visible = false, Modal = true, ZIndex = 6 })
+local note = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.45, Text = "", AutoButtonColor = false, Visible = false, Modal = true, ZIndex = 6 }, full)
 local sheet = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.72), BackgroundColor3 = Color3.fromRGB(190, 176, 140), Rotation = -1, ZIndex = 7,
 }, note)
@@ -244,15 +263,15 @@ function UI.closeNote()
 end
 
 ---------------------------------------------------------------- чёрный экран и титры
-local black = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, ZIndex = 20 })
+local black = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, ZIndex = 20 }, full)
 local title = make("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromScale(0.92, 0.14), TextScaled = true, Text = "", ZIndex = 21,
-})
+}, full)
 local titleSize = make("UITextSizeConstraint", { MaxTextSize = 58 }, title)
 local sub = make("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.86, 0.4), TextSize = 20, FontFace = FACES.Italic, TextColor3 = DIM, TextWrapped = true,
 	TextYAlignment = "Top", LineHeight = 1.35, Text = "", ZIndex = 21,
-})
+}, full)
 function UI.black(to: number, time: number)
 	tween(black, time, { BackgroundTransparency = to })
 end
@@ -274,7 +293,7 @@ function UI.clearCard()
 	tween(sub, 0.7, { TextTransparency = 1 })
 end
 -- тонкая полоса под титром, пока сад прогружается; nil — убрать
-local loadBack = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.455), Size = UDim2.new(0.36, 0, 0, 2), BackgroundColor3 = PAPER, BackgroundTransparency = 0.85, Visible = false, ZIndex = 21 })
+local loadBack = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.455), Size = UDim2.new(0.36, 0, 0, 2), BackgroundColor3 = PAPER, BackgroundTransparency = 0.85, Visible = false, ZIndex = 21 }, full)
 local loadBar = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(214, 140, 70), ZIndex = 22 }, loadBack)
 function UI.progress(k: number?)
 	loadBack.Visible = k ~= nil
@@ -284,6 +303,6 @@ function UI.progress(k: number?)
 		tween(loadBar, 0.3, { Size = UDim2.fromScale(k, 1) })
 	end
 end
-UI.make = make
+UI.make, UI.full = make, full
 UI.RED = RED
 return UI

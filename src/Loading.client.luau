@@ -16,7 +16,7 @@ local TIPS = {
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Loading"
-gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 100
+gui.ScreenInsets, gui.ResetOnSpawn, gui.DisplayOrder = Enum.ScreenInsets.None, false, 100
 local back = Instance.new("Frame")
 back.Size, back.BackgroundColor3, back.BorderSizePixel = UDim2.fromScale(1, 1), Color3.fromRGB(4, 4, 6), 0
 back.Parent = gui

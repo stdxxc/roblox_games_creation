@@ -189,6 +189,26 @@ ContextActionService:SetTitle("Torch", "Свет")
 ContextActionService:SetPosition("Sprint", UDim2.new(1, -80, 1, -90))
 ContextActionService:SetPosition("Crouch", UDim2.new(1, -150, 1, -80))
 ContextActionService:SetPosition("Torch", UDim2.new(1, -90, 1, -160))
+-- кнопки чуть крупнее обычных, а слово помещается в одну строку
+local function fitButton(action: string)
+	if not touch then
+		return -- без сенсорного экрана GetButton может ждать вечно
+	end
+	task.spawn(function()
+		local b = ContextActionService:GetButton(action)
+		if b then
+			b.Size = UDim2.fromOffset(56, 56)
+			for _, l in b:GetDescendants() do
+				if l:IsA("TextLabel") then
+					l.TextScaled, l.TextWrapped, l.TextSize = false, false, 13
+				end
+			end
+		end
+	end)
+end
+for _, a in { "Sprint", "Crouch", "Torch" } do
+	fitButton(a)
+end
 
 ---------------------------------------------------------------- укрытие
 local function unhide()
@@ -210,14 +230,15 @@ local function enterHide(cf: CFrame, kind: string)
 	Sounds.play("Rustle")
 	task.delay(0.5, function() -- чтобы то же нажатие E не выгнало сразу
 		if view == cf then
+			UI.onLeave(function()
+				Act:FireServer("LeaveHide")
+			end)
 			ContextActionService:BindAction("Leave", function(_, st)
 				if st == Enum.UserInputState.Begin then
 					Act:FireServer("LeaveHide")
 				end
 				return Sink
-			end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
-			ContextActionService:SetTitle("Leave", "Выйти")
-			ContextActionService:SetPosition("Leave", UDim2.new(1, -200, 1, -150))
+			end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
 		end
 	end)
 end
@@ -274,6 +295,7 @@ local function watchMates()
 	end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
 	ContextActionService:SetTitle("NextMate", "Дальше")
 	ContextActionService:SetPosition("NextMate", UDim2.new(1, -200, 1, -150))
+	fitButton("NextMate")
 end
 
 ---------------------------------------------------------------- персонаж
