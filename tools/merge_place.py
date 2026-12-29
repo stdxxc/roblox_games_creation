@@ -191,12 +191,12 @@ def main(old, lit, src0, src1, new, ready=None, build=None):
             a, b = mine[root[:-1] + "#0" if name == "init" else f"{root}{name}:ModuleScript#0"]
             m = props(raw[a:b])["Source"]
             edits.append((a + m.start(3), a + m.end(3), source(read(ready, f"{folder}/{f}"))))
-            done.add(f"{folder}/{f}")
+            done.add(f"{folder}/{name}")
             print("готовый скрипт", folder, f)
     # скрипты
     for root, folder in ROOTS.items():
         for f in sorted(os.listdir(os.path.join(src1, folder))):
-            if f"{folder}/{f}" in done:
+            if f"{folder}/{f.split(chr(46))[0]}" in done:
                 continue
             fresh = read(src1, f"{folder}/{f}")
             has = os.path.exists(os.path.join(src0, folder, f))
