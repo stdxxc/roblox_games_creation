@@ -41,7 +41,7 @@ def props(body):
 
 def attrs(b64):
     """имя -> (тип, байты значения)"""
-    b = base64.b64decode(b64 or "")
+    b = base64.b64decode(re.sub(r"<!\[CDATA\[|\]\]>|\s", "", html.unescape(b64)))
     out, o = {}, 4
     for _ in range(struct.unpack_from("<I", b)[0] if len(b) >= 4 else 0):
         k = struct.unpack_from("<I", b, o)[0]
@@ -109,7 +109,7 @@ def main(old, lit, src0, src1, new):
                 moved[f"{cls}.{n} {x} -> {y}"] += 1
         if "AttributesSerialize" in p and "AttributesSerialize" in q:
             m = p["AttributesSerialize"]
-            x, y = attrs(html.unescape(m.group(3)).strip()), attrs(html.unescape(q["AttributesSerialize"].group(3)).strip())
+            x, y = attrs(m.group(3)), attrs(q["AttributesSerialize"].group(3))
             assert x is not None and y is not None and set(y) <= set(x), f"непонятные атрибуты: {key}"
             diff = [k for k in y if value(*x[k]) != value(*y[k])]
             if diff:
@@ -117,7 +117,7 @@ def main(old, lit, src0, src1, new):
                     assert x[k][0] == y[k][0], f"тип атрибута {k} в {key}"
                     moved[f"{key.split('/')[-1].split('#')[0]}@{k} {value(*x[k])} -> {value(*y[k])}"] += 1
                     x[k] = y[k]
-                edits.append((a + m.start(3), a + m.end(3), pack(x)))
+                edits.append((a + m.start(3), a + m.end(3), f"<![CDATA[{pack(x)}]]>"))
     # скрипты
     for root, folder in ROOTS.items():
         for f in sorted(os.listdir(os.path.join(src1, folder))):
