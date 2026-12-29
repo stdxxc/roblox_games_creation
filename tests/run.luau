@@ -1,4 +1,4 @@
--- lune run tests/run.luau [nav|brain|patrol|corners1|corners2|corners3|prompts] — проверки карты, навигации и ИИ без Roblox Studio.
+-- lune run tests/run.luau [nav|brain|life|patrol|corners1|corners2|corners3|prompts] — проверки карты, навигации и ИИ без Roblox Studio.
 -- Без аргумента идут все части; части независимы, их можно запускать параллельно.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -13,6 +13,7 @@ local function want(p)
 	return part == nil or part == p
 end
 local Nav, Brain = load("src/shared/Nav.luau"), load("src/server/MonsterBrain.luau")
+local Acts = load("src/shared/Acts.luau")
 local Config, data = load("src/shared/Config.luau"), load("src/shared/NavData.luau")
 local map = serde.decode("json", fs.readFile("build/map.json"))
 local nav = Nav.new(data)
@@ -109,6 +110,8 @@ local function mk(pos, targets, seed)
 		canSee = canSee,
 		onCatch = function(id) table.insert(log.caught, id) end,
 		onState = function(s) log.states[s] = true end,
+		acts = Acts,
+		posts = data.posts,
 	}, Config.Monster, pos)
 	return b, log
 end
@@ -201,7 +204,7 @@ if want("patrol") then -- долгий патруль: не застревает
 		run(b, 400, function()
 			local p = b.pos
 			zones[p.Y > 24 and "чердак" or p.Y > 11 and "2 этаж" or (math.abs(p.X) < 36 and math.abs(p.Z) < 24) and "1 этаж" or p.Z > 44 and "лабиринт" or "двор"] = true
-			still = (last and (last - p).Magnitude < 1e-3) and still + 1 or 0
+			still = (last and (last - p).Magnitude < 1e-3 and not b.act) and still + 1 or 0
 			check(still < 60, `застрял в {p} ({b.state})`)
 			if still >= 60 then return true end
 			local id = nav:nearest(p)
@@ -218,6 +221,108 @@ if want("patrol") then -- долгий патруль: не застревает
 end
 
 local Rules = load("src/shared/Rules.luau")
+if want("brain") then -- до каждого дела можно дойти, и перед ним не стена
+	for _, p in data.posts do
+		local pos = V3.new(p[3], p[4], p[5])
+		local at = nav:posOf(nav:nearest(pos))
+		check(math.abs(at.Y - p[4]) < 1.1 and V3.new(at.X - pos.X, 0, at.Z - pos.Z).Magnitude < 2, `дело {p[1]} {p[2]}: клетка далеко от {pos}`)
+		check(nav:findPath(V3.new(0, 1, 19), pos) ~= nil, `дело {p[1]} {p[2]}: нет пути`)
+		check(Acts.Time[p[2]] ~= nil, "неизвестное занятие " .. p[2])
+	end
+	print(`  дел на карте: {#data.posts}`)
+end
+if want("life") then -- живёт своей жизнью: занят делами, обходит весь сад, дела сменяются
+	local prevBusy = 1
+	local OLD = { 0.35, 0.5, 0.6, 0.7, 0.8 } -- как было до того, как у него появились дела
+	for night = 1, 5 do
+		local before
+		do
+			local t = T("p", V3.new(-34, 27, 5))
+			t.hidden = true
+			local n, k = 0, 0
+			for seed = 1, 3 do
+				local b = mk(V3.new(20, 0, 99), { t }, seed * 991 + night)
+				b.cfg = Rules.monster(Config, night)
+				b.cfg.Routine, b.cfg.NearBias, b.deps.acts = 0, OLD[night], nil
+				run(b, 600, function()
+					n += 1
+					if (b.pos - t.pos).Magnitude < 60 then k += 1 end
+					return
+				end)
+			end
+			before = k / n
+		end
+		local t = T("p", V3.new(-34, 27, 5))
+		t.hidden = true
+		local busy, total, names, areas, close = 0, 0, {}, {}, 0
+		for seed = 1, 3 do
+			local b = mk(V3.new(20, 0, 99), { t }, seed * 991 + night)
+			b.cfg = Rules.monster(Config, night)
+			b.deps.canSee = function() return false end
+			run(b, 600, function()
+				total += 1
+				if b.act and b.act.ready then busy += 1 names[b.act.name] = (names[b.act.name] or 0) + 1 / 20 end
+				if b.round then areas[b.round.area.name] = true end
+				if (b.pos - t.pos).Magnitude < 60 then close += 1 end
+				return
+			end)
+		end
+		local n, a = {}, 0
+		for k, v in names do table.insert(n, string.format("%s %.0f%%", k, v * 2000 / total)) end
+		for _ in areas do a += 1 end
+		table.sort(n)
+		print(string.format("  ночь %d: занят %.0f%% времени, рядом с игроком %.0f%% (было %.0f%%), частей сада %d (%s)", night, busy / total * 100, close / total * 100, before * 100, a, table.concat(n, ", ")))
+		check(busy / total > 0.12 and busy / total < 0.6, "слишком много или слишком мало занятий")
+		check(busy / total <= prevBusy + 0.05, "в трудную ночь стоит дольше, чем в лёгкую")
+		check(a >= (night <= 3 and 6 or 4), "обходит не весь сад") -- в трудные ночи он больше охотится
+		check(close / total < before, "крутится вокруг игрока не меньше, чем раньше")
+		prevBusy = busy / total
+	end
+end
+if want("brain") then -- потерял игрока: доходит, осматривает комнату, может постоять у шкафа, но не открывает
+	local seen = {}
+	local worst = 0
+	for seed = 1, 60 do
+		local t = T("p", V3.new(6, 1, 20))
+		t.hidden = true
+		local spot = { pos = V3.new(6, 1, 18), face = V3.new(6, 4, 21), occupant = "p" }
+		local b, log = mk(V3.new(6, 1, -10), { t }, seed * 131)
+		b.deps.hides = function() return { spot } end
+		b.lastPos, b.lastVel, b.state, b.target = V3.new(4, 1, 14), V3.new(0, 0, 10), "Chase", "p"
+		local was, order = "", {}
+		run(b, 40, function(s)
+			if b.pose ~= was then
+				was = b.pose
+				if was == "Inspect" or was == "Loom" then table.insert(order, was) seen[was] = (seen[was] or 0) + 1 end
+				if was == "Loom" then check(b.look:Dot(V3.new(0, 0, 1)) > 0.8, "стоит к шкафу боком") end
+			end
+			if was == "Inspect" and #order == 1 then worst = math.max(worst, s) end
+			return #log.caught > 0
+		end)
+		check(#log.caught == 0, "вытащил из шкафа, хотя не должен был")
+		if order[1] then check(order[1] == "Inspect", "подошёл к шкафу, не осмотревшись") end
+	end
+	print(`  из 60 потерь: осмотров {seen.Inspect or 0}, стоял у шкафа {seen.Loom or 0}`)
+	check((seen.Inspect or 0) > 40 and (seen.Loom or 0) >= 10, "редко осматривает комнату")
+end
+if want("brain") then -- занятие прерывается, как только он вас увидел; взгляд идёт за головой
+	local t = T("p", V3.new(6, 1, 20))
+	local b = mk(V3.new(6, 1, 0), { t })
+	b.state, b.look = "Patrol", V3.new(0, 0, 1)
+	b:_start("Twirl")
+	run(b, 3)
+	check(b.state ~= "Patrol" and b.act == nil, "не бросил занятие, увидев игрока")
+	local side = T("p", V3.new(6, 1, 0) + V3.new(14, 0, -5))
+	local c = mk(V3.new(6, 1, 0), { side })
+	c.deps.canSee = function() return true end
+	c.state, c.look = "Search", V3.new(0, 0, 1)
+	check(not c:sees(side), "видит спиной")
+	c:_start("Inspect")
+	c.act.t = 1.2
+	check(c:sees(side), "голова повёрнута к игроку, а он его не видит")
+	c.act.t = 3.4
+	check(not c:sees(side), "голова отвёрнута, а он видит")
+end
 if want("patrol") then -- мирная ночь: копает грядки, никого не трогает, даже если толкаться рядом
 	local spots = {}
 	for _, g in map.garden do table.insert(spots, V3.new(g[1], g[2], g[3])) end

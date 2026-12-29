@@ -12,7 +12,7 @@ export type Target = {
 	immune: boolean,
 	vel: Vector3?, -- куда бежит, студов в секунду
 }
-export type HidePoint = { pos: Vector3, occupant: any } -- pos: где встать, чтобы открыть
+export type HidePoint = { pos: Vector3, occupant: any, face: Vector3? } -- pos: где встать, чтобы открыть; face: само укрытие
 export type Deps = {
 	nav: any,
 	rng: () -> number,
@@ -24,10 +24,21 @@ export type Deps = {
 	hides: (() -> { HidePoint })?,
 	keySpots: (() -> { Vector3 })?, -- где лежат ненайденные ключи
 	garden: { Vector3 }?, -- грядки для мирной ночи
+	acts: any?, -- shared/Acts: длительность занятий и взгляд
+	posts: { { any } }?, -- NavData.posts: где у него есть дела
 }
 
 local EYE = Vector3.new(0, 7, 0)
 local CHEST = Vector3.new(0, 4.5, 0)
+-- шаг в сторону точки по горизонтали; nil, если она прямо под ногами
+local function toward(from: Vector3, to: Vector3): Vector3?
+	local d = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	return d.Magnitude > 0.3 and d.Unit or nil
+end
+local function spun(v: Vector3, a: number): Vector3
+	local yaw = math.atan2(v.X, v.Z) + a
+	return Vector3.new(math.sin(yaw), 0, math.cos(yaw))
+end
 local FACING = math.cos(math.rad(65)) -- шагает, только когда почти повернулся туда, куда идёт
 
 function Brain.new(deps: Deps, cfg: any, pos: Vector3)
@@ -52,12 +63,28 @@ function Brain.new(deps: Deps, cfg: any, pos: Vector3)
 	self.check = nil :: any -- укрытие, которое идёт проверять
 	self.pose = "" -- Squeeze: протискивается боком, Reach: тянется к игроку
 	self.reach = 0 -- сколько уже тянется
+	self.act = nil :: any -- чем занят на месте: name, t, len, face, second
+	self.post = nil :: any -- дело, к которому идёт
+	self.round = nil :: any -- в какой части сада сейчас работает и сколько дел там осталось
+	self.inspect, self.loom = false, nil :: any -- дойдя, осмотрит комнату; укрытие, у которого постоит
+	self.glance = 0 -- когда можно снова насторожиться, проходя мимо занятого укрытия
+	self.areas = {} :: { { name: string, posts: { any } } }
+	local byName = {}
+	for _, p in deps.posts or {} do
+		if not byName[p[1]] then
+			byName[p[1]] = { name = p[1], posts = {} }
+			table.insert(self.areas, byName[p[1]])
+		end
+		table.insert(byName[p[1]].posts, { act = p[2], pos = Vector3.new(p[3], p[4], p[5]), face = Vector3.new(p[6], p[4], p[7]) })
+	end
 	return self
 end
 
 function Brain._set(self: any, state: string)
 	if self.state ~= state then
 		self.state = state
+		self.act, self.post, self.pose = nil, nil, ""
+		self.inspect, self.wantLoom, self.loom = false, false, nil
 		self.deps.onState(state)
 	end
 end
@@ -86,6 +113,7 @@ function Brain.reset(self: any, pos: Vector3, idle: number)
 	self.notice, self.lastSeen = {}, {}
 	self.lastPos, self.check = nil, nil
 	self.pose, self.reach = "", 0
+	self.act, self.post, self.round = nil, nil, nil
 	self.timer = idle
 	self:_set("Idle")
 end
@@ -98,7 +126,7 @@ function Brain.hear(self: any, pos: Vector3)
 	if self.state == "Investigate" and (self.goal - pos).Magnitude < 10 then
 		return
 	end
-	self.check = nil
+	self.check, self.act = nil, nil
 	self:_set("Investigate")
 	self:_go(pos)
 end
@@ -117,8 +145,124 @@ function Brain._speed(self: any): number
 	return c.PatrolSpeed
 end
 
+-- останавливается и чем-то занимается; face — к чему повернуться, second — куда развернуться посередине
+function Brain._start(self: any, name: string, face: Vector3?, second: Vector3?)
+	local r = self.deps.acts and self.deps.acts.Time[name] or { 4, 6 }
+	local pace = (name == "Inspect" or name == "Loom") and 1 or self.cfg.ActPace or 1
+	self.act = { name = name, t = 0, len = (r[1] + (r[2] - r[1]) * self.deps.rng()) * pace, face = face, second = second, ready = face == nil }
+end
+-- true — ещё занят
+function Brain._acting(self: any, dt: number): boolean
+	local a = self.act
+	if not a then
+		return false
+	end
+	if a.face then
+		self:_turn(a.face, dt)
+		a.ready = a.ready or self.look:Dot(a.face) > 0.97
+	end
+	if not a.ready then
+		self.pose = ""
+		return true
+	end
+	self.pose = a.name
+	a.t += dt
+	if a.second and a.t > 4 then
+		a.face, a.second = a.second, nil
+	end
+	if a.t >= a.len then
+		self.act, self.pose = nil, ""
+		return false
+	end
+	return true
+end
+
+-- следующее дело: три-пять в одной части сада, потом переходит в другую
+function Brain._pickPost(self: any): boolean
+	local rng, areas = self.deps.rng, self.areas
+	local ts = self.deps.targets()
+	local r = self.round
+	if not r or r.left <= 0 then
+		local area
+		local near = #ts > 0 and not (r and r.near) and rng() < self.cfg.NearBias
+		if near then
+			-- туда, где ближе всего к кому-то из игроков; но не два раза подряд, чтобы не топтался вокруг них
+			local t, best = ts[math.floor(rng() * #ts) + 1], math.huge
+			for _, a in areas do
+				for _, p in a.posts do
+					local d = (p.pos - t.pos).Magnitude
+					if d < best and a ~= (r and r.area) then
+						area, best = a, d
+					end
+				end
+			end
+		end
+		for _ = 1, 8 do
+			area = area or areas[math.floor(rng() * #areas) + 1]
+			if area ~= (r and r.area) then
+				break
+			end
+			area = nil
+		end
+		r = { area = area or areas[1], left = 3 + math.floor(rng() * 3), last = nil, near = near }
+		self.round = r
+	end
+	r.left -= 1
+	local post = r.area.posts[math.floor(rng() * #r.area.posts) + 1]
+	if post == r.last then
+		post = r.area.posts[math.floor(rng() * #r.area.posts) + 1]
+	end
+	r.last = post
+	if self:_go(post.pos) then
+		self.post = post
+		return true
+	end
+	return false
+end
+
+-- проходя мимо занятого укрытия, может остановиться и осмотреться: где игрок, он при этом не узнаёт
+function Brain._passing(self: any, dt: number)
+	self.glance -= dt
+	local wp = self.path and self.path[self.pathIndex]
+	if self.glance > 0 or not self.deps.hides or not wp or wp.stair or self.loom or self.check or self.act then
+		return
+	end
+	self.glance = 1
+	for _, h in self.deps.hides() do
+		if h.occupant ~= nil and (h.pos - self.pos).Magnitude < 14 and math.abs(h.pos.Y - self.pos.Y) < 4 and self.deps.canSee(self.pos + EYE, h.pos + Vector3.new(0, 3, 0)) then
+			self.glance = 35
+			if self.deps.rng() < (self.cfg.Inspect or 0) * 0.7 then
+				self:_start("Inspect", nil, spun(self.look, 2.2))
+			end
+			return
+		end
+	end
+end
+
+-- подойти к одному из ближайших укрытий и постоять рядом, не открывая
+function Brain._goLoom(self: any): boolean
+	local near = {}
+	for _, h in self.deps.hides and self.deps.hides() or {} do
+		if (h.pos - self.pos).Magnitude < 22 and math.abs(h.pos.Y - self.pos.Y) < 4 then
+			table.insert(near, h)
+		end
+	end
+	table.sort(near, function(a, b)
+		return (a.pos - self.pos).Magnitude < (b.pos - self.pos).Magnitude
+	end)
+	local h = near[math.floor(self.deps.rng() * math.min(2, #near)) + 1]
+	if h and self:_go(h.pos) then
+		self.loom = h
+		return true
+	end
+	return false
+end
+
 function Brain._pickPatrol(self: any)
 	local rng, nav = self.deps.rng, self.deps.nav
+	if #self.areas > 0 and rng() < (self.cfg.Routine or 0) and self:_pickPost() then
+		return
+	end
 	local ts = self.deps.targets()
 	local keys = self.deps.keySpots and self.deps.keySpots() or {}
 	for _ = 1, 8 do
@@ -216,7 +360,11 @@ function Brain.sees(self: any, t: Target): boolean
 	end
 	if dist > c.CloseSense and self.state ~= "Chase" then
 		local flat = Vector3.new(d.X, 0, d.Z)
-		if flat.Magnitude > 0.1 and flat.Unit:Dot(self.look) < c.SightCos then
+		local eyes = self.look
+		if self.act and self.act.ready and self.deps.acts then
+			eyes = spun(eyes, self.deps.acts.gaze(self.act.name, self.act.t)) -- смотрит туда, куда повернул голову
+		end
+		if flat.Magnitude > 0.1 and flat.Unit:Dot(eyes) < c.SightCos then
 			return false
 		end
 	end
@@ -262,7 +410,7 @@ function Brain._startSearch(self: any)
 		end)
 		local q = near[math.floor(rng() * math.min(3, #near)) + 1]
 		if q and self:_go(q.h.pos) then
-			self.check = { pos = q.h.pos, wait = c.HideCheckTime }
+			self.check = { pos = q.h.pos, wait = c.HideCheckTime, face = q.h.face }
 			return
 		end
 	end
@@ -274,11 +422,15 @@ function Brain._startSearch(self: any)
 			self:_go(self.deps.nav:posOf(id))
 		end
 	end
+	if rng() < (c.Inspect or 0) then
+		self.inspect = self.path ~= nil or self:_go(from)
+	end
 end
 
 -- мирная ночь: ходит между грядками и копает
 function Brain._garden(self: any, dt: number)
 	if self.state == "Work" then
+		self.pose = self.work
 		if self.timer <= 0 then
 			local g = self.deps.garden or {}
 			self:_set("Garden")
@@ -297,6 +449,8 @@ function Brain._garden(self: any, dt: number)
 			end
 			local to = Vector3.new(mid.X - self.pos.X, 0, mid.Z - self.pos.Z)
 			if to.Magnitude < 1 or self:_turn(to.Unit, dt) then
+				local r = self.deps.rng()
+				self.work = r < 0.6 and "Dig" or r < 0.8 and "Trim" or "Twirl"
 				self:_set("Work")
 			end
 		end
@@ -435,11 +589,20 @@ function Brain.update(self: any, dt: number)
 		end
 	end
 
+	self:_passing(dt)
+	if self:_acting(dt) then
+		return
+	end
 	self:_move(dt)
 	if self.check and self.state == "Search" then
 		-- подошёл к укрытию: замирает и только потом открывает
 		self.timer = math.max(self.timer, 3)
 		if not self.path then
+			self.pose = "Loom" -- пока не дёрнет дверцу, не отличить от того раза, когда он просто стоит
+			local dir = self.check.face and toward(self.pos, self.check.face)
+			if dir then
+				self:_turn(dir, dt)
+			end
 			self.check.wait -= dt
 			if self.check.wait <= 0 then
 				local at = self.check.pos
@@ -458,9 +621,28 @@ function Brain.update(self: any, dt: number)
 		if not self.path then
 			self.timer = c.SearchTime * 0.6
 			self:_set("Search")
+			self.inspect = self.deps.rng() < (c.Inspect or 0)
 		end
 	elseif self.state == "Search" then
-		if self.timer <= 0 then
+		if self.inspect or self.loom then
+			-- доводит начатое до конца, даже если время поиска вышло
+			if self.path then
+				return
+			elseif self.inspect then
+				self.inspect = false
+				local v = self.lastVel
+				local face = v.Magnitude > 3 and Vector3.new(v.X, 0, v.Z).Unit or self.look
+				self:_start("Inspect", face, spun(face, 2.2))
+				self.wantLoom = self.deps.rng() < (c.Loom or 0)
+			else
+				local h = self.loom
+				self.loom = nil
+				self:_start("Loom", toward(self.pos, h.face or h.pos))
+			end
+		elseif self.wantLoom then
+			self.wantLoom = false
+			self:_goLoom()
+		elseif self.timer <= 0 then
 			self:_set("Patrol")
 			self.path = nil
 		elseif not self.path then
@@ -476,7 +658,18 @@ function Brain.update(self: any, dt: number)
 		if self.rage and #list > 0 then
 			self:_set("Investigate")
 			self:_go(list[1].pos)
+		elseif self.post then
+			local p = self.post
+			self.post = nil
+			self:_start(p.act, toward(self.pos, p.face))
+			self.rested = true
+		elseif self.deps.acts and not self.rested and self.deps.rng() < 0.45 then
+			-- дошёл до случайного места: постоит и осмотрится
+			local r = self.deps.rng()
+			self:_start(r < 0.45 and "Look" or r < 0.75 and "Listen" or "Twirl")
+			self.rested = true
 		else
+			self.rested = false
 			self:_pickPatrol()
 		end
 	end

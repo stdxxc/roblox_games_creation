@@ -32,7 +32,8 @@ local Config = {
 			Monster = {
 				PatrolSpeed = 6, InvestigateSpeed = 8.5, ChaseSpeed = 10.5, ChasePerKey = 0.2, RageSpeed = 13.5,
 				SightRange = 40, SightRangeCrouch = 14, NoticeTime = 1.2, CloseSense = 2, HearSprint = 24, HearWalk = 8,
-				LoseTime = 1.2, SearchTime = 7, HideSeenTime = 0.7, NearBias = 0.35,
+				LoseTime = 1.2, SearchTime = 7, HideSeenTime = 0.7, NearBias = 0.2,
+				Routine = 0.9, ActPace = 1.25, Inspect = 0.6, Loom = 0.2,
 			},
 		},
 		[2] = {
@@ -43,7 +44,8 @@ local Config = {
 			Monster = {
 				PatrolSpeed = 7, InvestigateSpeed = 10, ChaseSpeed = 11.5, ChasePerKey = 0.35, RageSpeed = 15,
 				SightRange = 52, SightRangeCrouch = 19, NoticeTime = 0.8, CloseSense = 3, HearSprint = 30, HearWalk = 12,
-				LoseTime = 1.6, SearchTime = 10, HideSeenTime = 1, NearBias = 0.5,
+				LoseTime = 1.6, SearchTime = 10, HideSeenTime = 1, NearBias = 0.3,
+				Routine = 0.85, ActPace = 1.1, Inspect = 0.7, Loom = 0.3,
 			},
 		},
 		[3] = {
@@ -60,7 +62,8 @@ local Config = {
 			Monster = {
 				PatrolSpeed = 9, InvestigateSpeed = 13, ChaseSpeed = 13.8, ChasePerKey = 0.5, RageSpeed = 16.8,
 				SightRange = 72, SightRangeCrouch = 30, NoticeTime = 0.4, CloseSense = 6, HearSprint = 44, HearWalk = 21,
-				LoseTime = 3, SearchTime = 17, HideSeenTime = 2, NearBias = 0.7,
+				LoseTime = 3, SearchTime = 17, HideSeenTime = 2, NearBias = 0.45,
+				Routine = 0.55, ActPace = 0.8, Inspect = 0.9,
 				Lead = 0.35, Track = true, HideCheck = 0.35, KeyBias = 0.2,
 			},
 		},
@@ -72,7 +75,8 @@ local Config = {
 			Monster = {
 				PatrolSpeed = 10.5, InvestigateSpeed = 14.5, ChaseSpeed = 14.8, ChasePerKey = 0.5, RageSpeed = 17.4,
 				SightRange = 85, SightRangeCrouch = 36, SightCos = 0.2, NoticeTime = 0.25, CloseSense = 8, HearSprint = 54, HearWalk = 26,
-				LoseTime = 4, SearchTime = 22, HideSeenTime = 3, NearBias = 0.8,
+				LoseTime = 4, SearchTime = 22, HideSeenTime = 3, NearBias = 0.6,
+				Routine = 0.4, ActPace = 0.6, Inspect = 0.9, Loom = 0.3,
 				Lead = 0.55, Track = true, HideCheck = 0.7, KeyBias = 0.35,
 			},
 		},
@@ -108,7 +112,12 @@ local Config = {
 		LoseTime = 2, -- сколько без прямой видимости держится погоня
 		SearchTime = 13,
 		HideSeenTime = 1.3, -- если спрятаться на глазах, найдёт
-		NearBias = 0.6, -- доля патрульных точек рядом с игроками
+		NearBias = 0.4, -- как часто он выбирает дела и точки рядом с игроками, а не по своему усмотрению
+		-- жизнь без погони
+		Routine = 0.75, -- доля времени, когда он занят делами: теплица, грядки, изгородь, склеп, дом
+		ActPace = 1, -- длительность занятий: больше — дольше стоит на месте
+		Inspect = 0.85, -- шанс, что, потеряв вас, он дойдёт до места и осмотрит комнату
+		Loom = 0.4, -- шанс, что после осмотра он подойдёт к укрытию и постоит, но не откроет
 		-- ум: включается в трудные ночи
 		Lead = 0, -- на сколько секунд вперёд угадывает, куда вы бежите
 		Track = false, -- потеряв вас, идёт по следу, а не ищет наугад

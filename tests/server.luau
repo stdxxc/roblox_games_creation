@@ -126,7 +126,7 @@ local hide = new("Model", "Hide", Map)
 for _, n in { "PromptPart", "Exit", "Inside", "View" } do P(n, hide, h[1], h[2] + 3, h[3]) end
 hide:AddTag("HideSpot")
 local shared = new("Folder", "Shared", Storage)
-local modules = { Config = load("src/shared/Config.luau"), Nav = load("src/shared/Nav.luau"), Rules = load("src/shared/Rules.luau"), NavData = load("src/shared/NavData.luau"), Sight = false, MonsterBrain = load("src/server/MonsterBrain.luau") }
+local modules = { Config = load("src/shared/Config.luau"), Nav = load("src/shared/Nav.luau"), Rules = load("src/shared/Rules.luau"), Acts = load("src/shared/Acts.luau"), NavData = load("src/shared/NavData.luau"), Sight = false, MonsterBrain = load("src/server/MonsterBrain.luau") }
 local Config = modules.Config
 for n in modules do new("ModuleScript", n, shared) end
 P("Shaft", new("Model", "Key", new("Folder", "Props", Storage)), 0, 0, 0)

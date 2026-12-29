@@ -9,6 +9,7 @@ local TeleportService = game:GetService("TeleportService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config) :: any
 local Nav = require(Shared.Nav)
+local Acts = require(Shared.Acts)
 local Rules = require(Shared.Rules)
 local Sight = require(Shared.Sight)
 local Brain = require(script.MonsterBrain)
@@ -217,12 +218,14 @@ local brain = Brain.new({
 		return out
 	end,
 	garden = garden,
+	acts = Acts,
+	posts = require(Shared.NavData).posts,
 }, Config.Monster, Map.MonsterSpawn.Position)
 gardener.CFrame = CFrame.new(brain.pos)
 gardener.Parent = workspace
 
 ---------------------------------------------------------------- укрытия
-type Spot = { model: any, occupant: Player?, prompt: ProximityPrompt, pos: Vector3 }
+type Spot = { model: any, occupant: Player?, prompt: ProximityPrompt, pos: Vector3, face: Vector3? }
 
 local function setVisible(ch: Model, visible: boolean)
 	for _, d in ch:GetDescendants() do
@@ -267,6 +270,7 @@ for _, m in CollectionService:GetTagged("HideSpot") do
 	local model = m :: any
 	if model:IsDescendantOf(workspace) then
 		local spot: Spot = { model = model, occupant = nil, prompt = prompt(model.PromptPart, "Спрятаться", model:GetAttribute("Label"), 7), pos = model.Exit.Position - Vector3.new(0, 3, 0) }
+		spot.face = model.PromptPart.Position
 		table.insert(hidePoints, spot)
 		spot.prompt.Triggered:Connect(function(plr)
 			local root = rootOf(plr)

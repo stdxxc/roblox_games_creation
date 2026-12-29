@@ -2,9 +2,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Sounds = require(script.Parent.Sounds)
+local Acts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Acts"))
 
 local View = {}
-type Piece = { part: BasePart, limb: string, joint: CFrame, offset: CFrame }
+type Piece = { part: BasePart, limb: string, joint: CFrame, offset: CFrame, blade: number? }
 local pieces: { Piece } = {}
 local parts: { BasePart } = {}
 local model: Model
@@ -14,12 +15,16 @@ local lastPos = Vector3.zero
 local phase, speed, headYaw = 0, 0, 0
 local squeeze, reach = 0, 0 -- 0..1: насколько повёрнут боком и насколько тянется к игроку
 local stepSide = 1
-local lastDig = 0
+local nextRustle = 0
+local actName, actStart, spin = "", 0, 0
+local body = Acts.pose("", 0, false) -- текущие углы тела, плавно идут к нужным
+local HAND = CFrame.new(1.42, 2.1, -0.2) -- пальцы правой руки: вокруг них крутятся ножницы
 local eyeLight: SpotLight
 local eyeBeams: { Beam } = {}
 -- темп шагов зависит только от того, заметил ли он игрока, а не от расстояния до вас
 local CALM_STEP, CHASE_STEP = 0.8, 0.36
 local breath: Sound, chase: Sound
+local breathSpeed = 1
 local audio: BasePart
 local scare: { cam: CFrame, start: number }? = nil
 
@@ -33,7 +38,9 @@ function View.start()
 		local j = (limb :: any).Joint.CFrame
 		for _, p in limb:GetChildren() do
 			if p.Name ~= "Joint" and p:IsA("BasePart") then
-				table.insert(pieces, { part = p, limb = limb.Name, joint = j, offset = j:ToObjectSpace(p.CFrame) })
+				-- ножницы — единственное дерево и ржавое железо в правой руке; половинки: -1 и 1
+				local tool = limb.Name == "ArmR" and (p.Material == Enum.Material.Wood or p.Material == Enum.Material.CorrodedMetal)
+				table.insert(pieces, { part = p, limb = limb.Name, joint = j, offset = j:ToObjectSpace(p.CFrame), blade = tool and (p.Position.X < HAND.X and -1 or 1) or nil })
 				table.insert(parts, p)
 			end
 		end
@@ -76,6 +83,7 @@ function View.start()
 	audio.Parent = workspace
 	breath, chase = Sounds.make("Breath", audio), Sounds.make("Chase")
 	breath.RollOffMaxDistance = 45
+	breathSpeed = breath.PlaybackSpeed
 	chase.Volume = 0
 	breath:Play()
 	chase:Play()
@@ -118,7 +126,12 @@ function View.update(dt: number)
 	local turn = (math.atan2(facing.X, facing.Z) - have + math.pi) % (2 * math.pi) - math.pi
 	local yaw = have + turn * (1 - math.exp(-dt * 14))
 	look = Vector3.new(math.sin(yaw), 0, math.cos(yaw))
-	local act = root:GetAttribute("Pose")
+	local act = root:GetAttribute("Pose") or ""
+	if act ~= actName then
+		actName, actStart = act, os.clock()
+	end
+	local since = os.clock() - actStart
+	local busy = Acts.Time[act] ~= nil
 	squeeze += ((act == "Squeeze" and 1 or 0) - squeeze) * math.min(1, dt * 6)
 	reach += ((act == "Reach" and 1 or 0) - reach) * math.min(1, dt * 9)
 	local v = (pos - lastPos).Magnitude / math.max(dt, 1e-3)
@@ -146,30 +159,35 @@ function View.update(dt: number)
 	local rel = base:PointToObjectSpace(cam)
 	if rel.Magnitude < 40 and not Players.LocalPlayer:GetAttribute("Hidden") and chasing then
 		want = math.clamp(math.atan2(-rel.X, -rel.Z), -1.1, 1.1)
-	elseif View.state == "Work" then
-		want = 0
+	elseif busy then
+		want = Acts.gaze(act, since) -- ровно туда, куда он сейчас видит на сервере
 	elseif walk < 0.2 or View.state == "Search" then
 		want = math.sin(t * 0.9) * 0.9
 	end
 	want += (-1.35 - want) * squeeze -- тело боком, а смотрит вперёд, куда лезет
-	headYaw += (want - headYaw) * math.min(1, dt * 4)
+	headYaw += (want - headYaw) * math.min(1, dt * (busy and 9 or 4))
 
-	local lean = chasing and -0.24 or -0.1
-	local arm = chasing and 1.1 or 0
+	local goal: any = Acts.pose(act, since, chasing)
+	for name, angle in goal do
+		(body :: any)[name] += (angle - (body :: any)[name]) * math.min(1, dt * (name == "snip" and 22 or 7))
+	end
+	local lean, armL0, armR0 = body.lean, body.armL, body.armR
 	lean += (-0.5 - lean) * reach
-	arm += (1.75 - arm) * reach
+	armL0 += (1.75 - armL0) * reach
+	armR0 += (2.2 - armR0) * reach
 	lean += (0.05 - lean) * squeeze
-	arm += (0.25 - arm) * squeeze
+	armL0 += (0.25 - armL0) * squeeze
+	armR0 += (0.3 - armR0) * squeeze
+	if act == "Twirl" then
+		spin = Acts.spin(act, since)
+	else
+		spin = spin % (2 * math.pi) * math.exp(-dt * 8)
+	end
 	base *= CFrame.Angles(0, squeeze * math.pi / 2, 0)
 	local shake = 0
-	local digL, digR = 0, 0
-	if View.state == "Work" then -- склонился над грядкой и подрезает
-		local d = math.sin(t * 2.4)
-		lean, digL, digR = -0.62 + d * 0.05, 0.9, 1 + d * 0.35
-		if d > 0.95 and t - lastDig > 1 then
-			lastDig = t
-			Sounds.play("Rustle", audio, 0.8, 0.8 + math.random() * 0.3)
-		end
+	if (act == "Dig" or act == "Flowers" or act == "Trim") and t > nextRustle then
+		nextRustle = t + 1.5 + math.random() * 1.8
+		Sounds.play("Rustle", audio, act == "Trim" and 1 or 0.7, 0.8 + math.random() * 0.35)
 	end
 	if scare then
 		-- вплотную к камере, лицом к игроку
@@ -180,7 +198,8 @@ function View.update(dt: number)
 		local dist = 5.5 - 3.4 * math.min(1, e / 0.22)
 		local p = c.Position + flat * dist
 		base = CFrame.lookAt(p, p - flat) * CFrame.new(0, -7.35, 0)
-		lean, arm, headYaw, walk = 0, 2.2, 0, 0
+		lean, armL0, armR0, headYaw, walk = 0, 2.2, 2.75, 0, 0
+		body, spin = Acts.pose("", 0, false), 0
 		shake = 0.09
 	end
 	eyeLight.Brightness = scare and 0 or View.state == "Work" and 1.5 or 5 -- в скримере не слепим, лицо должно быть видно
@@ -193,7 +212,7 @@ function View.update(dt: number)
 		b.Enabled = scare == nil and (from + line * along - eye).Magnitude > 7
 	end
 	local bob = CFrame.new(0, math.abs(math.cos(phase)) * 0.22 * walk, 0)
-	local torso = bob * CFrame.Angles(lean + math.sin(t * 1.7) * 0.02, 0, s * 0.05 * walk)
+	local torso = bob * CFrame.Angles(lean + math.sin(t * 1.7) * 0.02, body.twist, s * 0.05 * walk)
 	local pose: { [string]: CFrame } = {
 		LegL = CFrame.Angles(s * 0.62 * walk * (1 - squeeze), 0, -math.max(0, s) * 0.3 * squeeze),
 		LegR = CFrame.Angles(-s * 0.62 * walk * (1 - squeeze), 0, math.max(0, -s) * 0.3 * squeeze),
@@ -204,16 +223,21 @@ function View.update(dt: number)
 	local r = function()
 		return (math.random() - 0.5) * 2 * shake
 	end
-	local headA = CFrame.Angles(-lean * 0.7 + r(), headYaw + r(), math.sin(t * 0.7) * 0.12 + r())
+	local headA = CFrame.Angles(0, headYaw + r(), 0) * CFrame.Angles(-lean * 0.7 + body.pitch + r(), 0, body.tilt + math.sin(t * 0.7) * 0.06 + r())
 	local swing = walk * (1 - squeeze)
-	local armL = CFrame.Angles(-s * 0.45 * swing + arm + digL, 0, -0.06)
-	local armR = CFrame.Angles(s * 0.35 * swing + arm * 1.25 + digR, 0, 0.06)
+	local armL = CFrame.Angles(-s * 0.45 * swing + armL0, 0, body.zL)
+	local armR = CFrame.Angles(s * 0.35 * swing + armR0, 0, body.zR)
 	for i, p in pieces do
 		local c: CFrame
 		if p.limb == "Head" or p.limb == "ArmL" or p.limb == "ArmR" then
 			-- голова и руки едут вместе с корпусом
 			local a = p.limb == "Head" and headA or p.limb == "ArmL" and armL or armR
-			c = jt * torso * jt:ToObjectSpace(p.joint) * a * p.offset
+			local offset = p.offset
+			if p.blade then
+				local hand = p.joint:ToObjectSpace(HAND)
+				offset = hand * CFrame.Angles(spin, 0, 0) * CFrame.Angles(0, 0, p.blade * body.snip) * hand:Inverse() * offset
+			end
+			c = jt * torso * jt:ToObjectSpace(p.joint) * a * offset
 		else
 			c = p.joint * pose[p.limb] * p.offset
 		end
@@ -221,6 +245,7 @@ function View.update(dt: number)
 	end
 	workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 
+	breath.PlaybackSpeed = breathSpeed * (act == "Loom" and 0.86 or 1) -- у шкафа дышит медленно и тяжело
 	local d = (pos - cam).Magnitude
 	local wantV = chasing and d < 80 and Sounds and 0.5 or 0
 	chase.Volume += (wantV - chase.Volume) * math.min(1, dt * 1.5)

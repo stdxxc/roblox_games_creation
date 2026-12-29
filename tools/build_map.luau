@@ -583,7 +583,7 @@ end
 
 ---------------------------------------------------------------- укрытия
 -- cf: точка на полу, -Z смотрит наружу. depth: расстояние до точки выхода
-local hideInfo = {}
+local hideInfo, bushes = {}, {}
 local function hide(cf, kind, label, viewY, viewZ, exitZ, promptY)
 	local m = new("Model", "HideSpot", HideF)
 	m:AddTag("HideSpot")
@@ -594,6 +594,9 @@ local function hide(cf, kind, label, viewY, viewZ, exitZ, promptY)
 	ghost("PromptPart", cf * CFrame.new(0, promptY or 3.5, viewZ), m)
 	ghost("Inside", cf * CFrame.new(0, 3, 0), m)
 	table.insert(hideInfo, { cf = cf, exit = cf * CFrame.new(0, 0, exitZ) })
+	if kind == "Bush" then
+		table.insert(bushes, hideInfo[#hideInfo])
+	end
 	return m
 end
 local function wardrobe(cf)
@@ -2416,6 +2419,37 @@ end
 table.insert(out, "\t},\n\ttight = {")
 for _, s in passages do
 	table.insert(out, `\t\t\{ {s.wide and "wide = true, " or ""}{table.concat(s, ", ")} },`)
+end
+table.insert(out, "\t},\n\tposts = \{ -- где у Садовника есть дела: место, занятие, где стоит (x, y, z) и куда смотрит (x, z)")
+do
+	local posts = {
+		{ "Greenhouse", "Flowers", 84.5, 0, 11, 81, 11 }, { "Greenhouse", "Flowers", 84.5, 0, 19, 81, 19 },
+		{ "Greenhouse", "Flowers", 91.5, 0, 13, 95, 13 }, { "Greenhouse", "Trim", 91.5, 0, 21, 95, 21 },
+		{ "Garden", "Dig", 45, 0, -26, 60, -26 }, { "Garden", "Dig", 60, 0, -16, 60, -21 }, { "Garden", "Dig", 66, 0, -39.5, 66, -36 },
+		{ "Garden", "Look", 60, 0, -7, 60, -3 }, { "Garden", "Twirl", 76, 0, -21, 60, -28 },
+		{ "Shed", "Twirl", 93, 0, -33, 97.4, -33 }, { "Shed", "Look", 92, 0, -22, 92, -14 }, { "Shed", "Listen", 52, 0, 18, 57, 18 },
+		{ "Graves", "Listen", -91, 0, 23, -96, 23 }, { "Graves", "Dig", -79, 0, -29, -79, -24 }, { "Graves", "Look", -59, 0, -25, -70, -20 }, { "Graves", "Twirl", -57, 0, 17, -56, 22 },
+		{ "Hall", "Twirl", -29, 1, 5, -34, 5.5 }, { "Hall", "Look", -25, 1, -7, -24, -12 }, { "Hall", "Listen", 21, 1, -7, 22, -10 }, { "Hall", "Look", 25, 1, 13, 30, 13 },
+		{ "Upstairs", "Look", -33, 14, 7, -36, 7 }, { "Upstairs", "Twirl", 33, 14, -13, 36, -13 }, { "Upstairs", "Listen", -1, 14, 17, 0, 6 },
+		{ "Attic", "Listen", -21, 27, 5, -30, 5 }, { "Attic", "Look", 21, 27, 5, 10, 5 },
+		{ "Maze", "Look", 0, 0, 169, 0, 175 },
+	}
+	for _, q in { { 2, 2 }, { 12, 2 }, { 4, 5 }, { 10, 6 }, { 2, 9 }, { 12, 10 }, { 7, 11 } } do -- стрижёт изгородь
+		for _, d in dirs do
+			if hasWall(q[1], q[2], d) then
+				table.insert(posts, { "Maze", "Trim", cx(q[1]), 0, cz(q[2]), cx(q[1]) + d[1] * 6, cz(q[2]) + d[2] * 6 })
+				break
+			end
+		end
+	end
+	for i, b in bushes do -- и кусты, в которых можно прятаться
+		if i % 2 == 1 then
+			table.insert(posts, { "Maze", "Trim", b.exit.X, 0, b.exit.Z, b.cf.X, b.cf.Z })
+		end
+	end
+	for _, s in posts do
+		table.insert(out, `\t\t\{ "{s[1]}", "{s[2]}", {table.concat(s, ", ", 3)} },`)
+	end
 end
 table.insert(out, "\t},\n\tlayers = {")
 for l = 1, 3 do
