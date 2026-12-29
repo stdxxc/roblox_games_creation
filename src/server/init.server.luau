@@ -302,7 +302,9 @@ local function leaveHide(plr: Player, dragged: boolean?)
 			root.Anchored = false
 		end
 	end
-	Net:FireClient(plr, "Unhide")
+	if not dragged then
+		Net:FireClient(plr, "Unhide") -- вытащенный остаётся внутри, пока у него не начнётся сцена
+	end
 end
 
 for _, m in CollectionService:GetTagged("HideSpot") do
@@ -612,7 +614,14 @@ function onCatch(plr: Player)
 		return
 	end
 	plr:SetAttribute("Caught", true)
-	if hideOf[plr] then
+	local spot = hideOf[plr]
+	local hid = spot and { kind = spot.model:GetAttribute("Kind"), at = spot.model.Inside.CFrame * CFrame.new(0, -3, 0) } or nil
+	local longer = hid and 1 or 0 -- вытаскивает дольше, чем просто хватает
+	if hid then
+		gardener:SetAttribute("Grab", true)
+		task.delay(1.8, function()
+			gardener:SetAttribute("Grab", nil)
+		end)
 		leaveHide(plr, true)
 	end
 	local root = rootOf(plr)
@@ -626,14 +635,14 @@ function onCatch(plr: Player)
 	else
 		State:SetAttribute("Lives", lives - 1)
 	end
-	Net:FireClient(plr, "Caught", out, math.max(0, lives - 1))
+	Net:FireClient(plr, "Caught", out, math.max(0, lives - 1), hid)
 	for _, other in inRun() do
 		if other ~= plr then
 			Net:FireClient(other, "Toast", out and `{plr.DisplayName} остаётся в саду` or `Садовник поймал: {plr.DisplayName}`)
 		end
 	end
 	local id = runId
-	task.delay(Config.RespawnDelay, function()
+	task.delay(Config.RespawnDelay + longer, function()
 		if id ~= runId then
 			return
 		end
@@ -644,7 +653,7 @@ function onCatch(plr: Player)
 		end
 	end)
 	if out then
-		task.delay(2.5, function()
+		task.delay(2.5 + longer, function()
 			if id == runId then
 				checkEnd()
 			end

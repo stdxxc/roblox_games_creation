@@ -18,6 +18,7 @@ local Weather = require(script:WaitForChild("Weather"))
 local Hands = require(script.Hands)
 local Gardener = require(script:WaitForChild("GardenerView"))
 local World = require(script:WaitForChild("World"))
+local Pull = require(script:WaitForChild("Pull"))
 local Steps = require(script:WaitForChild("Steps"))
 local HubView = require(script:WaitForChild("HubView"))
 if not game:IsLoaded() then
@@ -300,6 +301,21 @@ local function watchMates()
 	fitButton("NextMate", -200, -150)
 end
 
+---------------------------------------------------------------- вытаскивают из укрытия
+local function dragged(hid: any): boolean
+	if not hid or not Gardener.rigged() or not Pull.start(hid.kind, hid.at, map, function(name, volume, pitch)
+		Sounds.play(name, nil, volume, pitch)
+	end) then
+		return false
+	end
+	task.wait(Pull.length(hid.kind))
+	UI.cutBlack()
+	Pull.stop()
+	Gardener.stage = nil
+	ghost(plr, 0)
+	return true
+end
+
 ---------------------------------------------------------------- персонаж
 local function onCharacter(ch: Model)
 	hum = ch:WaitForChild("Humanoid") :: Humanoid
@@ -309,6 +325,7 @@ local function onCharacter(ch: Model)
 	prepId += 1
 	stopWatching()
 	Gardener.endScare()
+	Pull.stop()
 	unhide()
 	UI.closeNote()
 	workspace.CurrentCamera.CameraSubject = hum
@@ -420,16 +437,18 @@ local handlers: { [string]: (...any) -> () } = {
 		UI.toast("Калитка открыта. Он знает.", 5)
 		task.spawn(Weather.strike, true)
 	end,
-	Caught = function(out, left)
+	Caught = function(out, left, hid)
 		UI.closeNote()
 		UI.showHud(false)
 		local cam = workspace.CurrentCamera
 		scareCam, scareStart = cam.CFrame, os.clock()
 		unhide()
 		cam.CameraType = Enum.CameraType.Scriptable
-		Gardener.jumpscare(scareCam :: CFrame)
-		Sounds.play("Scream")
-		task.wait(1.25)
+		if not dragged(hid) then
+			Gardener.jumpscare(scareCam :: CFrame)
+			Sounds.play("Scream")
+			task.wait(1.25)
+		end
 		UI.cutBlack()
 		if out then
 			UI.card("ВЫ ОСТАЛИСЬ В САДУ", "Возрождений больше нет.", UI.RED)
@@ -530,11 +549,17 @@ tint.Parent = Lighting
 
 RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local cam = workspace.CurrentCamera
+	local scene = Pull.step(dt)
+	Gardener.stage = scene
 	Gardener.update(dt)
+	Pull.face = scene and Gardener.face or nil
 
 	local mate = watched
 	if warm then
 		cam.CFrame = warm
+	elseif scene then
+		cam.CFrame = scene.cam
+		ghost(plr, 1) -- своё тело стоит у выхода и загородило бы Садовника
 	elseif watching and not scareCam then
 		local ch = mate and mate.Character
 		local head = ch and ch:FindFirstChild("Head") :: BasePart?
@@ -590,15 +615,15 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	UI.stamina(stamina / Config.StaminaMax)
 
 	-- фонарик немного отстаёт от взгляда и сбоит рядом с Садовником
-	local c = cam.CFrame
+	local c = scene and scene.lamp or cam.CFrame
 	local goal = c * CFrame.new(0.5, -0.5, 0)
 	torch.CFrame = torch.CFrame:Lerp(goal, 1 - math.exp(-dt * 14)).Rotation + goal.Position
 	local dist = (Gardener.position + Vector3.new(0, 4, 0) - c.Position).Magnitude
 	local awake = inRun() and Gardener.awake()
 	local glitch = awake and dist < 26 and math.noise(os.clock() * 9, 3.3) > 0.12
-	beam.Enabled = (torchOn and inRun() and not view and not glitch and not watching) or scareCam ~= nil
+	beam.Enabled = (torchOn and inRun() and not view and not glitch and not watching) or (scareCam ~= nil and not (scene and scene.dark))
 	spill.Enabled = beam.Enabled
-	halo.Enabled = inRun() and not view
+	halo.Enabled = inRun() and not view and not (scene and scene.dark)
 
 	-- близость опасности: сердце, цвет, виньетка
 	local near = awake and math.clamp(1 - (dist - 8) / 42, 0, 1) or 0

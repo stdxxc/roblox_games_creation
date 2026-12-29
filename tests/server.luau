@@ -124,6 +124,7 @@ P("Spawn", Hub, 0, 1, -1406) P("Door", Hub, 0, 5, -1390) P("Journal", Hub, 0, 4,
 local h = json.hides[1]
 local hide = new("Model", "Hide", Map)
 for _, n in { "PromptPart", "Exit", "Inside", "View" } do P(n, hide, h[1], h[2] + 3, h[3]) end
+hide:SetAttribute("Kind", "Closet")
 hide:AddTag("HideSpot")
 local shared = new("Folder", "Shared", Storage)
 local modules = { Config = load("src/shared/Config.luau"), Nav = load("src/shared/Nav.luau"), Rules = load("src/shared/Rules.luau"), Acts = load("src/shared/Acts.luau"), NavData = load("src/shared/NavData.luau"), Sight = false, MonsterBrain = load("src/server/MonsterBrain.luau") }
@@ -292,6 +293,24 @@ local lives = S("Lives")
 check(getCaught(a) and S("Lives") == lives - 1, "поимка не сняла возрождение")
 run(Config.RespawnDelay + 0.5)
 check(not a:GetAttribute("Caught") and where(a) == "сад", "не возродился в саду")
+-- прячется у него на глазах: вытаскивает, и клиент узнаёт откуда
+local seen = run(90, function()
+	root(a).CFrame = hide.Exit.CFrame
+	return gardener:GetAttribute("State") == "Chase"
+end)
+check(seen, "не заметил игрока у укрытия")
+heard[a] = {}
+hide.PromptPart.ProximityPrompt.Triggered:Fire(a)
+check(a:GetAttribute("Hidden") and said(a, "Hide"), "не спрятался")
+check(run(30, function() return a:GetAttribute("Caught") == true end), "не вытащил из укрытия")
+local got = said(a, "Caught")
+check(got and got[4] and got[4].kind == "Closet" and (got[4].at.Position - hide.Inside.Position + V3.new(0, 3, 0)).Magnitude < 0.01, "клиент не узнал, из какого укрытия вытащили")
+check(not said(a, "Unhide"), "камера вышла из укрытия до сцены")
+check(gardener:GetAttribute("Grab") == true, "остальные не увидят, что он кого-то тащит")
+run(Config.RespawnDelay + 0.2)
+check(a:GetAttribute("Caught"), "возродился, не дождавшись конца сцены")
+run(1.2)
+check(not a:GetAttribute("Caught") and not a:GetAttribute("Hidden") and where(a) == "сад" and not gardener:GetAttribute("Grab"), "не возродился после сцены")
 act(a, "Quit")
 run(0.2)
 check(S("Phase") == "Hub" and where(a) == "сторожка", "выход в сторожку не сработал")

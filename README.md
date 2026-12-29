@@ -80,3 +80,5 @@
 ## Модель Садовника
 
 `tools/blender/gardener.py` строит модель и скелет, `bake.py` запекает текстуры и сохраняет FBX, `anim.py` содержит движения. Тот же расчёт движений для игры лежит в `src/client/GardenerRig.luau`; `tests/rig.luau` сверяет их по образцу `tests/rig.json` (пишет `dump.py`). Номер загруженной модели — `Config.GardenerModel`, 0 возвращает прежнюю фигуру из деталей.
+
+Сцены, где он вытаскивает игрока из укрытия, лежат в `src/client/Pull.luau`; `tests/pull.luau` прогоняет их на карте, `tools/blender/pull.py` рисует кадры глазами игрока, `tests/hides.luau` проверяет укрытия в готовом файле игры.

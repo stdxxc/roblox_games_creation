@@ -593,7 +593,7 @@ local function hide(cf, kind, label, viewY, viewZ, exitZ, promptY)
 	ghost("Exit", cf * CFrame.new(0, 3, exitZ), m)
 	ghost("PromptPart", cf * CFrame.new(0, promptY or 3.5, viewZ), m)
 	ghost("Inside", cf * CFrame.new(0, 3, 0), m)
-	table.insert(hideInfo, { cf = cf, exit = cf * CFrame.new(0, 0, exitZ) })
+	table.insert(hideInfo, { kind = kind, cf = cf, exit = cf * CFrame.new(0, 0, exitZ) })
 	if kind == "Bush" then
 		table.insert(bushes, hideInfo[#hideInfo])
 	end
@@ -2581,13 +2581,14 @@ for _, e in all do
 		})
 	end
 end
-local hd = {}
+local hd, dens = {}, {}
 for _, h in hideInfo do
+	table.insert(dens, { kind = h.kind, cf = { h.cf:GetComponents() } })
 	table.insert(hd, { h.exit.X, h.exit.Y, h.exit.Z })
 end
 local gs = {}
 for _, p in Map.GardenSpots:GetChildren() do
 	table.insert(gs, { p.CFrame.X, 0, p.CFrame.Z })
 end
-fs.writeFile("build/map.json", serde.encode("json", { parts = dump, spots = spots, hides = hd, garden = gs }))
+fs.writeFile("build/map.json", serde.encode("json", { parts = dump, spots = spots, hides = hd, dens = dens, garden = gs }))
 print(`Деталей: {#dump}, укрытий: {#hd}, точек ключей: {#spots}`)

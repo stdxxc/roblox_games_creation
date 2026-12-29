@@ -21,6 +21,7 @@ local actName, actStart, spin = "", 0, 0
 local body = Acts.pose("", 0, false) -- текущие углы тела, плавно идут к нужным
 local rig: any = nil -- скелет новой модели; пока её нет, двигается фигура из деталей
 local bones: { Bone } = {}
+local lit: boolean? = nil -- светили ли глаза до сцены
 local HAND = CFrame.new(1.42, 2.1, -0.2) -- пальцы правой руки: вокруг них крутятся ножницы
 local eyeLight: SpotLight
 local eyeBeams: { Beam } = {}
@@ -101,6 +102,8 @@ local function wear(source: Model)
 end
 
 View.position = Vector3.new(0, -999, 0)
+View.stage = nil :: any -- кадр сцены вытаскивания (Pull.luau): пока он есть, тело стоит по нему
+View.face = nil :: CFrame?
 View.state = "Idle"
 
 function View.start()
@@ -181,6 +184,10 @@ function View.awake(): boolean
 	return View.state ~= "Idle" and View.state ~= "Garden" and View.state ~= "Work"
 end
 
+function View.rigged(): boolean
+	return rig ~= nil
+end
+
 function View.jumpscare(cam: CFrame)
 	scare = { cam = cam, start = os.clock() }
 end
@@ -205,6 +212,9 @@ function View.update(dt: number)
 	local yaw = have + turn * (1 - math.exp(-dt * 14))
 	look = Vector3.new(math.sin(yaw), 0, math.cos(yaw))
 	local act = root:GetAttribute("Pose") or ""
+	if act == "" and root:GetAttribute("Grab") then
+		act = "Reach" -- кого-то вытаскивает: так это видят остальные
+	end
 	if act ~= actName then
 		actName, actStart = act, os.clock()
 	end
@@ -299,12 +309,22 @@ function View.update(dt: number)
 	if rig then
 		-- вдогонку без погони шаги реже, зато шире
 		local gait = (scare or squeeze > 0.5) and 0 or chasing and walk or math.max(walk, math.min(1.3, speed / 8))
-		local turned, lift, eyes = rig:step({ act = act, t = scare and os.clock() - scare.start or since, clock = t, phase = phase, walk = gait, chase = chasing, yaw = headYaw, scare = scare ~= nil }, dt)
+		local stage = View.stage
+		if stage then
+			base = stage.base
+		end
+		local turned, lift, eyes = rig:step(stage and { act = stage.act, t = stage.t, clock = stage.t, phase = 0, walk = 0, chase = false, yaw = 0, k = stage.k, grab = stage.grab, hands = stage.hands } or { act = act, t = scare and os.clock() - scare.start or since, clock = t, phase = phase, walk = gait, chase = chasing, yaw = headYaw, scare = scare ~= nil }, dt)
 		for i, b in bones do
 			b.Transform = turned[i]
 		end
 		local face = eyes[1]:Lerp(eyes[2], 0.5)
-		if scare then -- глаза ровно напротив камеры
+		View.face = base * face
+		if stage and lit == nil then
+			lit, eyeLight.Enabled = eyeLight.Enabled, false -- вплотную не слепим
+		elseif not stage and lit ~= nil then
+			eyeLight.Enabled, lit = lit, nil
+		end
+		if scare and not stage then -- глаза ровно напротив камеры
 			base = base * CFrame.new(0, 7.35, 0) * CFrame.new(-face.Position) * CFrame.new((math.random() - 0.5) * shake, (math.random() - 0.5) * shake, -0.8)
 		end
 		workspace:BulkMoveTo(parts, { base * CFrame.new(0, lift, 0) * rig.back, base * face * CFrame.new(0, 0, -0.25), base * eyes[1], base * eyes[2] }, Enum.BulkMoveMode.FireCFrameChanged)

@@ -5,7 +5,7 @@ local Rig = {}
 Rig.__index = Rig
 
 type Pose = { [string]: { number } }
-export type State = { act: string, t: number, clock: number, phase: number, walk: number, chase: boolean, yaw: number, scare: boolean? }
+export type State = { act: string, t: number, clock: number, phase: number, walk: number, chase: boolean, yaw: number, scare: boolean?, k: number?, grab: boolean?, hands: { [string]: { at: Vector3, w: number } }? }
 
 local sin, cos, abs, max, min, pi = math.sin, math.cos, math.abs, math.max, math.min, math.pi
 local SIDES = { L = 1, R = -1 }
@@ -119,7 +119,55 @@ local function chasing(t: number, ph: number, w: number): Pose
 	return p
 end
 
-local ACTS: { [string]: (number) -> Pose } = {
+-- k — насколько он уже склонился, grab — схватил
+local function pull(p: Pose, t: number, k: number, grab: boolean?)
+	add(p, "ArmR", -40 - 62 * k, 6 - 34 * k, 0)
+	add(p, "ForeR", -52, 0, 0)
+	add(p, "HandR", 24, 0, 0)
+	add(p, "Shears", 26, 0, 0)
+	curl(p, "L", grab and 34 or -20, grab and 40 or 4)
+	blades(p, grab and 8 + 12 * abs(sin(t * 11)) or 16)
+end
+
+local ACTS: { [string]: (number, State) -> Pose } = {
+	-- вытаскивает из укрытия: стоя (шкаф, куст), из-под кровати, склонившись над крышкой (саркофаг, бочка)
+	PullStand = function(t, s)
+		local p, k = stance(t, 1.15), s.k or 0
+		add(p, "Spine1", 7 * k, 0, 0)
+		add(p, "Spine2", 6 * k, 0, 0)
+		add(p, "Neck", 3 * k, 0, 0)
+		add(p, "Head", -13 * k, 13 * k, 0)
+		pull(p, t, k, s.grab)
+		return p
+	end,
+	PullLow = function(t, s)
+		local p, k = stance(t, 1), s.k or 0
+		add(p, "Pelvis", 62 * k, 0, 0)
+		add(p, "Spine1", 24 * k, 0, 0)
+		add(p, "Spine2", 10 * k, 0, 0)
+		add(p, "Neck", -26 * k, 0, 0)
+		add(p, "Head", -72 * k, 20 * k, 0)
+		for n in SIDES do
+			add(p, "Thigh" .. n, -58 * k + (n == "L" and -6 or 6) * k, 0, 0)
+			add(p, "Shin" .. n, 82 * k, 0, 0)
+			add(p, "Foot" .. n, 24 * k, 0, 0)
+		end
+		pull(p, t, k * 0.35, s.grab)
+		return p
+	end,
+	PullOver = function(t, s)
+		local p, k = stance(t, 1.1), s.k or 0
+		add(p, "Pelvis", 16 * k, 0, 0)
+		add(p, "Spine1", 18 * k, 0, 0)
+		add(p, "Spine2", 16 * k, 0, 0)
+		add(p, "Neck", 8 * k, 0, 0)
+		add(p, "Head", 6 * k, 12 * k, 0)
+		add(p, "ThighL", -26 * k, 0, 0)
+		add(p, "ThighR", -12 * k, 0, 0)
+		add(p, "ShinL", 16 * k, 0, 0)
+		pull(p, t, k, s.grab)
+		return p
+	end,
 	Twirl = function(t)
 		local p = stance(t, 0.8)
 		local u = math.clamp((t % 3.2 - 0.5) / 2, 0, 1)
@@ -287,7 +335,7 @@ end
 
 function Rig.goal(s: State): Pose
 	local act = s.scare and ACTS.Scare or ACTS[s.act]
-	local p = act and act(s.t) or (s.chase and chasing or walking)(s.clock, s.phase, s.walk)
+	local p = act and act(s.t, s) or (s.chase and chasing or walking)(s.clock, s.phase, s.walk)
 	if s.walk > 0.05 and act and s.act ~= "Squeeze" and s.act ~= "Reach" and not s.scare then
 		legs(p, s.phase, 25, 42, 0, s.walk) -- занят, но ещё переступает на месте
 	end
@@ -339,6 +387,16 @@ function Rig.new(list: { { name: string, parent: number?, cf: CFrame } }): any
 	return self
 end
 
+-- кратчайший поворот от одного направления к другому
+local function arc(a: Vector3, b: Vector3): CFrame
+	local u, v = a.Unit, b.Unit
+	local axis = u:Cross(v)
+	if axis.Magnitude < 1e-4 then
+		return CFrame.new()
+	end
+	return CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(u:Dot(v), -1, 1)))
+end
+
 -- Возвращает сдвиги костей, подъём тела и глаза. dt = nil — сразу в позу, без перехода.
 function Rig.step(self: any, s: State, dt: number?): ({ CFrame }, number, { CFrame })
 	local goal = Rig.goal(s)
@@ -349,10 +407,11 @@ function Rig.step(self: any, s: State, dt: number?): ({ CFrame }, number, { CFra
 			a[1] = (a[1] + 180) % 360 - 180 -- ножницы могли не докрутиться
 		end
 	end
-	self.mix = min(1, self.mix + (dt or 1) / (key == "Reach" and 0.12 or key == "chase" and 0.22 or 0.38))
+	self.mix = min(1, self.mix + (dt or 1) / (s.hands and 0.05 or key == "Reach" and 0.12 or key == "chase" and 0.22 or 0.38))
 	local k = self.mix * self.mix * (3 - 2 * self.mix)
 	local cur: Pose = {}
 	local out, spin, pos = table.create(#self.list), table.create(#self.list), table.create(#self.list)
+	local bend: { [number]: CFrame } = {} -- повороты, заданные не позой, а целью для кисти
 	for i, b in self.list do
 		local g, f = goal[b.name], k < 1 and self.from[b.name] or nil
 		local x, y, z = 0, 0, 0
@@ -387,6 +446,42 @@ function Rig.step(self: any, s: State, dt: number?): ({ CFrame }, number, { CFra
 	for foot, ends in SOLES do
 		for _, p in ends do
 			low = min(low, point(foot, p).Y)
+		end
+	end
+	if s.act == "PullLow" then -- стоит на коленях
+		for n, side in SIDES do
+			low = min(low, point("Shin" .. n, Vector3.new(-side * 0.4, 2.2, -0.32)).Y)
+		end
+	end
+	if s.hands then
+		for n, h in s.hands do
+			local a, f, w = self.at["Arm" .. n], self.at["Fore" .. n], self.at["Hand" .. n]
+			local from = pos[a]
+			local to = pos[w]:Lerp(h.at + Vector3.yAxis * low, h.w) - from
+			local l1, l2 = (self.spot[f] - self.spot[a]).Magnitude, (self.spot[w] - self.spot[f]).Magnitude
+			local d = math.clamp(to.Magnitude, abs(l1 - l2) + 0.1, (l1 + l2) * 0.995)
+			local dir = to.Unit
+			-- локоть смотрит вниз и наружу
+			local pole = Vector3.new(-SIDES[n] * 0.7, -1, 0.15)
+			pole = (pole - dir * pole:Dot(dir)).Unit
+			local x = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+			local elbow = dir * x + pole * math.sqrt(max(0, l1 * l1 - x * x))
+			local up = arc(self.spot[f] - self.spot[a], elbow) :: CFrame
+			local fore = arc(self.spot[w] - self.spot[f], dir * d - elbow) :: CFrame
+			bend[a] = spin[self.list[a].parent]:Inverse() * up
+			bend[f] = up:Inverse() * fore
+		end
+		for i, b in self.list do
+			local up = b.parent
+			if up then
+				local m = self.turn[i]
+				local r = bend[i] or m * out[i] * m:Inverse()
+				if bend[i] then
+					out[i] = m:Inverse() * r * m
+				end
+				spin[i] = spin[up] * r
+				pos[i] = pos[up] + spin[up] * (self.spot[i] - self.spot[up])
+			end
 		end
 	end
 	local eyes = {}
