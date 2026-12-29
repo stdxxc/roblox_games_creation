@@ -143,6 +143,7 @@ P("Shaft", new("Model", "Key", new("Folder", "Props", Storage)), 0, 0, 0)
 local Players = new("Players")
 local heard = {} -- что сервер сказал каждому
 function M:GetPlayers() return self:GetChildren() end
+function M:GetPlayerByUserId(id) for _, p in self:GetChildren() do if p.UserId == id then return p end end return nil end
 function M:GetJoinData() return { TeleportData = self._p.Teleport } end
 function M:LoadCharacterAsync()
 	local ch = new("Model", self.Name)
