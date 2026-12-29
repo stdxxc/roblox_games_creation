@@ -11,6 +11,7 @@ ROOTS = {
 # строки, которые в плейсе уже переведены: чтобы соседняя правка не считалась конфликтом
 SAID = {
     'prompt(n, "Прочитать", Config.Notes[id].Title, 7)': 'prompt(n, "Read", Config.Notes[id].Title.en, 7)',
+    'prompt(model.PromptPart, "Спрятаться", ': 'prompt(model.PromptPart, "Hide", ',
     'prompt(key.Shaft, "Взять", "Ржавый ключ", 9)': 'prompt(key.Shaft, "Take", "Rusty Key", 9)',
 }
 LIGHT = {"Brightness", "Range", "Angle", "Color", "Density", "Haze", "Glare", "Ambient", "OutdoorAmbient", "ExposureCompensation", "FogEnd", "FogStart", "Contrast", "Saturation", "TintColor", "Intensity"}
