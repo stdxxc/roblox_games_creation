@@ -1,8 +1,8 @@
 -- Внешний вид Садовника: сглаживание позиции, походка, шаги, дыхание, скример.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Acts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Acts"))
 local Rig = require(script.Parent.GardenerRig)
+local Acts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Acts"))
 local Sounds = require(script.Parent.Sounds)
 
 local View = {}
