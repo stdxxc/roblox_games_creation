@@ -8,6 +8,11 @@ ROOTS = {
     "/ServerScriptService:ServerScriptService/Server:Script/": "server",
     "/StarterPlayer:StarterPlayer/StarterPlayerScripts:StarterPlayerScripts/Client:LocalScript/": "client",
 }
+# строки, которые в плейсе уже переведены: чтобы соседняя правка не считалась конфликтом
+SAID = {
+    'prompt(n, "Прочитать", Config.Notes[id].Title, 7)': 'prompt(n, "Read", Config.Notes[id].Title.en, 7)',
+    'prompt(key.Shaft, "Взять", "Ржавый ключ", 9)': 'prompt(key.Shaft, "Take", "Rusty Key", 9)',
+}
 LIGHT = {"Brightness", "Range", "Angle", "Color", "Density", "Haze", "Glare", "Ambient", "OutdoorAmbient", "ExposureCompensation", "FogEnd", "FogStart", "Contrast", "Saturation", "TintColor", "Intensity"}
 LIGHTS = {"PointLight", "SpotLight", "SurfaceLight", "Lighting", "Atmosphere", "ColorCorrectionEffect", "BloomEffect"}
 TOKEN = re.compile(r'<Item class="([^"]+)"[^>]*>|</Item>|<Properties>|</Properties>|<!\[CDATA\[.*?\]\]>', re.S)
@@ -69,6 +74,9 @@ def nums(s):
 
 
 def merge(user, base, new, name):
+    for a, b in SAID.items():
+        if b in user:
+            base, new = base.replace(a, b), new.replace(a, b)
     with tempfile.TemporaryDirectory() as d:
         for n, s in (("user", user), ("base", base), ("new", new)):
             open(os.path.join(d, n), "w", encoding="utf-8", newline="\n").write(s)
