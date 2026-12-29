@@ -14,6 +14,7 @@ local Rules = require(Shared.Rules)
 local Sight = require(Shared.Sight)
 local Brain = require(script.MonsterBrain)
 local Analytics = require(script.Analytics)
+local Lobby = require(script.Lobby)
 local Props = ReplicatedStorage:WaitForChild("Props")
 local Map: any = workspace:WaitForChild("Map")
 local Hub: any = workspace:WaitForChild("Hub")
@@ -40,7 +41,6 @@ State:SetAttribute("Lives", 0) -- общий запас возрождений
 State:SetAttribute("GateOpen", false)
 State:SetAttribute("Night", Config.DefaultNight) -- ночь идущего забега
 State:SetAttribute("Mode", "Solo") -- режим идущего забега
-State:SetAttribute("Leader", 0) -- UserId того, кто собрал отряд в сторожке
 State.Parent = ReplicatedStorage
 -- Атрибуты игрока: Night, Mode — его выбор в сторожке; InRun — участвует в забеге;
 -- Caught — пойман и ждёт; Out — возрождений не осталось; Escaped — сбежал; Hidden, Crouch, Flash.
@@ -534,33 +534,10 @@ local function spawnAt(plr: Player, where: SpawnLocation)
 	end
 end
 
--- кто сейчас в сторожке записан в отряд
-local function party(): { Player }
-	local out = {}
-	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Mode") == "Party" and not p:GetAttribute("InRun") then
-			table.insert(out, p)
-		end
-	end
-	return out
-end
--- главный — тот, кто собрал отряд; ушёл — передаём следующему
-local function syncLeader()
-	local list = party()
-	local lead = State:GetAttribute("Leader")
-	for _, p in list do
-		if p.UserId == lead then
-			return
-		end
-	end
-	State:SetAttribute("Leader", list[1] and list[1].UserId or 0)
-end
-
 local function toHub(plr: Player)
 	for _, a in { "InRun", "Escaped", "Out" } do
 		plr:SetAttribute(a, nil)
 	end
-	syncLeader() -- если главный вышел посреди забега, отряду нужен новый
 	spawnAt(plr, hubSpawn)
 end
 
@@ -750,10 +727,6 @@ local function escaped(plr: Player)
 end
 
 ---------------------------------------------------------------- сторожка: выбор ночи, отряд, выход в сад
-local function isLeader(plr: Player): boolean
-	return State:GetAttribute("Leader") == plr.UserId
-end
-
 -- Сад в этом сервере один. Если он занят, желающие уезжают на отдельный сервер и начинают там.
 local departing: { [Player]: boolean } = {}
 local function depart(list: { Player }, night: number, mode: string)
@@ -789,42 +762,23 @@ local function depart(list: { Player }, night: number, mode: string)
 	end)
 end
 
-local lastStart: { [Player]: number } = {}
-local function goOut(plr: Player)
-	if plr:GetAttribute("InRun") or departing[plr] or not plr:GetAttribute("Loaded") or os.clock() - (lastStart[plr] or 0) < 1.5 then
-		return
-	end
-	lastStart[plr] = os.clock()
-	local mode, list = "Solo", { plr }
-	if plr:GetAttribute("Mode") == "Party" then
-		if not isLeader(plr) then
-			Net:FireClient(plr, "Toast", "Only the party leader can open the door.")
-			return
+Lobby.start({
+	hub = Hub, config = Config, feet = feetOf,
+	free = function(plr)
+		return plr:GetAttribute("Loaded") == true and not plr:GetAttribute("InRun") and not departing[plr]
+	end,
+	tell = function(plr, text, args)
+		Net:FireClient(plr, "Toast", text, args)
+	end,
+	entered = Analytics.circle,
+	go = function(list, night, mode)
+		if State:GetAttribute("Phase") == "Hub" then
+			task.spawn(startRun, list, night, mode)
+		else
+			depart(list, night, mode)
 		end
-		mode, list = "Party", {}
-		for _, p in party() do
-			if not p:GetAttribute("Loaded") then
-				Net:FireClient(plr, "Toast", "{name} is still loading", { name = p.DisplayName })
-				return
-			end
-			table.insert(list, p)
-		end
-	end
-	local night = plr:GetAttribute("Night") :: number
-	if State:GetAttribute("Phase") == "Hub" then
-		startRun(list, night, mode)
-	else
-		depart(list, night, mode)
-	end
-end
-
-prompt(Hub.Door, "Go Outside", "Door", 9).Triggered:Connect(goOut)
-prompt(Hub.Journal, "Open", "Garden Journal", 8).Triggered:Connect(function(plr)
-	if not plr:GetAttribute("InRun") then
-		Net:FireClient(plr, "Journal")
-		Analytics.journal(plr)
-	end
-end)
+	end,
+})
 
 Act.OnServerEvent:Connect(function(plr, what, value)
 	if what == "LeaveHide" then
@@ -851,18 +805,8 @@ Act.OnServerEvent:Connect(function(plr, what, value)
 		return
 	elseif what == "Night" then
 		plr:SetAttribute("Night", Rules.night(value))
-	elseif what == "Mode" and value == "Solo" then
-		plr:SetAttribute("Mode", "Solo")
-		syncLeader()
-	elseif what == "Mode" and value == "Party" and plr:GetAttribute("Mode") ~= "Party" then
-		if #party() >= Config.Party.Max then
-			Net:FireClient(plr, "Toast", "The party is full.")
-			return
-		end
-		plr:SetAttribute("Mode", "Party")
-		syncLeader()
-	elseif what == "Start" then
-		goOut(plr)
+	else
+		Lobby.act(plr, what, value)
 	end
 end)
 
@@ -880,7 +824,6 @@ local function arrive(plr: Player)
 	local night = Rules.night(data.night)
 	local mode = data.mode == "Party" and "Party" or "Solo"
 	plr:SetAttribute("Night", night)
-	plr:SetAttribute("Mode", mode)
 	if arrival then
 		return
 	end
@@ -917,10 +860,8 @@ end
 
 local function onPlayer(plr: Player)
 	Analytics.join(plr, playedBefore(plr))
-	plr:SetAttribute("Mode", "Solo")
 	plr:SetAttribute("Night", Rules.night(Config.DefaultNight))
 	arrive(plr)
-	syncLeader()
 	plr.CharacterAdded:Connect(function(ch)
 		local hum = ch:WaitForChild("Humanoid") :: Humanoid
 		hum.Died:Connect(function() -- упал под карту и т. п.: просто возвращаем
@@ -943,10 +884,9 @@ Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(plr)
 	Analytics.leave(plr, whereabouts(plr), departing[plr] == true)
 	freeSpot(plr)
-	immuneUntil[plr], ready[plr], departing[plr], lastStart[plr] = nil, nil, nil, nil
+	immuneUntil[plr], ready[plr], departing[plr] = nil, nil, nil
+	Lobby.gone(plr)
 	plr:SetAttribute("InRun", nil)
-	plr:SetAttribute("Mode", "Solo")
-	syncLeader()
 	checkEnd()
 end)
 sleepGardener()

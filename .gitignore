@@ -1,3 +1,5 @@
 build/map.json
 __pycache__/
 build/decor.json
+build/hub.json
+build/hubdecor.json

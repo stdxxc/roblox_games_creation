@@ -1,5 +1,5 @@
 """Виды карты: python tools/blender/map.py kit.blend папка old|new высота вид,вид,...
-Берёт build/map.json и build/decor.json. Свет приблизительный: лампы карты, луна и слабое небо."""
+HUB=1 — виды сторожки. Берёт build/map.json и build/decor.json (у сторожки hub.json и hubdecor.json). Свет приблизительный: лампы карты, луна и слабое небо."""
 import json, math, os, sys
 import bpy
 from mathutils import Matrix, Vector
@@ -13,8 +13,14 @@ VIEWS = {  # откуда, куда
     "living": ((-14, 6.3, 8), (-31, 3.5, 16)), "dining": ((-14, 6.3, -4), (-28, 3.5, -14)), "library": ((15, 6.3, 21), (32, 4.5, 8)), "bed": ((-17, 19.3, 9), (-34, 15.5, 21)),
     "attic": ((-8, 32.3, 4), (-20, 29.5, 12)), "bath": ((18, 19.5, -8), (32, 15, -20)), "kids": ((-15, 19.5, -4), (-32, 16, -20)), "hall": ((5, 6.3, 19), (6, 5, -8)),
 }
-data = json.load(open("build/map.json"))
-deco = json.load(open("build/decor.json"))
+HUB = os.environ.get("HUB")
+if HUB:
+    VIEWS = {k: tuple((x, y + 1, z - 1400) for x, y, z in v) for k, v in {
+        "spawn": ((0, 5.5, -14.5), (0, 6, 10)), "left": ((-4, 5.5, -9), (-18, 5.5, 8)), "right": ((4, 5.5, -9), (18, 5.5, 4)), "back": ((0, 5.5, 8), (0, 5.5, -22)),
+        "corner": ((-3, 5.5, -4), (-22, 3, -20)), "duo": ((-6, 5.5, 4), (-11, 6, 17)), "party": ((10, 5.5, 2), (20, 6, 10)), "top": ((0, 60, -30), (0, 0, 2)), "crates": ((4, 5.5, -6), (20, 3.5, -20)),
+    }.items()} | {"bush": ()}
+data = json.load(open("build/hub.json" if HUB else "build/map.json"))
+deco = json.load(open("build/hubdecor.json" if HUB else "build/decor.json"))
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(blend))
 s = bpy.context.scene
 W = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -155,9 +161,12 @@ for v in want:
         bpy.data.objects.remove(o)
     live = []
     for p, l in sorted(lamps, key=lambda q: (q[0] - (a * 0.6 + b * 0.4)).length)[:14 if v != "top" else 60]:
-        o = bpy.data.objects.new("l", bpy.data.lights.new("l", "POINT"))
+        cone = len(l) > 5 and l[5]
+        o = bpy.data.objects.new("l", bpy.data.lights.new("l", "SPOT" if cone else "POINT"))
         o.data.energy, o.data.color, o.data.shadow_soft_size = l[1] * l[0] * 34, l[2:5], 0.25
-        o.location = p + Vector((0, 0, 0.5))
+        o.location = p + Vector((0, 0, -0.9 if cone else 0.5))
+        if cone:
+            o.data.spot_size, o.data.spot_blend = math.radians(cone), 0.35
         s.collection.objects.link(o)
         live.append(o)
     s.render.filepath = os.path.join(os.path.abspath(out), f"{v}_{mode}.png")

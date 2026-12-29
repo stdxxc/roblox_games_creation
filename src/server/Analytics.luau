@@ -14,7 +14,7 @@ local RUN_OFFSET = #ONBOARDING - #RUN -- первый забег продолж�
 -- сколько секунд игрок уже с нами
 local TIMES = { { 0, "Joined" }, { 30, "30 sec" }, { 60, "1 min" }, { 120, "2 min" }, { 180, "3 min" }, { 300, "5 min" }, { 600, "10 min" } }
 
-type Visit = { from: number, caught: number, journal: boolean, runs: number, run: { id: string, at: number, fields: { [string]: string } }? }
+type Visit = { from: number, caught: number, circle: boolean, runs: number, run: { id: string, at: number, fields: { [string]: string } }? }
 local visits: { [Player]: Visit } = {}
 
 local function fields(a: string?, b: string?, c: string?): { [string]: string }
@@ -53,7 +53,7 @@ end
 
 -- before: сколько секунд игрок уже провёл на сервере, с которого его перевезли
 function Analytics.join(plr: Player, before: number)
-	local v: Visit = { from = os.clock() - before, caught = 0, journal = false, runs = 0, run = nil }
+	local v: Visit = { from = os.clock() - before, caught = 0, circle = false, runs = 0, run = nil }
 	visits[plr] = v
 	onboarding(plr, 1)
 	for step, q in TIMES do
@@ -70,11 +70,12 @@ end
 function Analytics.loaded(plr: Player)
 	onboarding(plr, 2)
 end
-function Analytics.journal(plr: Player)
+-- первый круг, в который встал: на какой секунде и какой
+function Analytics.circle(plr: Player, kind: string)
 	local v = visits[plr]
-	if v and not v.journal then
-		v.journal = true
-		send("LogCustomEvent", plr, "Journal opened", Analytics.played(plr))
+	if v and not v.circle then
+		v.circle = true
+		send("LogCustomEvent", plr, "Circle entered", Analytics.played(plr), fields(kind))
 	end
 end
 function Analytics.leftHub(plr: Player)

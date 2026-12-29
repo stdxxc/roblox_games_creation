@@ -112,6 +112,7 @@ local function load(path, env)
 end
 local json = serde.decode("json", fs.readFile("build/map.json"))
 local workspace_ = new("Workspace")
+function M:GetServerTimeNow() return 1e9 + now end
 local Map, Hub, Storage = new("Folder", "Map", workspace_), new("Folder", "Hub", workspace_), new("ReplicatedStorage")
 local function P(name, parent, x, y, z) return new("Part", name, parent, { CFrame = CF.new(x, y, z), Transparency = 0, CanCollide = true, Size = V3.new(8, 8, 8) }) end
 local spots, beds = new("Folder", "KeySpots", Map), new("Folder", "GardenSpots", Map)
@@ -120,7 +121,13 @@ for _, g in json.garden do P("Spot", beds, g[1], g[2], g[3]) end
 P("Spawn", Map, 0, 1.1, 19) P("MonsterSpawn", Map, 0, 0, 100)
 local gate = new("Model", "Gate", Map)
 P("PromptPart", gate, 0, 4, 173) P("GateBlock", gate, 0, 4, 174) P("EscapeZone", gate, 0, 4, 200) P("Lock", new("Folder", "Locks", gate), 0, 4, 173)
-P("Spawn", Hub, 0, 1, -1406) P("Door", Hub, 0, 5, -1390) P("Journal", Hub, 0, 4, -1398)
+P("Spawn", Hub, 0, 1, -1414.5)
+local padsF = new("Folder", "Pads", Hub)
+for i, q in { { "Solo", 1, 17, -1 }, { "Solo", 1, 19, 8.5 }, { "Duo", 2, 10, 13.6 }, { "Duo", 2, -10, 13.6 }, { "Party", 4, -18.6, 8.2 }, { "Custom", 6, -17.6, -3.4 } } do
+	local m = new("Model", q[1] .. i, padsF)
+	m:SetAttribute("Kind", q[1]) m:SetAttribute("Max", q[2]) m:SetAttribute("Radius", q[2] > 2 and 4.5 or 3.4)
+	P("Spot", m, q[3], 1, -1400 + q[4])
+end
 local h = json.hides[1]
 local hide = new("Model", "Hide", Map)
 for _, n in { "PromptPart", "Exit", "Inside", "View" } do P(n, hide, h[1], h[2] + 3, h[3]) end
@@ -145,6 +152,8 @@ function M:LoadCharacterAsync()
 	self.CharacterAdded:Fire(ch)
 end
 function M:FireClient(plr, what, ...) table.insert(heard[plr], { what, ... }) end
+local friends = false
+function M:IsFriendsWithAsync() task_.wait(0.3) return friends end
 local RunService = new("RunService")
 local studio = true
 function M:IsStudio() return studio end
@@ -196,12 +205,13 @@ local any_ = setmetatable({}, { __index = function(s) return s end })
 modules.Sight = load("src/shared/Sight.luau", { game = game_, workspace = workspace_, Vector3 = V3, RaycastParams = { new = function() return {} end }, Enum = any_, task = task_ })
 local clock = setmetatable({ clock = function() return now end }, { __index = os })
 local warned = 0
+modules.Lobby = load("src/server/Lobby.luau", { game = game_, workspace = workspace_, Vector3 = V3, CFrame = CF, task = task_ })
 modules.Analytics = load("src/server/Analytics.luau", { game = game_, os = clock, task = task_, print = function() end, warn = function() warned += 1 end })
 load("src/server/init.server.luau", {
 	Vector3 = V3, CFrame = CF, game = game_, workspace = workspace_, task = task_, os = clock, Random = RandomNew, Enum = any_,
 	Instance = { new = function(c) return new(c, c, nil, { CFrame = c == "Part" and CF.new() or nil }) end },
 	RaycastParams = { new = function() return {} end },
-	script = { MonsterBrain = "MonsterBrain", Analytics = "Analytics" },
+	script = { MonsterBrain = "MonsterBrain", Analytics = "Analytics", Lobby = "Lobby" },
 	warn = function(...) error("warn: " .. table.concat({ ... }, " ")) end,
 	require = function(m) return modules[type(m) == "string" and m or m.Name] end,
 })
@@ -251,7 +261,13 @@ local function check(ok, msg)
 		print("  ОШИБКА: " .. msg)
 	end
 end
+local function pad(name) return padsF:FindFirstChild(name) end
+local function stand(p, name) root(p).CFrame = CF.new(pad(name).Spot.Position + V3.new(0, 3, 0)) run(0.4) end -- 3 — от пола до середины тела
+local function off(p) root(p).CFrame = CF.new(0, 4, -1414) run(0.4) end
 local function start(who, list)
+	if not who:GetAttribute("Pad") then -- одному — круг соло, отряду — своя пати
+		for _, p in list do stand(p, #list == 1 and "Solo1" or "Custom6") end
+	end
 	act(who, "Start")
 	check(S("Phase") == "Starting", "забег не начался: " .. S("Phase"))
 	for _, p in list do
@@ -259,6 +275,7 @@ local function start(who, list)
 		act(p, "Ready")
 	end
 	run(0.5)
+	for _, p in list do check(p:GetAttribute("Pad") == nil, p.Name .. " остался записан в круг") end
 	check(S("Phase") == "Playing", "после загрузки всех забег не пошёл")
 	for _, p in list do check(where(p) == "сад", p.Name .. " не в саду") end
 end
@@ -341,10 +358,47 @@ check(S("Phase") == "Hub" and not a:GetAttribute("Out") and where(a) == "сто�
 
 print("Забег: пати")
 local b, c = join("Боря"), join("Вика")
-act(a, "Mode", "Party") act(b, "Mode", "Party") act(c, "Mode", "Party")
-check(S("Leader") == a.UserId, "главный — не тот, кто записался первым")
-act(a, "Night", 4) act(b, "Night", 0)
-act(b, "Start")
+local function count(name) return pad(name):GetAttribute("Count") end
+local function told(p, t) for _, m in heard[p] do if m[1] == "Toast" and string.find(m[2], t, 1, true) then return true end end return false end
+stand(a, "Solo1") stand(b, "Solo1")
+check(a:GetAttribute("Pad") == "Solo1" and b:GetAttribute("Pad") == nil and count("Solo1") == 1 and told(b, "full"), "в круг соло встали двое")
+run(2)
+local said1 = #heard[b]
+run(2)
+check(#heard[b] == said1, "отказ повторяется без конца")
+off(a) run(0.5)
+check(count("Solo1") == 0 and b:GetAttribute("Pad") == nil, "вышел из круга, а записан; или второго пустили без шага наружу")
+off(b) stand(b, "Solo1")
+check(b:GetAttribute("Pad") == "Solo1", "освободившийся круг не пускает")
+act(b, "Leave") run(0.5)
+local gap = root(b).Position - pad("Solo1").Spot.Position
+check(b:GetAttribute("Pad") == nil and V3.new(gap.X, 0, gap.Z).Magnitude > 4, "кнопка «Выйти» не вывела из круга")
+stand(a, "Duo3") act(a, "Start") run(0.3)
+check(S("Phase") == "Hub", "круг на двоих начал с одним")
+stand(b, "Duo3") stand(c, "Duo3")
+check(count("Duo3") == 2 and c:GetAttribute("Pad") == nil and pad("Duo3"):GetAttribute("Leader") == a.UserId, "круг на двоих: не те люди или главный")
+check(pad("Duo3"):GetAttribute("Ends") > 1e9 + now + 40, "отсчёт не начался")
+off(a)
+check(pad("Duo3"):GetAttribute("Leader") == b.UserId and pad("Duo3"):GetAttribute("Ends") == 0, "ушёл главный: нет нового или отсчёт идёт с одним")
+off(b) off(c)
+stand(a, "Custom6") act(a, "Size", 99)
+check(pad("Custom6"):GetAttribute("Max") == 6, "своя пати больше предела")
+act(a, "Size", 0 / 0) act(a, "Size", "много") act(a, "Size", 1)
+check(pad("Custom6"):GetAttribute("Max") == 2, "размер своей пати не меняется")
+act(a, "Friends", true)
+stand(b, "Custom6") run(1)
+check(b:GetAttribute("Pad") == nil and told(b, "friends of"), "чужого пустили в пати для друзей")
+friends = true off(b) stand(b, "Custom6") run(1) -- ответ Roblox приходит не сразу
+check(b:GetAttribute("Pad") == "Custom6", "друга не пустили")
+stand(c, "Custom6")
+check(c:GetAttribute("Pad") == nil, "вошёл лишний")
+act(b, "Size", 6) act(b, "Friends", false)
+check(pad("Custom6"):GetAttribute("Max") == 2 and pad("Custom6"):GetAttribute("Friends") == true, "настройки меняет не главный")
+act(a, "Size", 3) act(a, "Friends", false) off(c) stand(c, "Custom6")
+check(count("Custom6") == 3 and pad("Custom6"):GetAttribute("Leader") == a.UserId, "пати из трёх не собралась")
+act(a, "Night", 4) act(b, "Night", 0) run(0.3)
+check(pad("Custom6"):GetAttribute("Night") == 4, "ночь круга — не ночь главного")
+act(b, "Start") run(0.3)
 check(S("Phase") == "Hub", "забег начал не главный")
 start(a, { a, b, c })
 check(S("Night") == 4 and S("Mode") == "Party", "ночь взята не у главного")
@@ -362,11 +416,12 @@ run(4)
 check(S("Phase") == "Playing", "забег кончился, хотя двое ещё в саду")
 local d = join("Гена")
 check(where(d) == "сторожка", "опоздавший не в сторожке")
-act(d, "Start")
+stand(d, "Solo1") act(d, "Start")
 check(S("Phase") == "Playing" and #teleports == 0 and said(d, "Toast") ~= nil, "Studio: нет ответа «сад занят»")
 studio = false
 run(2)
-act(d, "Night", 2) act(d, "Start")
+act(d, "Night", 2) act(d, "Start") run(0.3)
+check(d:GetAttribute("Pad") == nil, "уезжает, а числится в круге")
 check(#teleports == 1 and teleports[1].data.night == 2 and teleports[1].list[1] == d, "нет переезда на отдельный сервер")
 studio = true
 away(a) away(c)
@@ -386,12 +441,21 @@ run(0.2)
 check(S("Phase") == "Playing", "уход главного сорвал забег")
 act(b, "Quit") act(c, "Quit")
 run(0.2)
-check(S("Phase") == "Hub" and S("Leader") == b.UserId, "после ухода главного у отряда нет нового")
+check(S("Phase") == "Hub", "забег не закрылся, когда все вышли")
 start(b, { b, c })
 leave(b) leave(c)
 run(0.2)
 check(S("Phase") == "Hub", "пустой забег не закрылся")
-act(d, "Start")
+-- отсчёт в круге на двоих начинает забег сам, если место одно, а желающих двое
+local w1, w2 = join("Лена"), join("Миша")
+run(0.3) stand(w1, "Party5") stand(w2, "Party5")
+act(w1, "Night", 2)
+run(Config.Lobby.Wait + 0.5)
+check(S("Phase") == "Starting" and S("Night") == 2 and w2:GetAttribute("InRun"), "отсчёт кончился, а забег не начался")
+leave(w1) leave(w2)
+run(0.3)
+check(S("Phase") == "Hub" and count("Party5") == 0, "ушедшие числятся в круге")
+stand(d, "Solo2") act(d, "Start")
 run(19)
 check(S("Phase") == "Starting", "не ждёт загрузки")
 run(2)
@@ -441,8 +505,8 @@ local function log(p, what)
 end
 local function same(got, want, msg) check(got == want, `{msg}: «{got}» вместо «{want}»`) end
 local g = join("Женя")
-Hub.Journal.ProximityPrompt.Triggered:Fire(g) Hub.Journal.ProximityPrompt.Triggered:Fire(g)
-check(#log(g, "Journal opened") == 0 and events[#events][1] == "Journal opened", "открытие журнала не записано")
+stand(g, "Duo3") off(g) stand(g, "Solo1")
+check(log(g, "Circle entered") == "Duo", "первый круг не записан или записан дважды")
 check(warned == 0, "аналитика сбоит")
 local count = #events
 act(g, "Loaded")
@@ -478,7 +542,7 @@ local h1, h2 = join("Зоя"), join("Илья")
 start(h1, { h1 })
 away(h1)
 run(40)
-act(h2, "Start")
+stand(h2, "Solo1") act(h2, "Start")
 local t = teleports[#teleports].data.played[tostring(h2.UserId)]
 check(t >= 40, "время не переезжает вместе с игроком")
 leave(h2)

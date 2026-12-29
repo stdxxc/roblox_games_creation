@@ -444,7 +444,6 @@ end
 
 local handlers: { [string]: (...any) -> () } = {
 	Prepare = prepare,
-	Journal = HubView.open,
 	Hide = enterHide,
 	Unhide = unhide,
 	Toast = function(text, args, time)
@@ -587,7 +586,7 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	Act:FireServer("Loaded")
 	task.wait(3)
 	if not inRun() then
-		UI.toast(T("Pick a night in the journal, then take the door."), 7)
+		UI.toast(T("Step into a circle, alone or with others. You pick the night there."), 7)
 	end
 end)
 

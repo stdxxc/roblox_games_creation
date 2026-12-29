@@ -345,7 +345,7 @@ return function(g)
 		end
 		return math.asin(-r12), math.atan2(r02, r22), math.atan2(r10, r11)
 	end
-	local groups, order, dump = {}, {}, {}
+	local groups, order, dump, hubDump, hubGone = {}, {}, {}, {}, {}
 	for _, e in items do
 		local key = table.concat({ e.mesh, e.mat.Name, e.shadow and 1 or 0, e.small and 1 or 0 }, " ")
 		if not groups[key] then
@@ -355,9 +355,7 @@ return function(g)
 		local rx, ry, rz = angles(e.cf)
 		local function hex(v) return string.format("%02x", floor(max(0, min(1, v)) * 255 + 0.5)) end
 		table.insert(groups[key], table.concat({ n(e.cf.X), n(e.cf.Y), n(e.cf.Z), n(rx, 3), n(ry, 3), n(rz, 3), n(e.s.X, 3), n(e.s.Y, 3), n(e.s.Z, 3), hex(e.c.R) .. hex(e.c.G) .. hex(e.c.B) }, ","))
-		if e.cf.Z > -900 then
-			table.insert(dump, { mesh = e.mesh, cf = { e.cf:GetComponents() }, s = { e.s.X, e.s.Y, e.s.Z }, c = { e.c.R, e.c.G, e.c.B }, small = e.small })
-		end
+		table.insert(e.cf.Z > -900 and dump or hubDump, { mesh = e.mesh, cf = { e.cf:GetComponents() }, s = { e.s.X, e.s.Y, e.s.Z }, c = { e.c.R, e.c.G, e.c.B }, small = e.small })
 	end
 	local out = { "-- Создано tools/decor.luau, руками не править.", "return {", "\tkit = { -- место модели в наборе, её размер" }
 	local names = {}
@@ -376,9 +374,7 @@ return function(g)
 	for i, e in hidden do
 		local p = e.cf.Position
 		table.insert(row, table.concat({ n(p.X), n(p.Y), n(p.Z), n(e.size.X + e.size.Y + e.size.Z) }, ","))
-		if p.Z > -900 then
-			table.insert(gone, { p.X, p.Y, p.Z, e.size.X + e.size.Y + e.size.Z })
-		end
+		table.insert(p.Z > -900 and gone or hubGone, { p.X, p.Y, p.Z, e.size.X + e.size.Y + e.size.Z })
 		if #row == 100 or i == #hidden then
 			table.insert(out, `\t\t"{table.concat(row, ";")}",`)
 			row = {}
@@ -392,6 +388,7 @@ return function(g)
 	table.insert(out, "\t},\n}\n")
 	fs.writeFile("src/shared/DecorData.luau", table.concat(out, "\n"))
 	fs.writeFile("build/decor.json", serde.encode("json", { items = dump, hidden = gone }))
+	fs.writeFile("build/hubdecor.json", serde.encode("json", { items = hubDump, hidden = hubGone }))
 	g.seed(keep)
 	print(`Моделей: {#items}, спрятано деталей: {#hidden}, крупных предметов: {#solids}`)
 end
