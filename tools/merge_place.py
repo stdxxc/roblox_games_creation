@@ -110,12 +110,13 @@ def main(old, lit, src0, src1, new):
         if "AttributesSerialize" in p and "AttributesSerialize" in q:
             m = p["AttributesSerialize"]
             x, y = attrs(m.group(3)), attrs(q["AttributesSerialize"].group(3))
-            assert x is not None and y is not None and set(y) <= set(x), f"непонятные атрибуты: {key}"
-            diff = [k for k in y if value(*x[k]) != value(*y[k])]
+            if x is None or y is None:
+                assert re.sub(r"<[^>]*\[|\]\]>|\s", "", m.group(3)) == re.sub(r"<[^>]*\[|\]\]>|\s", "", q["AttributesSerialize"].group(3)), f"непонятные атрибуты: {key}"
+                continue
+            diff = [k for k in y if k not in x or value(*x[k]) != value(*y[k])]
             if diff:
                 for k in diff:
-                    assert x[k][0] == y[k][0], f"тип атрибута {k} в {key}"
-                    moved[f"{key.split('/')[-1].split('#')[0]}@{k} {value(*x[k])} -> {value(*y[k])}"] += 1
+                    moved[f"{key.split('/')[-1].split('#')[0]}@{k} {value(*x[k]) if k in x else 'нет'} -> {value(*y[k])}"] += 1
                     x[k] = y[k]
                 edits.append((a + m.start(3), a + m.end(3), f"<![CDATA[{pack(x)}]]>"))
     # скрипты
