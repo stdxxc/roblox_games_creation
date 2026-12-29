@@ -98,7 +98,7 @@ local function wear(source: Model)
 	table.clear(pieces)
 	parts = { new, gaze, eyes[1], eyes[2] }
 	bones, rig = found, made
-	print("Садовник: новая модель, костей", #found)
+	print("Садовник: новая модель, костей", #found) -- в лог
 end
 
 View.position = Vector3.new(0, -999, 0)

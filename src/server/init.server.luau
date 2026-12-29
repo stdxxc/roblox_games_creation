@@ -13,6 +13,7 @@ local Acts = require(Shared.Acts)
 local Rules = require(Shared.Rules)
 local Sight = require(Shared.Sight)
 local Brain = require(script.MonsterBrain)
+local Analytics = require(script.Analytics)
 local Props = ReplicatedStorage:WaitForChild("Props")
 local Map: any = workspace:WaitForChild("Map")
 local Hub: any = workspace:WaitForChild("Hub")
@@ -20,6 +21,7 @@ local Hub: any = workspace:WaitForChild("Hub")
 Players.CharacterAutoLoads = false
 
 ---------------------------------------------------------------- связь с клиентом
+-- Тексты сервер шлёт по-английски, клиент переводит их у себя (src/Lang.luau).
 -- Net: сервер -> клиент (тип, данные). Act: клиент -> сервер (что сделать, значение)
 local Net = Instance.new("RemoteEvent")
 Net.Name = "Net"
@@ -81,6 +83,24 @@ local function tellRun(...: any)
 		end
 	end
 end
+-- отряд прошёл очередной шаг забега: засчитываем всем, кто ещё в игре
+local function trackRun(step: number)
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InRun") and not p:GetAttribute("Out") then
+			Analytics.run(p, step)
+		end
+	end
+end
+-- где игрок сейчас: для аналитики уходов
+local function whereabouts(plr: Player): string
+	return not plr:GetAttribute("Loaded") and "Loading screen"
+		or not plr:GetAttribute("InRun") and "Gatehouse"
+		or State:GetAttribute("Phase") == "Starting" and "Garden loading"
+		or plr:GetAttribute("Escaped") and "After escape"
+		or plr:GetAttribute("Out") and "No respawns left"
+		or plr:GetAttribute("Caught") and "Just caught"
+		or "Garden"
+end
 local function canAct(plr: Player): boolean
 	return playing() and plr:GetAttribute("InRun") == true and feetOf(plr) ~= nil and not plr:GetAttribute("Hidden") and not plr:GetAttribute("Caught")
 end
@@ -100,7 +120,7 @@ local function setDoor(d: Door, open: boolean)
 	d.model:SetAttribute("Open", open) -- клиент проигрывает поворот и скрип
 	d.panel.CanCollide = not open
 	d.panel.CanQuery = not open
-	d.prompt.ActionText = open and "Закрыть" or "Открыть"
+	d.prompt.ActionText = open and "Close" or "Open"
 end
 for _, m in CollectionService:GetTagged("Door") do
 	local model = m :: any
@@ -108,7 +128,7 @@ for _, m in CollectionService:GetTagged("Door") do
 		local d: Door = {
 			model = model,
 			panel = model.Panel,
-			prompt = prompt(model.PromptPart, "Открыть", "Дверь", 7),
+			prompt = prompt(model.PromptPart, "Open", "Door", 7),
 			pos = model.PromptPart.Position,
 			autoClose = 0,
 		}
@@ -164,7 +184,7 @@ task.spawn(function()
 				got:Destroy()
 				return
 			end
-			why = "в модели нет сетки или костей"
+			why = "в модели нет сетки или костей" -- в лог
 			got:Destroy()
 			break
 		end
@@ -348,7 +368,7 @@ end
 for _, m in CollectionService:GetTagged("HideSpot") do
 	local model = m :: any
 	if model:IsDescendantOf(workspace) then
-		local spot: Spot = { model = model, occupant = nil, prompt = prompt(model.PromptPart, "Спрятаться", model:GetAttribute("Label"), 7), pos = model.Exit.Position - Vector3.new(0, 3, 0) }
+		local spot: Spot = { model = model, occupant = nil, prompt = prompt(model.PromptPart, "Hide", model:GetAttribute("Label"), 7), pos = model.Exit.Position - Vector3.new(0, 3, 0) }
 		spot.face = model.PromptPart.Position
 		table.insert(hidePoints, spot)
 		spot.prompt.Triggered:Connect(function(plr)
@@ -375,7 +395,7 @@ end
 for _, n in CollectionService:GetTagged("Note") do
 	if n:IsDescendantOf(workspace) then
 		local id = n:GetAttribute("NoteId")
-		local read = prompt(n, "Прочитать", Config.Notes[id].Title, 7)
+		local read = prompt(n, "Read", Config.Notes[id].Title.en, 7)
 		read.Triggered:Connect(function(plr)
 			if canAct(plr) and canReach(plr, read) then
 				Net:FireClient(plr, "Note", id)
@@ -385,7 +405,7 @@ for _, n in CollectionService:GetTagged("Note") do
 end
 
 ---------------------------------------------------------------- ключи и калитка
-local gatePrompt = prompt(Map.Gate.PromptPart, "Открыть замки", "Старая калитка", 10, 2.5)
+local gatePrompt = prompt(Map.Gate.PromptPart, "Unlock", "Old Gate", 10, 2.5)
 local gateParts: { Instance } = {}
 for _, d in Map.Gate.Locks:GetChildren() do
 	table.insert(gateParts, d)
@@ -422,7 +442,7 @@ local function placeKeys(mode: string, players: number)
 			key:AddTag("Key")
 			key.Parent = keyFolder
 			local taken = false
-			local take = prompt(key.Shaft, "Взять", "Ржавый ключ", 9)
+			local take = prompt(key.Shaft, "Take", "Rusty Key", 9)
 			take.Triggered:Connect(function(plr)
 				if taken or not canAct(plr) or not canReach(plr, take) then
 					return
@@ -432,6 +452,10 @@ local function placeKeys(mode: string, players: number)
 				State:SetAttribute("Keys", n)
 				brain.keys = Rules.anger(Config, n, total)
 				tellRun("KeyTaken", plr.DisplayName, n, total, key.Shaft.Position)
+				local step = Analytics.keyStep(n, total)
+				if step then
+					trackRun(step)
+				end
 				key:Destroy()
 				-- Садовник чувствует пропажу и идёт проверить место
 				local feet = feetOf(plr)
@@ -453,7 +477,7 @@ gatePrompt.Triggered:Connect(function(plr)
 	end
 	local left = (State:GetAttribute("KeysTotal") :: number) - (State:GetAttribute("Keys") :: number)
 	if left > 0 then
-		Net:FireClient(plr, "Toast", `Не хватает ключей: {left}`)
+		Net:FireClient(plr, "Toast", "Keys still missing: {n}", { n = left })
 		return
 	end
 	gatePrompt.Enabled = false
@@ -465,6 +489,7 @@ gatePrompt.Triggered:Connect(function(plr)
 	brain:enrage()
 	brain:hear(Vector3.new(0, 0, 168))
 	tellRun("GateOpened")
+	trackRun(5)
 end)
 
 ---------------------------------------------------------------- забег
@@ -623,6 +648,7 @@ local function startRun(list: { Player }, night: number, mode: string)
 			root.Anchored = true
 		end
 		Net:FireClient(p, "Prepare")
+		Analytics.leftHub(p)
 	end
 	-- ждём, пока карта прогрузится у всех; того, кто завис, ждём не вечно
 	local t0 = os.clock()
@@ -641,7 +667,9 @@ local function startRun(list: { Player }, night: number, mode: string)
 	end
 	State:SetAttribute("Phase", "Playing")
 	brain:reset(from, Config.Nights[night].Grace)
+	local size = #inRun()
 	for _, p in inRun() do
+		Analytics.startRun(p, night, mode, size)
 		task.spawn(spawnAt, p, mapSpawn)
 	end
 	checkEnd()
@@ -653,6 +681,7 @@ function onCatch(plr: Player)
 		return
 	end
 	plr:SetAttribute("Caught", true)
+	Analytics.caught(plr)
 	if hideOf[plr] then
 		local spot = hideOf[plr] :: any
 		hid = { kind = spot.model:GetAttribute("Kind"), at = spot.model.Inside.CFrame * CFrame.new(0, -3, 0) }
@@ -677,7 +706,7 @@ function onCatch(plr: Player)
 	Net:FireClient(plr, "Caught", out, math.max(0, lives - 1), hid)
 	for _, other in inRun() do
 		if other ~= plr then
-			Net:FireClient(other, "Toast", out and `{plr.DisplayName} остаётся в саду` or `Садовник поймал: {plr.DisplayName}`)
+			Net:FireClient(other, "Toast", out and "{name} stays in the garden" or "The Gardener caught {name}", { name = plr.DisplayName })
 		end
 	end
 	local id = runId
@@ -702,6 +731,7 @@ end
 
 local function escaped(plr: Player)
 	plr:SetAttribute("Escaped", true)
+	Analytics.run(plr, 6)
 	local root = rootOf(plr)
 	if root then
 		root.Anchored = true
@@ -709,7 +739,7 @@ local function escaped(plr: Player)
 	Net:FireClient(plr, "Escaped")
 	checkEnd()
 	if playing() then
-		tellRun("Toast", `{plr.DisplayName} за калиткой. Осталось {Config.LastChance} секунд.`)
+		tellRun("Toast", "{name} made it out. {n} seconds left.", { name = plr.DisplayName, n = Config.LastChance })
 		local id = runId
 		task.delay(Config.LastChance, function()
 			if id == runId then
@@ -728,16 +758,19 @@ end
 local departing: { [Player]: boolean } = {}
 local function depart(list: { Player }, night: number, mode: string)
 	if RunService:IsStudio() then
-		Net:FireClient(list[1], "Toast", "Сад занят. Дождитесь, пока закончится забег.")
+		Net:FireClient(list[1], "Toast", "The garden is taken. Wait until the run ends.")
 		return
 	end
+	local played = {}
 	for _, p in list do
 		departing[p] = true
-		Net:FireClient(p, "Toast", "В этом саду уже кто-то есть. Ищем вам другой…", 12)
+		played[tostring(p.UserId)] = Analytics.played(p)
+		Analytics.leftHub(p)
+		Net:FireClient(p, "Toast", "This garden is taken. Finding you another…", {}, 12)
 	end
 	local opt = Instance.new("TeleportOptions")
 	opt.ShouldReserveServer = true
-	opt:SetTeleportData({ night = night, mode = mode, count = #list })
+	opt:SetTeleportData({ night = night, mode = mode, count = #list, played = played })
 	local ok, err = pcall(function()
 		TeleportService:TeleportAsync(game.PlaceId, list, opt)
 	end)
@@ -749,7 +782,7 @@ local function depart(list: { Player }, night: number, mode: string)
 			if departing[p] then
 				departing[p] = nil
 				if p.Parent == Players then
-					Net:FireClient(p, "Toast", "Не получилось. Попробуйте ещё раз.")
+					Net:FireClient(p, "Toast", "That didn't work. Please try again.")
 				end
 			end
 		end
@@ -765,13 +798,13 @@ local function goOut(plr: Player)
 	local mode, list = "Solo", { plr }
 	if plr:GetAttribute("Mode") == "Party" then
 		if not isLeader(plr) then
-			Net:FireClient(plr, "Toast", "Дверь открывает тот, кто собрал отряд.")
+			Net:FireClient(plr, "Toast", "Only the party leader can open the door.")
 			return
 		end
 		mode, list = "Party", {}
 		for _, p in party() do
 			if not p:GetAttribute("Loaded") then
-				Net:FireClient(plr, "Toast", `{p.DisplayName} ещё загружается`)
+				Net:FireClient(plr, "Toast", "{name} is still loading", { name = p.DisplayName })
 				return
 			end
 			table.insert(list, p)
@@ -785,10 +818,11 @@ local function goOut(plr: Player)
 	end
 end
 
-prompt(Hub.Door, "Выйти в сад", "Дверь", 9).Triggered:Connect(goOut)
-prompt(Hub.Journal, "Открыть", "Садовый журнал", 8).Triggered:Connect(function(plr)
+prompt(Hub.Door, "Go Outside", "Door", 9).Triggered:Connect(goOut)
+prompt(Hub.Journal, "Open", "Garden Journal", 8).Triggered:Connect(function(plr)
 	if not plr:GetAttribute("InRun") then
 		Net:FireClient(plr, "Journal")
+		Analytics.journal(plr)
 	end
 end)
 
@@ -802,7 +836,10 @@ Act.OnServerEvent:Connect(function(plr, what, value)
 	elseif what == "Flash" then
 		plr:SetAttribute("Flash", value == true)
 	elseif what == "Loaded" then
-		plr:SetAttribute("Loaded", true)
+		if not plr:GetAttribute("Loaded") then
+			plr:SetAttribute("Loaded", true)
+			Analytics.loaded(plr)
+		end
 	elseif what == "Ready" then
 		ready[plr] = true
 	elseif what == "Quit" then -- вернуться в сторожку посреди забега
@@ -819,7 +856,7 @@ Act.OnServerEvent:Connect(function(plr, what, value)
 		syncLeader()
 	elseif what == "Mode" and value == "Party" and plr:GetAttribute("Mode") ~= "Party" then
 		if #party() >= Config.Party.Max then
-			Net:FireClient(plr, "Toast", "В отряде больше нет места.")
+			Net:FireClient(plr, "Toast", "The party is full.")
 			return
 		end
 		plr:SetAttribute("Mode", "Party")
@@ -868,7 +905,18 @@ local function arrive(plr: Player)
 	end)
 end
 
+-- сколько секунд игрок провёл на сервере, с которого приехал
+local function playedBefore(plr: Player): number
+	if game.PrivateServerId == "" or game.PrivateServerOwnerId ~= 0 then
+		return 0
+	end
+	local data = plr:GetJoinData().TeleportData :: any
+	local t = type(data) == "table" and type(data.played) == "table" and data.played[tostring(plr.UserId)]
+	return type(t) == "number" and t == t and math.clamp(t, 0, 86400) or 0
+end
+
 local function onPlayer(plr: Player)
+	Analytics.join(plr, playedBefore(plr))
 	plr:SetAttribute("Mode", "Solo")
 	plr:SetAttribute("Night", Rules.night(Config.DefaultNight))
 	arrive(plr)
@@ -893,6 +941,7 @@ local function onPlayer(plr: Player)
 end
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(plr)
+	Analytics.leave(plr, whereabouts(plr), departing[plr] == true)
 	freeSpot(plr)
 	immuneUntil[plr], ready[plr], departing[plr], lastStart[plr] = nil, nil, nil, nil
 	plr:SetAttribute("InRun", nil)

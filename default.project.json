@@ -24,7 +24,8 @@
       "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.4, "Size": 24, "Threshold": 1.6 } }
     },
     "ReplicatedFirst": {
-      "Loading": { "$path": "src/Loading.client.luau" }
+      "Loading": { "$path": "src/Loading.client.luau" },
+      "Lang": { "$path": "src/Lang.luau" }
     },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },

@@ -373,7 +373,7 @@ function Rig.new(list: { { name: string, parent: number?, cf: CFrame } }): any
 	end
 	for _, n in { "Pelvis", "ArmL", "ArmR", "Head", "FootL", "FootR", "ThighL", "ThighR" } do
 		if not at[n] then
-			return nil, `нет кости {n}`
+			return nil, `нет кости {n}` -- в лог
 		end
 	end
 	local size = (rest[at.ArmL].Position - rest[at.Pelvis].Position).Magnitude / (ARML - PELVIS).Magnitude

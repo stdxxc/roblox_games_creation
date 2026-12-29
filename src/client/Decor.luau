@@ -52,7 +52,7 @@ end
 function Decor.measure(parts: { any }): ({ [string]: Piece }?, string)
 	local f, k = frame(parts)
 	if not f then
-		return nil, "не нашлись метки набора"
+		return nil, "не нашлись метки набора" -- в лог
 	end
 	local grid = {}
 	for _, p in parts do
@@ -67,7 +67,7 @@ function Decor.measure(parts: { any }): ({ [string]: Piece }?, string)
 	end
 	for name in Data.kit do
 		if not grid[name] then
-			return nil, "в наборе не нашлась модель " .. name
+			return nil, "в наборе не нашлась модель " .. name -- в лог
 		end
 	end
 	return grid :: any, ""
