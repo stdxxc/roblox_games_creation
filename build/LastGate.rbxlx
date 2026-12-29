@@ -6287,11 +6287,10 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	settle(4.8, 150, 12, function(k)
 		plr:SetAttribute("Boot", 0.75 + 0.25 * k)
 	end)
-	local late = Decor.busy
 	while (Decor.busy or ContentProvider.RequestQueueSize > 0) and os.clock() - start < 25 do
 		task.wait(0.1)
 	end
-	if late then -- новая карта встала только что: дать движку пересчитать свет
+	if os.clock() - Decor.at < 4 then -- новая карта встала только что: дать движку пересчитать свет
 		settle(1.5, 90, 5)
 		calm(os.clock() + 5)
 	end
@@ -6427,6 +6426,7 @@ local Config = require(Shared:WaitForChild("Config")) :: any
 
 local Decor = {}
 Decor.busy = false -- пока true, экран загрузки ждёт
+Decor.at = -1e3 -- когда новая карта встала на место
 
 type Piece = { part: any, at: CFrame, size: Vector3 } -- at: середина детали от точки опоры модели, size: размер в стадах по осям детали
 
@@ -6642,6 +6642,7 @@ local function build(map: Instance, hub: Instance, phone: boolean, dark: () -> b
 		task.wait(0.1)
 	end
 	-- меняем старое на новое в одном кадре
+	Decor.at = os.clock()
 	mine[1].Parent, mine[2].Parent = map, hub
 	for _, d in old do
 		d.Transparency = 1

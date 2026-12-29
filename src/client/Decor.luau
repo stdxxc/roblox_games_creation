@@ -7,6 +7,7 @@ local Config = require(Shared:WaitForChild("Config")) :: any
 
 local Decor = {}
 Decor.busy = false -- пока true, экран загрузки ждёт
+Decor.at = -1e3 -- когда новая карта встала на место
 
 type Piece = { part: any, at: CFrame, size: Vector3 } -- at: середина детали от точки опоры модели, size: размер в стадах по осям детали
 
@@ -222,6 +223,7 @@ local function build(map: Instance, hub: Instance, phone: boolean, dark: () -> b
 		task.wait(0.1)
 	end
 	-- меняем старое на новое в одном кадре
+	Decor.at = os.clock()
 	mine[1].Parent, mine[2].Parent = map, hub
 	for _, d in old do
 		d.Transparency = 1

@@ -563,11 +563,10 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	settle(4.8, 150, 12, function(k)
 		plr:SetAttribute("Boot", 0.75 + 0.25 * k)
 	end)
-	local late = Decor.busy
 	while (Decor.busy or ContentProvider.RequestQueueSize > 0) and os.clock() - start < 25 do
 		task.wait(0.1)
 	end
-	if late then -- новая карта встала только что: дать движку пересчитать свет
+	if os.clock() - Decor.at < 4 then -- новая карта встала только что: дать движку пересчитать свет
 		settle(1.5, 90, 5)
 		calm(os.clock() + 5)
 	end

@@ -1,7 +1,7 @@
 -- lune run tests/load.luau — загрузка ночи: не начинается, пока карта меняется, и не держит дольше, чем ждёт сервер.
--- Берёт настоящую функцию prepare из клиента и гоняет её на поддельных часах.
+-- Можно дать путь к скрипту, вынутому из файла игры. Берёт настоящую функцию prepare из клиента и гоняет её на поддельных часах.
 local fs, luau = require("@lune/fs"), require("@lune/luau")
-local src = fs.readFile("src/client/init.client.luau")
+local src = fs.readFile(require("@lune/process").args[1] or "src/client/init.client.luau")
 local function cut(a, b)
 	local i = assert(string.find(src, a, 1, true), a)
 	return string.sub(src, i, assert(string.find(src, b, i, true), b) - 1)
@@ -27,6 +27,7 @@ local function world(o) -- o: swap — когда встают модели, que
 		RunService = { RenderStepped = { Wait = frame } }, Decor = Decor,
 		ContentProvider = setmetatable({}, { __index = function() return now < o.queue and 3 or 0 end }),
 		HubView = nop, UI = nop, Sounds = nop, Act = { FireServer = function(_, w) if w == "Ready" then sent = now end end },
+		T = function() return "" end, Lang = { of = function() return "" end },
 		unhide = function() end, workspace = { CurrentCamera = {} }, Enum = { CameraType = {} }, ProximityPromptService = {},
 		State = { GetAttribute = function(_, k) return k == "FirstRun" and o.first or k ~= "FirstRun" and 1 or nil end },
 		Config = { Nights = { { Name = "", Text = "" } } }, Vector3 = { new = function() return 1 end }, CFrame = { lookAt = function() return {} end },
