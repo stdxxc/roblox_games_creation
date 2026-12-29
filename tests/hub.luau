@@ -219,7 +219,7 @@ end
 print("Зал: панель и вывески")
 check(menu.Visible == false, "панель видна, хотя мы не в круге")
 into("Solo1", { me })
-check(menu.Visible and find("Соло") and find("Начать") and not find("Позвать друга") and find("Ключей: 5"), "соло: панель не та")
+check(menu.Visible and find("Соло") and find("Начать") and not find("Позвать друга") and find("Ключей: 6"), "соло: панель не та")
 audit("solo")
 local got = press("Начать")
 check(got[1] == "Start", "кнопка «Начать» молчит")

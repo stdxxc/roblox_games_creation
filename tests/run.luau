@@ -410,12 +410,14 @@ if want("nav") then
 	for _, s in map.spots do room[s.zone] = (room[s.zone] or 0) + 1 end
 	local solo, soloTotal = Rules.keys(Config, "Solo", 1, room)
 	print(`  соло: {soloTotal} (лабиринт {solo.Maze}, дом {solo.House}, двор {solo.Yard})`)
-	check(soloTotal == 5, "в соло должно быть 5 ключей")
+	check(soloTotal == 6, "в соло должно быть 6 ключей")
+	check(solo.Maze < solo.Yard and solo.Yard < solo.House, "больше всего ключей должно быть в доме, меньше всего в лабиринте")
 	local prev, prevLives = soloTotal, 0
 	for n = 1, Config.Party.Max do
 		local k, total = Rules.keys(Config, "Party", n, room)
 		local lives = Rules.respawns(Config, 3, "Party", n)
 		print(`  пати {n}: {total} (лабиринт {k.Maze}, дом {k.House}, двор {k.Yard}), возрождений на всех {lives}`)
+		check(k.Maze < k.Yard and k.Yard < k.House, `пати {n}: ключи не там`)
 		for z in solo do
 			check(k[z] > solo[z], `пати {n}: в зоне {z} ключей не больше, чем в соло`)
 			check(k[z] < room[z], `пати {n}: в зоне {z} мало мест`)

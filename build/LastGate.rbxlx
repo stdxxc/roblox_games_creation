@@ -2922,12 +2922,12 @@ return Acts
           <string name="Source"><![CDATA[-- Все настройки баланса и звука — здесь. Тексты ночей и записок — на двух языках, остальные — в src/Lang.luau.
 local Config = {
 	-- сколько ключей прячется в каждой зоне в соло
-	KeysPerZone = { Maze = 2, House = 2, Yard = 1 },
+	KeysPerZone = { Maze = 1, House = 3, Yard = 2 },
 	AngerSteps = 5, -- столько прибавок ChasePerKey он получит, когда найдены все ключи
 
 	Party = {
 		Max = 6, -- сколько игроков помещается в отряд
-		KeysPerZone = { Maze = 3, House = 3, Yard = 2 }, -- отряд из двух
+		KeysPerZone = { Maze = 2, House = 4, Yard = 3 }, -- отряд из двух
 		ExtraKeys = 1, -- ещё столько в каждую зону за каждую следующую пару игроков
 		RespawnsPerFriend = 1, -- прибавка к общему запасу возрождений за каждого напарника
 	},
