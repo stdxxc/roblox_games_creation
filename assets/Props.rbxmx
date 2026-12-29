@@ -1026,7 +1026,7 @@
             <bool name="CanCollide">false</bool>
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
-            <Color3uint8 name="Color3uint8">2959912</Color3uint8>
+            <Color3uint8 name="Color3uint8">2631204</Color3uint8>
             <token name="Material">1312</token>
             <Vector3 name="size">
               <X>2</X>
@@ -1833,7 +1833,7 @@
             <bool name="CanCollide">false</bool>
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
-            <Color3uint8 name="Color3uint8">2762790</Color3uint8>
+            <Color3uint8 name="Color3uint8">2368032</Color3uint8>
             <token name="Material">1312</token>
             <Vector3 name="size">
               <X>0.5</X>
@@ -2175,7 +2175,7 @@
             <bool name="CanCollide">false</bool>
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
-            <Color3uint8 name="Color3uint8">2828582</Color3uint8>
+            <Color3uint8 name="Color3uint8">2236447</Color3uint8>
             <token name="Material">1312</token>
             <Vector3 name="size">
               <X>0.5</X>

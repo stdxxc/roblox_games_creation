@@ -374,12 +374,18 @@ local WARM = {
 	{ Vector3.new(24, 6.5, 20), Vector3.new(24, 4, -20) },
 	{ Vector3.new(10, 19, 10), Vector3.new(-10, 15, -14) },
 	{ Vector3.new(-20, 32, 0), Vector3.new(10, 30, 0) },
-	{ Vector3.new(-47, 6, -30), Vector3.new(-90, 6, -20) },
-	{ Vector3.new(42, 7, -14), Vector3.new(74, 2, -28) },
-	{ Vector3.new(80, 6, 34), Vector3.new(88, 5, 10) },
+	{ Vector3.new(-39, 6.5, 4), Vector3.new(-58, 4, 18) },
+	{ Vector3.new(39, 6.5, 13), Vector3.new(58, 4, 8) },
+	{ Vector3.new(0, 6.5, -27), Vector3.new(0, 4, -48) },
+	{ Vector3.new(-38, 20, 5), Vector3.new(-60, 17, 14) },
+	{ Vector3.new(-75, 6, -30), Vector3.new(-120, 6, -20) },
+	{ Vector3.new(70, 7, -14), Vector3.new(102, 2, -28) },
+	{ Vector3.new(108, 6, 34), Vector3.new(116, 5, 10) },
+	{ Vector3.new(-70, 7, -60), Vector3.new(-132, 6, -80) },
+	{ Vector3.new(60, 7, -60), Vector3.new(100, 2, -88) },
 	{ Vector3.new(0, 6, 31), Vector3.new(0, 5, 80) },
 	{ Vector3.new(0, 40, 40), Vector3.new(0, 0, 100) },
-	{ Vector3.new(0, 6, 156), Vector3.new(0, 6, 176) },
+	{ Vector3.new(0, 6, 146), Vector3.new(0, 6, 166) },
 }
 local warmed = false
 local function prepare()
@@ -467,7 +473,7 @@ local handlers: { [string]: (...any) -> () } = {
 		end
 	end,
 	GateOpened = function()
-		Sounds.at("Unlock", Vector3.new(0, 5, 176), 1.5)
+		Sounds.at("Unlock", (workspace :: any).Map.Gate.PromptPart.Position, 1.5)
 		Sounds.play("Alert", nil, 1)
 		UI.toast(T("The gate is open. He knows."), 5)
 		task.spawn(Weather.strike, true)

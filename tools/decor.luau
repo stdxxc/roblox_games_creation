@@ -36,7 +36,7 @@ return function(g)
 		end
 	end
 	local function busy(x, z, r)
-		if abs(x) < 38 + r and abs(z) < 26 + r then
+		if g.inHouse(x, z, 2 + r) then
 			return true
 		end
 		for _, e in low do
@@ -209,9 +209,9 @@ return function(g)
 	-- двор: трава кучками, папоротник, камни
 	local placed, tries = {}, 0
 	local function yard()
-		return (rnd() < 0.5 and -1 or 1) * rr(40, 103), rr(-42.5, 40.5)
+		return rr(3 - g.WX, g.WX - 3), rr(g.WZ0 + 2, g.WZ1 - 2)
 	end
-	while #placed < 60 and tries < 3000 do
+	while #placed < 150 and tries < 6000 do
 		tries += 1
 		local x, z = yard()
 		if not busy(x, z, 1.1) and not near(placed, x, z, 5) then
@@ -230,8 +230,8 @@ return function(g)
 	end
 	-- вдоль ограды: плющ, камни побольше и папоротник
 	local WALLS = { -- x0, z0, x1, z1, поворот лицом внутрь
-		{ -104.1, -43.1, 104.1, -43.1, 180 }, { -104.1, -42, -104.1, 41, -90 }, { 104.1, -42, 104.1, 41, 90 },
-		{ -103, 41.1, -69, 41.1, 0 }, { 69, 41.1, 103, 41.1, 0 },
+		{ 0.9 - g.WX, g.WZ0 + 0.9, g.WX - 0.9, g.WZ0 + 0.9, 180 }, { 0.9 - g.WX, g.WZ0 + 2, 0.9 - g.WX, g.WZ1 - 1, -90 }, { g.WX - 0.9, g.WZ0 + 2, g.WX - 0.9, g.WZ1 - 1, 90 },
+		{ 2 - g.WX, g.WZ1 - 0.9, g.MX - 4, g.WZ1 - 0.9, 0 }, { 4 - g.MX, g.WZ1 - 0.9, g.WX - 2, g.WZ1 - 0.9, 0 },
 	}
 	for _, w in WALLS do
 		local a, b = V(w[1], 0, w[2]), V(w[3], 0, w[4])
@@ -252,7 +252,7 @@ return function(g)
 			t += rr(9, 19)
 		end
 	end
-	for _, q in { { -37.1, -18, -90 }, { -37.1, 20, -90 }, { 37.1, 21, 90 }, { 37.1, -20.5, 90 }, { -33, -25.1, 180 }, { 32, -25.1, 180 }, { -33.5, 25.1, 0 }, { 34, 25.1, 0 } } do
+	for _, q in { { -65.1, -19, -90 }, { -65.1, 20, -90 }, { 65.1, 21, 90 }, { 65.1, -20, 90 }, { -50, -25.1, 180 }, { 50, -25.1, 180 }, { -36.5, 25.1, 0 }, { 50, 25.1, 0 }, { -50, 25.1, 0 }, { 23.1, -38, 90 }, { -23.1, -38, -90 }, { 12.3, -53.1, 180 } } do
 		q[4] = true -- углы дома: проверяем, что плющ не закроет окно
 		for _, w in g.panes do
 			if w.floor < 10 and (w.cf.Position - V(q[1], w.cf.Y, q[2])).Magnitude < w.w / 2 + 2.9 then
@@ -291,20 +291,43 @@ return function(g)
 		return cf
 	end
 	local WOODC, DEAD = C.wood, Color3.fromRGB(82, 72, 50)
-	big("Barrow", 80.6, -31.5, 8, Color3.fromRGB(70, 62, 56), M.CorrodedMetal, 1, V(2, 2, 4.6))
-	local stump = big("Stump", -3.5, -33.5, 20, C.bark, M.Wood, 1, V(2, 1.5, 2))
+	big("Barrow", 108.6, -31.5, 8, Color3.fromRGB(70, 62, 56), M.CorrodedMetal, 1, V(2, 2, 4.6))
+	local stump = big("Stump", 31, -36, 20, C.bark, M.Wood, 1, V(2, 1.5, 2))
 	put("Axe", stump * CFrame.new(0.1, 1.5, 0) * turn(70), Color3.fromRGB(84, 80, 76), M.CorrodedMetal, 1)
 	for _, s in { -1, 1 } do
-		big("Bench", s * 12.6, 99, s * 90, STONE, M.Slate, 1, V(6, 1.9, 1.8))
-		for _, q in { { 5.6, 34.2 }, { 6.6, 45.4 - 4.6 } } do
+		big("Bench", s * 12.6, g.CZ, s * 90, STONE, M.Slate, 1, V(6, 1.9, 1.8))
+		for _, q in { { 5.6, 35.05 }, { 6.6, 45.4 - 4.6 } } do
 			local cf = big("Urn", s * q[1], q[2], rr(-8, 8), STONE, M.Slate, 1, V(1.7, 3, 1.7))
 			put("Plant", cf * CFrame.new(0, 2.85, 0) * turn(rr(0, 360)), vary(DEAD, 0.2), M.Fabric, 1.7, 1.9, 1.7, { shadow = false })
 		end
 	end
-	big("Bench", -47.5, -26, 90, STONE, M.Slate, 1, V(6, 1.9, 1.8))
-	put("Can", CFrame.new(82.6, 0, 6.2) * turn(140), Color3.fromRGB(74, 78, 76), M.CorrodedMetal, 1)
-	put("Can", CFrame.new(54.6, 0, 21.9) * turn(35), Color3.fromRGB(74, 78, 76), M.CorrodedMetal, 1)
-	for _, q in { { 76.6, 6.5, 1.5 }, { 76.4, 8.6, 1.1 }, { 76.8, 10.2, 1.3 } } do -- горшки у теплицы
+	big("Bench", -75.5, -26, 90, STONE, M.Slate, 1, V(6, 1.9, 1.8))
+	for _, z in { -80, -85 } do -- скамьи в часовне
+		for _, x in { -137.1, -126.9 } do
+			big("Bench", x, z, 0, WOODC, M.Wood, 0.72, V(4.3, 1.4, 1.3))
+		end
+	end
+	big("Bench", 66, -70, 30, STONE, M.Slate, 1, V(6, 1.9, 1.8))
+	big("Barrow", 123, -85, 60, Color3.fromRGB(70, 62, 56), M.CorrodedMetal, 1, V(2, 2, 4.6))
+	big("Barrow", -95, -90, 200, Color3.fromRGB(70, 62, 56), M.CorrodedMetal, 1, V(2, 2, 4.6))
+	for _, s in { -1, 1 } do
+		local cf = big("Urn", s * 5.4, -55.4, rr(-8, 8), STONE, M.Slate, 1, V(1.7, 3, 1.7))
+		put("Plant", cf * CFrame.new(0, 2.85, 0) * turn(rr(0, 360)), vary(DEAD, 0.2), M.Fabric, 1.7, 1.9, 1.7, { shadow = false })
+	end
+	for i = 1, 26 do -- берег пруда
+		local a = i / 26 * 6.283 + rr(-0.1, 0.1)
+		local x, z = 86 + math.cos(a) * rr(14.6, 16.6), -83 + math.sin(a) * rr(14.6, 16.6)
+		if abs(x - 86) > 3 or z < -83 then
+			if rnd() < 0.45 then
+				put(rnd() < 0.5 and "Rock1" or "Rock2", CFrame.new(x, -0.1, z) * turn(rr(0, 360)), vary(STONE, 0.12), M.Slate, rr(0.35, 0.7))
+			else
+				put("Fern", CFrame.new(x, 0, z) * turn(rr(0, 360)), vary(FERN, 0.2), M.Fabric, rr(0.8, 1.2), nil, nil, { shadow = false, small = true })
+			end
+		end
+	end
+	put("Can", CFrame.new(110.6, 0, 6.2) * turn(140), Color3.fromRGB(74, 78, 76), M.CorrodedMetal, 1)
+	put("Can", CFrame.new(82.6, 0, 21.9) * turn(35), Color3.fromRGB(74, 78, 76), M.CorrodedMetal, 1)
+	for _, q in { { 104.6, 6.5, 1.5 }, { 104.4, 8.6, 1.1 }, { 104.8, 10.2, 1.3 } } do -- горшки у теплицы
 		put("Pot", CFrame.new(q[1], 0, q[2]) * CFrame.Angles(q[3] < 1.2 and rad(90) or 0, 0, 0) * CFrame.new(0, 0, q[3] < 1.2 and -0.55 or 0), Color3.fromRGB(116, 70, 50), M.Slate, q[3])
 	end
 	-- лес за оградой гуще, между елями попадаются голые деревья и валуны
@@ -315,10 +338,9 @@ return function(g)
 		end
 	end
 	local added = 0
-	while added < 62 do
-		local x, z = rr(-170, 170), rr(-110, 255)
-		local inside = (abs(x) < 113 and z > -55 and z < 53) or (abs(x) < 79 and z > 40 and z < 169) or (abs(x) < 28 and z > 160 and z < 186) or (abs(x) < 13 and z > 170)
-		if not inside and not near(forest, x, z, 7) then
+	while added < 90 do
+		local x, z = rr(-g.WX - 60, g.WX + 60), rr(g.WZ0 - 60, g.GZ + 78)
+		if g.outside(x, z, 9) and not near(forest, x, z, 7) then
 			added += 1
 			table.insert(forest, { x, z })
 			local cf, kind = CFrame.new(x, 0, z) * turn(rr(0, 360)), rnd()

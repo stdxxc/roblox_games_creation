@@ -1,7 +1,7 @@
 """Переносит правки кода и свет в плейс, сохранённый из Studio; всё остальное остаётся байт в байт.
-python tools/merge_place.py плейс.rbxlx со_светом.rbxlx src_старый src_новый стало.rbxlx [папка_готовых] [сборка.rbxlx]
+python tools/merge_place.py плейс.rbxlx со_светом.rbxlx src_старый src_новый стало.rbxlx [папка_готовых] [сборка.rbxlx] [Hub,Map]
 папка_готовых — уже слитые скрипты (client/, server/, shared/, first/): они встают как есть.
-сборка — отсюда берётся новая сторожка (Workspace.Hub); её лампы попадают в те же группы LightKit, что и лампы старой.
+сборка — отсюда берётся новая сторожка (Workspace.Hub), карта (Workspace.Map) или обе; их лампы попадают в те же группы LightKit, что и старые.
 Скрипты сливаются в три стороны (git merge-file): отличия плейса от репозитория сохраняются, конфликт останавливает работу."""
 import base64, collections, html, os, re, struct, subprocess, sys, tempfile, uuid
 
@@ -91,51 +91,57 @@ def merge(user, base, new, name):
     return out
 
 
-TAGS = {  # группы LightKit: по папке и тегам лампы из сборки
-    "Lodge": ("Flicker\0LightGroup:Indoor", "LightGroup:Indoor"), "Pads": ("Flicker\0LightGroup:Indoor", "LightGroup:Indoor"), "Outside": ("Flicker\0LightGroup:Street", "LightGroup:Street"),
+FOLDERS = {  # группа LightKit по папке, где стоит лампа
+    "Lodge": "Indoor", "Pads": "Indoor", "Outside": "Street",
+    "House": "Indoor", "Furniture": "Indoor", "Maze": "Street", "Yard": "Street", "Gate": "Street",
 }
 
 
-def hall(raw, build, nl):
-    """новая сторожка текстом, теги ссылаются на SharedStrings самого плейса"""
+def graft(raw, build, root, nl):
+    """папка Workspace.root из сборки текстом, теги ссылаются на SharedStrings самого плейса"""
     known = {base64.b64decode(re.sub(r"\s", "", m.group(2))): m.group(1) for m in re.finditer(r'<SharedString md5="([^"]+)">([^<]{0,400})</SharedString>', raw)}
     own, starts = items(build)
-    key = "/Workspace:Workspace/Hub:Folder#0"
-    begin, depth = starts[key], 0
+    begin, depth = starts[f"/Workspace:Workspace/{root}:Folder#0"], 0
     for m in TOKEN.finditer(build, begin):
         depth += m.group(0).startswith("<Item") - (m.group(0) == "</Item>")
         if depth == 0:
             end = m.end()
             break
-    edits, lamps = [], 0
+    edits, lamps = [], collections.Counter()
     for k, (a, b) in own.items():
         if not begin <= a < end:
             continue
         p = props(build[a:b])
         assert not [n for n, m in p.items() if m.group(1) == "SharedString" and n != "Tags"], f"чужие данные: {k}"
-        way = k.split("/")
-        cls = way[-1].split(":")[1].split("#")[0]
-        tag = None
+        way = [x.split("#")[0].split(":") for x in k.split("/")[1:]]
+        name, cls = way[-1]
+        tag = base64.b64decode(re.sub(r"<!\[CDATA\[|\]\]>|\s", "", p["Tags"].group(3))) if "Tags" in p else b""
         if cls in LIGHTS:
-            blink = b"Flicker" in base64.b64decode(re.sub(r"<!\[CDATA\[|\]\]>|\s", "", p["Tags"].group(3))) if "Tags" in p else False
-            tag, lamps = TAGS[way[3].split(":")[0]][0 if blink else 1], lamps + 1
-        elif way[-1].startswith("BakedShadows:"):
-            tag = "LightShadow:Indoor"
+            group = "Moonlight" if cls == "SurfaceLight" else FOLDERS[way[2][0]]
+            tag = (b"Flicker\0" if b"Flicker" in tag else b"") + b"LightGroup:" + group.encode()
+            lamps[group] += 1
+        elif name == "MoonPatches":
+            tag = b"LightShadow:Moonlight"
+        elif name == "BakedShadows" and root == "Hub":
+            tag = b"LightShadow:Indoor"
+        elif len(way) > 2 and way[-2][0] == "BakedShadows" and cls == "Folder":
+            tag = b"LightShadow:" + name.encode()
         if "Tags" in p:
             edits.append((a + p["Tags"].start(), a + p["Tags"].end(), ""))
         if tag:
-            edits.append((b, b, f'<SharedString name="Tags">{known[tag.encode()]}</SharedString>'))
+            edits.append((b, b, f'<SharedString name="Tags">{known[tag]}</SharedString>'))
     out, at = [], begin
     for a, b, t in sorted(edits):
         out += [build[at:a], t]
         at = b
     text = "".join(out) + build[at:end]
-    text = re.sub(r'referent="([^"]*)"', lambda m: f'referent="HALL{m.group(1)}"', text)
-    print("сторожка: ламп", lamps, "предметов", text.count("<Item "))
+    text = re.sub(r'referent="([^"]*)"', lambda m: f'referent="{root.upper()}{m.group(1)}"', text)
+    text = re.sub(r'(<Ref name="[^"]*">)(?!null)([^<]+)', lambda m: f"{m.group(1)}{root.upper()}{m.group(2)}", text)
+    print(f"{root}: ламп {dict(lamps)}, предметов", text.count("<Item "))
     return text.replace("\r\n", "\n").replace("\n", nl)
 
 
-def main(old, lit, src0, src1, new, ready=None, build=None):
+def main(old, lit, src0, src1, new, ready=None, build=None, roots="Hub"):
     sys.stdout.reconfigure(encoding="utf-8")
     raw = open(old, encoding="utf-8", newline="").read()
     light = open(lit, encoding="utf-8", newline="").read()
@@ -174,15 +180,14 @@ def main(old, lit, src0, src1, new, ready=None, build=None):
                     moved[f"{key.split('/')[-1].split('#')[0]}@{k} {value(*x[k]) if k in x else 'нет'} -> {value(*y[k])}"] += 1
                     x[k] = y[k]
                 edits.append((a + m.start(3), a + m.end(3), f"<![CDATA[{pack(x)}]]>"))
-    if build:
-        key = "/Workspace:Workspace/Hub:Folder#0"
-        a, depth = starts[key], 0
+    for root in roots.split(",") if build else ():
+        a, depth = starts[f"/Workspace:Workspace/{root}:Folder#0"], 0
         for m in TOKEN.finditer(raw, a):
             depth += m.group(0).startswith("<Item") - (m.group(0) == "</Item>")
             if depth == 0:
                 break
         edits = [e for e in edits if not a <= e[0] < m.end()]
-        edits.append((a, m.end(), hall(raw, open(build, encoding="utf-8", newline="").read(), nl)))
+        edits.append((a, m.end(), graft(raw, open(build, encoding="utf-8", newline="").read(), root, nl)))
     done = set()
     for folder in ("client", "server", "shared", "first") if ready else ():
         for f in sorted(os.listdir(os.path.join(ready, folder))) if os.path.isdir(os.path.join(ready, folder)) else ():
@@ -230,4 +235,4 @@ def main(old, lit, src0, src1, new, ready=None, build=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:8])
+    main(*sys.argv[1:9])

@@ -1,12 +1,12 @@
 -- Все настройки баланса и звука — здесь. Тексты ночей и записок — на двух языках, остальные — в src/Lang.luau.
 local Config = {
 	-- сколько ключей прячется в каждой зоне в соло
-	KeysPerZone = { Maze = 3, House = 1, Yard = 1 },
+	KeysPerZone = { Maze = 2, House = 2, Yard = 1 },
 	AngerSteps = 5, -- столько прибавок ChasePerKey он получит, когда найдены все ключи
 
 	Party = {
 		Max = 6, -- сколько игроков помещается в отряд
-		KeysPerZone = { Maze = 4, House = 2, Yard = 2 }, -- отряд из двух
+		KeysPerZone = { Maze = 3, House = 3, Yard = 2 }, -- отряд из двух
 		ExtraKeys = 1, -- ещё столько в каждую зону за каждую следующую пару игроков
 		RespawnsPerFriend = 1, -- прибавка к общему запасу возрождений за каждого напарника
 	},
@@ -197,8 +197,8 @@ local Config = {
 			Look = "Hand", -- почерк: Hand, Diary, Scrap, Carved, Log (описаны в UI.luau)
 			Title = { en = "Note by the Door", ru = "Записка у входа" },
 			Text = {
-				en = "If you are reading this, the gates have already shut behind you.\n\nThere is one way out: the old gate behind the maze. He hung the locks on it himself and hid the keys himself. Most are in the hedges. The rest are in the house, and wherever he digs or buries.",
-				ru = "Если вы это читаете — ворота за вами уже закрыты.\n\nВыход один: старая калитка за лабиринтом. Он сам навесил на неё замки и сам разнёс ключи: больше всего оставил в живой изгороди, остальные — в доме и там, где копает землю или хоронит.",
+				en = "If you are reading this, the gates have already shut behind you.\n\nThere is one way out: the old gate behind the maze. He hung the locks on it himself and hid the keys himself. Some are in the hedges, some in the house. The rest are wherever he digs, buries or prays.",
+				ru = "Если вы это читаете — ворота за вами уже закрыты.\n\nВыход один: старая калитка за лабиринтом. Он сам навесил на неё замки и сам разнёс ключи: часть — в живой изгороди, часть — в доме, остальные там, где копает землю, хоронит и молится.",
 			},
 		},
 		{

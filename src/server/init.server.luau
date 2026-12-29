@@ -487,7 +487,7 @@ gatePrompt.Triggered:Connect(function(plr)
 		(p :: BasePart).Transparency = 1
 	end
 	brain:enrage()
-	brain:hear(Vector3.new(0, 0, 168))
+	brain:hear(Vector3.new(0, 0, Map.Gate.PromptPart.Position.Z - 7))
 	tellRun("GateOpened")
 	trackRun(5)
 end)

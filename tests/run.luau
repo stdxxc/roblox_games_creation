@@ -47,19 +47,21 @@ end
 for _, h in map.hides do
 	reach("укрытие", V3.new(h[1], h[2], h[3]), 2.2)
 end
-reach("калитка", V3.new(0, 0, 173), 2)
+reach("калитка", V3.new(0, 0, 163), 2)
 for _, g in map.garden do
 	reach("грядка", V3.new(g[1], g[2], g[3]), 2.2)
 end
-for _, p in { V3.new(24, 1, 12), V3.new(-24, 1, 5), V3.new(24, 1, -17), V3.new(-20, 14, 14), V3.new(-22, 14, -14), V3.new(26, 14, 12), V3.new(22, 14, -14), V3.new(-20, 27, 5), V3.new(22, 27, 5), V3.new(-90, 0, 22), V3.new(88, 0, 16), V3.new(88, 0, -30) } do
+for _, p in { V3.new(24, 1, 12), V3.new(-24, 1, 5), V3.new(24, 1, -17), V3.new(-20, 14, 14), V3.new(-22, 14, -14), V3.new(26, 14, 12), V3.new(22, 14, -14), V3.new(-20, 27, 5), V3.new(22, 27, 5), V3.new(-118, 0, 22), V3.new(116, 0, 16), V3.new(116, 0, -30),
+	V3.new(-42, 1, 12), V3.new(-50, 1, -8), V3.new(44, 1, 12), V3.new(44, 1, -8), V3.new(0, 1, -30), V3.new(-50, 14, 6), V3.new(-50, 14, -9), V3.new(50, 14, 9), V3.new(44, 14, -9), V3.new(-50, 27, 2), V3.new(46, 27, 3),
+	V3.new(-132, 0, -80), V3.new(-94, 0, -77), V3.new(0, 0, -76), V3.new(86, 0, -83), V3.new(48.5, 0, -80), V3.new(126, 0, -84) } do
 	reach("комната", p, 3)
 end
 do
-	local path = nav:findPath(V3.new(0, 0, 42), V3.new(0, 0, 156))
+	local path = nav:findPath(V3.new(0, 0, 42), V3.new(0, 0, 146))
 	local L = 0
 	for i = 2, #path do L += (path[i].pos - path[i - 1].pos).Magnitude end
 	print(string.format("  сквозь лабиринт: %.0f студов, клеток всего %d", L, #nav.cells))
-	check(L > 160, "лабиринт слишком прямой")
+	check(L > 140, "лабиринт слишком прямой")
 	local t = os.clock()
 	for _ = 1, 40 do nav:findPath(nav:randomCell(math.random), nav:randomCell(math.random)) end
 	print(string.format("  средний поиск пути: %.1f мс", (os.clock() - t) / 40 * 1000))
@@ -132,7 +134,7 @@ if want("brain") then -- видит и ловит в холле
 	check(log.caught[1] == "p", "не поймал стоящего игрока в холле")
 end
 if want("brain") then -- погоня на каждый этаж (ярость не теряет цель)
-	for _, p in { V3.new(-20, 14, 14), V3.new(22, 14, -14), V3.new(-22, 27, 4), V3.new(22, 27, 5), V3.new(0, 7.5, -6), V3.new(90, 0, -30), V3.new(-60, 0, 140), V3.new(0, 0, 173) } do
+	for _, p in { V3.new(-20, 14, 14), V3.new(22, 14, -14), V3.new(-22, 27, 4), V3.new(22, 27, 5), V3.new(0, 7.5, -6), V3.new(118, 0, -30), V3.new(-50, 0, 130), V3.new(0, 0, 163), V3.new(-50, 1, 5), V3.new(12, 1, -40), V3.new(50, 14, 9), V3.new(-132, 0, -82), V3.new(126, 0, -84) } do
 		local t = T("p", p)
 		local b, log = mk(V3.new(6, 1, 18), { t })
 		b.rage = true
@@ -242,7 +244,7 @@ do -- живёт своей жизнью: занят делами, обходи�
 			local t = T("p", V3.new(-34, 27, 5))
 			t.hidden = true
 			local n, k = 0, 0
-			for seed = 1, 3 do
+			for seed = 1, 8 do -- карта большая: по трём прогонам среднее ещё гуляет
 				local b = mk(V3.new(20, 0, 99), { t }, seed * 991 + night)
 				b.cfg = Rules.monster(Config, night)
 				b.cfg.Routine, b.cfg.NearBias, b.deps.acts = 0, OLD[night], nil
@@ -257,7 +259,7 @@ do -- живёт своей жизнью: занят делами, обходи�
 		local t = T("p", V3.new(-34, 27, 5))
 		t.hidden = true
 		local busy, total, names, areas, close = 0, 0, {}, {}, 0
-		for seed = 1, 3 do
+		for seed = 1, 8 do
 			local b = mk(V3.new(20, 0, 99), { t }, seed * 991 + night)
 			b.cfg = Rules.monster(Config, night)
 			b.deps.canSee = function() return false end
@@ -334,9 +336,9 @@ if want("patrol") then -- мирная ночь: копает грядки, ни
 	local far, places = 0, {}
 	run(b, 300, function()
 		b:hear(V3.new(0, 1, 0))
-		far = math.max(far, (b.pos - V3.new(60, 0, -28)).Magnitude)
+		far = math.max(far, (b.pos - V3.new(88, 0, -28)).Magnitude)
 		if b.state == "Work" then
-			check(b.look:Dot(V3.new(60, 0, -28) - b.pos) > 0, "копает спиной к грядкам")
+			check(b.look:Dot(V3.new(88, 0, -28) - b.pos) > 0, "копает спиной к грядкам")
 			places[`{math.floor(b.pos.X)}:{math.floor(b.pos.Z)}`] = true
 		end
 		return

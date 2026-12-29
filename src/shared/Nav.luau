@@ -84,6 +84,16 @@ function Nav.new(data: any)
 		end
 		nextId += 1
 	end
+	-- места узлов считаем один раз: поиск пути спрашивает их тысячами
+	self.at = {} :: { [number]: Vector3 }
+	self.px, self.py, self.pz = {} :: { [number]: number }, {} :: { [number]: number }, {} :: { [number]: number }
+	for _, list in { self.cells, self.extraPos } :: { any } do
+		for k, v in list do
+			local id = list == self.cells and v or k
+			local p = self:posOf(id)
+			self.at[id], self.px[id], self.py[id], self.pz[id] = p, p.X, p.Y, p.Z
+		end
+	end
 	return self
 end
 
@@ -131,7 +141,7 @@ function Nav._cellsNear(self: any, layer: number, pos: Vector3, r: number): { nu
 end
 
 function Nav.posOf(self: any, id: number): Vector3
-	local e = self.extraPos[id]
+	local e = self.extraPos[id] or self.at and self.at[id]
 	if e then
 		return e
 	end
@@ -186,6 +196,7 @@ function Nav.randomCell(self: any, rng: () -> number): Vector3
 	return self:posOf(self.cells[math.floor(rng() * #self.cells) + 1])
 end
 
+local NONE: { number } = {}
 local DIRS = { { 1, 0, 1 }, { -1, 0, 1 }, { 0, 1, 1 }, { 0, -1, 1 }, { 1, 1, 1.4142 }, { 1, -1, 1.4142 }, { -1, 1, 1.4142 }, { -1, -1, 1.4142 } }
 
 function Nav._clear(self: any, a: number, b: number): boolean
@@ -215,6 +226,9 @@ function Nav.findPath(self: any, from: Vector3, to: Vector3): { Waypoint }?
 	end
 	local goalPos = self:posOf(goal)
 	local cell = self.data.cell
+	local px, py, pz = self.px, self.py, self.pz
+	local walk, nx, n1 = self.walk, self.nx, self.n
+	local tx, ty, tz = goalPos.X, goalPos.Y, goalPos.Z
 	local g: { [number]: number } = { [start] = 0 }
 	local came: { [number]: number } = {}
 	local closed: { [number]: boolean } = {}
@@ -268,32 +282,29 @@ function Nav.findPath(self: any, from: Vector3, to: Vector3): { Waypoint }?
 		if not closed[cur] then
 			closed[cur] = true
 			local gc = g[cur]
-			local function relax(nb: number, cost: number)
-				local ng = gc + cost
-				if not closed[nb] and (g[nb] == nil or ng < g[nb]) then
-					g[nb] = ng
-					came[nb] = cur
-					push(nb, ng + (self:posOf(nb) - goalPos).Magnitude)
-				end
-			end
-			if self.walk[cur] then
-				local i = cur % self.nx
+			if walk[cur] then
+				local i, layer = cur % nx, cur // n1
 				for _, d in DIRS do
-					local ni = i + d[1]
-					local nb = cur + d[1] + d[2] * self.nx
-					if ni >= 0 and ni < self.nx and self.walk[nb] and nb // self.n == cur // self.n then
-						if d[3] == 1 or (self.walk[cur + d[1]] and self.walk[cur + d[2] * self.nx]) then
-							relax(nb, d[3] * cell)
+					local ni, side, ahead = i + d[1], cur + d[1], d[2] * nx
+					local nb = side + ahead
+					if ni >= 0 and ni < nx and walk[nb] and not closed[nb] and nb // n1 == layer and (d[3] == 1 or (walk[side] and walk[cur + ahead])) then
+						local ng, old = gc + d[3] * cell, g[nb]
+						if old == nil or ng < old then
+							g[nb], came[nb] = ng, cur
+							local dx, dy, dz = px[nb] - tx, py[nb] - ty, pz[nb] - tz
+							push(nb, ng + math.sqrt(dx * dx + dy * dy + dz * dz))
 						end
 					end
 				end
 			end
-			local ls = self.links[cur]
-			if ls then
-				local pc = self:posOf(cur)
-				for _, nb in ls do
-					-- в щель лезет, только если обход заметно длиннее
-					relax(nb, (self:posOf(nb) - pc).Magnitude * (self.isTight[nb] and self.isTight[cur] and 2.5 or 1))
+			for _, nb in self.links[cur] or NONE do
+				-- в щель лезет, только если обход заметно длиннее
+				local dx, dy, dz = px[nb] - px[cur], py[nb] - py[cur], pz[nb] - pz[cur]
+				local ng = gc + math.sqrt(dx * dx + dy * dy + dz * dz) * (self.isTight[nb] and self.isTight[cur] and 2.5 or 1)
+				if not closed[nb] and (g[nb] == nil or ng < g[nb]) then
+					g[nb], came[nb] = ng, cur
+					dx, dy, dz = px[nb] - tx, py[nb] - ty, pz[nb] - tz
+					push(nb, ng + math.sqrt(dx * dx + dy * dy + dz * dz))
 				end
 			end
 		end
