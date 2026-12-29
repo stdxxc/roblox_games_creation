@@ -1,0 +1,92 @@
+﻿Значки «Последней калитки». Файл картинки, название (Name), описание (Description), по-русски.
+
+1. Out1.png
+   Name: Out by Morning
+   Description: Escape on night 1 or harder.
+   (До рассвета: Сбежать на ночи 1 или труднее.)
+
+2. Out3.png
+   Name: Shift Over
+   Description: Escape on night 3 or harder.
+   (Конец смены: Сбежать на ночи 3 или труднее.)
+
+3. Out4.png
+   Name: Not Game Today
+   Description: Escape on night 4 or 5.
+   (Не дичь: Сбежать на ночи 4 или 5.)
+
+4. Out5.png
+   Name: After the Harvest
+   Description: Escape on night 5.
+   (После жатвы: Сбежать на ночи 5.)
+
+5. Clean.png
+   Name: Not a Scratch
+   Description: Escape on night 2 or harder without being caught.
+   (Ни царапины: Сбежать на ночи 2 или труднее и ни разу не попасться.)
+
+6. Fast.png
+   Name: Quick Hands
+   Description: Escape on night 2 or harder in 8 minutes.
+   (Ловкие руки: Сбежать на ночи 2 или труднее за 8 минут.)
+
+7. Party.png
+   Name: Nobody Left Behind
+   Description: Every member of the party escapes.
+   (Своих не бросаем: Из сада выбрался весь отряд.)
+
+8. Reader.png
+   Name: Avid Reader
+   Description: Read 8 notes.
+   (Любопытный: Прочитать 8 записок.)
+
+9. Secret.png
+   Name: Between the Lines
+   Description: Read every hidden note.
+   (Между строк: Прочитать все спрятанные записки.)
+
+10. Archive.png
+   Name: The Whole Story
+   Description: Read every note.
+   (Вся история: Прочитать все записки.)
+
+11. Flowers.png
+   Name: Flowers for Her
+   Description: Lay flowers on the fresh grave.
+   (Цветы для неё: Положить цветы на свежую могилу.)
+
+12. Portrait.png
+   Name: Family Portrait
+   Description: Put the torn portrait together.
+   (Семейный портрет: Собрать порванный портрет.)
+
+13. Errands.png
+   Name: Good Help
+   Description: Do every errand in one night.
+   (Хороший помощник: Сделать все дела в саду за одну ночь.)
+
+14. Bell.png
+   Name: He Came to the Bell
+   Description: Lure him away with the chapel bell.
+   (Он пришёл на звон: Увести его колоколом часовни.)
+
+15. Bottle.png
+   Name: Over There
+   Description: Lure him away with a bottle.
+   (Вон туда: Увести его брошенной бутылкой.)
+
+16. Flash.png
+   Name: Say Cheese
+   Description: Break free with a magnesium flash.
+   (Улыбочку: Вырваться с помощью магниевой вспышки.)
+
+17. Burrows.png
+   Name: Mole Hunt
+   Description: Fill in 4 burrows in one night.
+   (Охота на крота: Засыпать 4 норы за одну ночь.)
+
+18. Loom.png
+   Name: Not a Sound
+   Description: Stay hidden while he stands beside you.
+   (Ни звука: Усидеть в укрытии, пока он стоит рядом.)
+
