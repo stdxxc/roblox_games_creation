@@ -174,6 +174,44 @@ task.spawn(function()
 	warn("Новая модель Садовника не загрузилась, остаётся прежняя:", why)
 end)
 
+-- набор моделей для карты: расставляют его клиенты (Decor)
+task.spawn(function()
+	if Config.KitModel == 0 then
+		return
+	end
+	local why: any = nil
+	for try = 1, 3 do
+		local ok, got = pcall(function()
+			return game:GetService("InsertService"):LoadAsset(Config.KitModel)
+		end)
+		if ok then
+			local kit = Instance.new("Folder")
+			kit.Name = "Kit"
+			local meshes = {}
+			for _, p in got:GetDescendants() do
+				if p:IsA("MeshPart") then
+					table.insert(meshes, p)
+				end
+			end
+			for _, p in meshes do
+				p.Parent = kit
+			end
+			for _, p in meshes do
+				p:ClearAllChildren()
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+			end
+			kit:SetAttribute("Count", #meshes) -- клиент ждёт, пока придут все
+			kit.Parent = ReplicatedStorage
+			got:Destroy()
+			return
+		end
+		why = got
+		task.wait(try * 2)
+	end
+	ReplicatedStorage:SetAttribute("NoKit", true) -- клиенты не ждут
+	warn("Набор моделей для карты не загрузился, карта остаётся прежней:", why)
+end)
+
 local hideOf: { [Player]: any } = {}
 local immuneUntil: { [Player]: number } = {}
 local onCatch: (Player) -> ()

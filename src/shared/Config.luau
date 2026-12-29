@@ -138,6 +138,7 @@ local Config = {
 	SoundPack = "rbxassetid://79534322188614",
 	-- Модель Садовника со скелетом (tools/blender), загруженная в Roblox. 0 — прежняя фигура из деталей.
 	GardenerModel = 80706190365837,
+	KitModel = 0, -- набор моделей для карты (tools/blender/kit.py); 0 — карта из старых деталей
 	Sounds = {
 		Rain = { Pack = 0.75, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.55, Speed = 1.9, Loop = true },
 		RoofRain = { Pack = 0.6, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.45, Speed = 1.1, Loop = true },

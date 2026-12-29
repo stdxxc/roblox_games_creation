@@ -19,6 +19,7 @@ local Hands = require(script.Hands)
 local Gardener = require(script:WaitForChild("GardenerView"))
 local World = require(script:WaitForChild("World"))
 local Pull = require(script:WaitForChild("Pull"))
+local Decor = require(script:WaitForChild("Decor"))
 local Steps = require(script:WaitForChild("Steps"))
 local HubView = require(script:WaitForChild("HubView"))
 if not game:IsLoaded() then
@@ -514,6 +515,7 @@ Sounds.prepare()
 plr:SetAttribute("Boot", 0.75)
 Weather.onStrike = Hands.onStrike
 Weather.start(map, hub)
+Decor.start(map, hub, touch)
 Gardener.start()
 World.start()
 Steps.start()
@@ -528,7 +530,7 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	settle(4.8, 150, 12, function(k)
 		plr:SetAttribute("Boot", 0.75 + 0.25 * k)
 	end)
-	while ContentProvider.RequestQueueSize > 0 and os.clock() - start < 12 do
+	while (Decor.busy or ContentProvider.RequestQueueSize > 0) and os.clock() - start < 12 do
 		task.wait(0.1)
 	end
 	UI.black(1, 0)

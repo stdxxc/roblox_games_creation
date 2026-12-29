@@ -55,6 +55,14 @@ local HouseF, FurnF, GroundF, MazeF, YardF, DoorsF, HideF, SpotsF, RainF, NotesF
 
 local BRIGHT = true
 local all = {} -- всё, что участвует в проверках
+-- Что в игре заменят модели из набора (tools/blender/kit.py): детали с номера from по to, данные для расстановки.
+-- Сами детали остаются на карте: по ним считаются столкновения, взгляд, тени; клиент их только прячет.
+local jobs = {}
+local function job(kind, from, data)
+	data = data or {}
+	data.kind, data.from, data.to = kind, from + 1, #all
+	table.insert(jobs, data)
+end
 local cur = HouseF
 -- o: name, t(ransparency), nc (без коллизии), nq (не мешает лучам), shape, class, parent, refl, shadow
 local function P(size, cf, color, mat, o)
@@ -518,6 +526,7 @@ local function rug(x, z, y, sx, sz, color)
 	P(V(sx - 1.2, 0.09, sz - 1.2), CFrame.new(x, y + 0.05, z), vary(color, 0.35), M.Fabric, { nc = true })
 end
 local function tableAt(cf, w, h, d, color)
+	local n0 = #all
 	local b = at(cf)
 	b(w, 0.35, d, 0, h - 0.17, 0, color or C.wood, M.WoodPlanks)
 	for _, x in { -1, 1 } do
@@ -525,12 +534,13 @@ local function tableAt(cf, w, h, d, color)
 			b(0.4, h - 0.3, 0.4, x * (w / 2 - 0.4), (h - 0.3) / 2, z * (d / 2 - 0.4), C.dark, M.Wood)
 		end
 	end
+	job("Table", n0, { cf = cf, w = w, h = h, d = d })
 end
 local function chair(cf, fallen)
 	if fallen then
 		cf = cf * CFrame.new(0, 0.9, 0) * CFrame.Angles(rad(90), 0, 0)
 	end
-	local b = at(cf)
+	local b, n0 = at(cf), #all
 	local o = { nc = true }
 	b(1.8, 0.25, 1.8, 0, 2, 0, C.wood, M.Wood, o)
 	b(1.8, 2.6, 0.25, 0, 3.4, 0.8, C.wood, M.Wood, o)
@@ -539,9 +549,10 @@ local function chair(cf, fallen)
 			b(0.25, 2, 0.25, x, 1, z, C.dark, M.Wood, o)
 		end
 	end
+	job("Chair", n0, { cf = cf })
 end
 local function shelf(cf, w, h)
-	local b = at(cf)
+	local b, n0 = at(cf), #all
 	b(w, h, 0.25, 0, h / 2, 0.8, C.dark, M.Wood)
 	for _, s in { -1, 1 } do
 		b(0.3, h, 1.8, s * (w / 2 - 0.15), h / 2, 0, C.wood, M.Wood)
@@ -562,6 +573,7 @@ local function shelf(cf, w, h)
 			end
 		end
 	end
+	job("Shelf", n0, { cf = cf, w = w, h = h })
 end
 local function painting(cf, w, h)
 	local b = at(cf) -- смотрит в -Z
@@ -574,11 +586,12 @@ local function painting(cf, w, h)
 	end
 end
 local function crate(x, y, z, s, deg)
-	local b = at(pose(x, y, z, deg))
+	local b, n0 = at(pose(x, y, z, deg)), #all
 	b(s, s, s, 0, s / 2, 0, vary(C.wood, 0.2), M.WoodPlanks)
 	for _, e in { -1, 1 } do
 		b(s + 0.12, 0.3, s + 0.12, 0, s / 2 + e * (s / 2 - 0.15), 0, C.dark, M.Wood, { nc = true })
 	end
+	job("Crate", n0, { cf = pose(x, y, z, deg), s = s })
 end
 
 ---------------------------------------------------------------- укрытия
@@ -600,7 +613,7 @@ local function hide(cf, kind, label, viewY, viewZ, exitZ, promptY)
 	return m
 end
 local function wardrobe(cf)
-	local b = at(cf)
+	local b, n0 = at(cf), #all
 	b(4.8, 8.6, 2.8, 0, 4.3, 0, C.wood, M.WoodPlanks)
 	b(5.2, 0.5, 3.2, 0, 8.8, 0, C.dark, M.Wood, { nc = true })
 	for _, s in { -1, 1 } do
@@ -610,27 +623,31 @@ local function wardrobe(cf)
 			b(1.5, 0.12, 0.1, s * 1.1, 5.4 + i * 0.4, -1.58, rgb(14, 11, 10), M.Wood, { nc = true })
 		end
 	end
+	job("Closet", n0, { cf = cf })
 	hide(cf, "Closet", "Шкаф", 5.2, -1.7, -3.8)
 end
 local function bed(cf, color, w, hs)
 	hs = hs or 1
 	-- изголовье в hs*X, вылезать в -Z
-	local b = at(cf)
+	local b, n0 = at(cf), #all
 	b(9, 0.6, w, 0, 2, 0, C.wood, M.Wood)
 	b(8.6, 0.8, w - 0.3, 0, 2.6, 0, C.bed, M.Fabric)
 	b(5.4, 0.25, w + 0.1, -1.5 * hs, 3.05, 0, color, M.Fabric)
 	b(1.6, 0.5, w - 1.4, 3.3 * hs, 3.2, 0, rgb(150, 144, 130), M.Fabric)
 	b(0.4, 5.5, w + 0.2, 4.6 * hs, 2.75, 0, C.dark, M.Wood)
 	b(0.4, 3.4, w + 0.2, -4.6 * hs, 1.7, 0, C.dark, M.Wood)
+	job("Bed", n0, { cf = cf, w = w, hs = hs })
 	hide(cf, "Bed", "Под кроватью", 1.0, -w / 2 - 0.1, -w / 2 - 2.4, 2)
 end
 local function barrel(cf, label, d)
 	d = d or 4
+	local n0 = #all
 	local x = cf * CFrame.new(0, 2.6, 0) * UP
 	P(V(5.2, d, d), x, vary(C.wood, 0.1), M.WoodPlanks, { shape = "Cylinder" })
 	for _, y in { 0.8, 2.6, 4.4 } do
 		P(V(0.3, d + 0.2, d + 0.2), cf * CFrame.new(0, y, 0) * UP, C.iron, M.CorrodedMetal, { shape = "Cylinder", nc = true })
 	end
+	job("Barrel", n0, { cf = cf, d = d })
 	hide(cf, "Barrel", label or "Бочка", 4.6, -2.2, -4)
 end
 
@@ -660,6 +677,7 @@ painting(pose(11.3, 8, 4, 90), 3.4, 4.4)
 do -- напольные часы
 	local b = at(pose(10.4, 1, -4, 90))
 	b(2, 8, 1.4, 0, 4, 0, C.dark, M.Wood)
+	job("Clock", #all - 1, { cf = pose(10.4, 1, -4, 90) })
 	b(1.6, 1.6, 0.15, 0, 6.9, -0.75, rgb(170, 160, 130), M.SmoothPlastic, { nc = true })
 	b(0.1, 0.7, 0.1, 0.1, 7.1, -0.86, C.iron, M.Metal, { nc = true }, CFrame.Angles(0, 0, rad(35)))
 	b(0.7, 0.7, 0.1, 0, 3.6, -0.75, rgb(130, 104, 50), M.CorrodedMetal, { nc = true })
@@ -694,6 +712,7 @@ do -- диван и кресло
 		for _, s in { -1, 1 } do
 			b(0.9, 2.5, 3, s * (w / 2 - 0.3), 1.35, 0, rgb(66, 36, 32), M.Fabric)
 		end
+		job("Sofa", #all - 4, { cf = cf, w = w })
 	end
 	sofa(pose(-22, 1, 6, 90), 7)
 	sofa(pose(-27, 1, 13, 20), 3.6)
@@ -703,6 +722,7 @@ do -- пианино
 	local b = at(pose(-26, 1, 22, 0))
 	b(7, 4.6, 1.8, 0, 2.3, 0.2, C.dark, M.Wood)
 	b(7, 0.4, 1.2, 0, 2.8, -1.1, C.dark, M.Wood)
+	job("Piano", #all - 2, { cf = pose(-26, 1, 22, 0) })
 	b(6.4, 0.12, 0.8, 0, 3.05, -1.2, rgb(180, 172, 150), M.SmoothPlastic, { nc = true })
 end
 candle(-28, 5.6, 22.2)
@@ -818,6 +838,7 @@ do
 	local b = at(pose(33, 14, -18, 90))
 	b(7, 2.4, 3.6, 0, 1.4, 0, rgb(156, 152, 142), M.Marble)
 	b(6.2, 0.1, 2.8, 0, 2.62, 0, rgb(40, 18, 16), M.SmoothPlastic, { nc = true, refl = 0.15 })
+	job("Bath", #all - 2, { cf = pose(33, 14, -18, 90) })
 end
 B(17, 20, 14, 17, -23.3, -21.2, rgb(150, 146, 138), M.Marble)
 P(V(3, 3.6, 0.15), CFrame.new(18.5, 20.5, -23.2), rgb(74, 84, 92), M.Glass, { nc = true, refl = 0.3 })
@@ -865,6 +886,7 @@ for _, c in { { -14, 10 }, { -17, -11 }, { 16, 9 } } do -- фигуры под �
 	local b = at(pose(c[1], 27, c[2], rr(0, 180)))
 	b(2.4, 4, 2, 0, 2, 0, rgb(142, 138, 128), M.Fabric)
 	b(1.6, 1.6, 1.6, 0, 4.7, 0, rgb(142, 138, 128), M.Fabric, { shape = "Ball", nc = true })
+	job("Sheet", #all - 2, { cf = all[#all].cf * CFrame.new(0, -4.7, 0) })
 end
 do -- круг со свечами
 	for i = 0, 5 do
@@ -1139,8 +1161,11 @@ arch(0, 43)
 do
 	local x, z = cx(7), cz(6)
 	P(V(1.6, 13, 13), CFrame.new(x, 0.8, z) * UP, C.stone, M.Slate, { shape = "Cylinder" })
+	job("Basin", #all - 1, { cf = CFrame.new(x, 0, z) })
 	P(V(0.2, 11.6, 11.6), CFrame.new(x, 1.62, z) * UP, rgb(20, 28, 30), M.Glass, { shape = "Cylinder", nc = true, refl = 0.3 })
 	B(x - 1.5, x + 1.5, 0, 4, z - 1.5, z + 1.5, C.stone, M.Slate)
+	job("Plinth", #all - 1, { cf = CFrame.new(x, 0, z) })
+	local n0 = #all
 	local b = at(pose(x, 4, z, 0))
 	local st = rgb(120, 122, 122)
 	b(2, 4, 1.6, 0, 2, 0, st, M.Marble)
@@ -1149,12 +1174,14 @@ do
 		b(0.45, 2, 0.45, s * 0.7, 3.9, -0.6, st, M.Marble, { nc = true }, CFrame.Angles(rad(35), 0, rad(s * 18)))
 		b(0.3, 3.8, 2.4, s * 1.3, 4, 1.3, st, M.Marble, { nc = true }, CFrame.Angles(rad(-15), rad(s * 28), 0))
 	end
+	job("Angel", n0, { cf = CFrame.new(x, 4, z) })
 	lantern(CFrame.new(x + 5.4, 1.6, z + 1))
 end
 -- точки ключей: каменные чаши в далёких клетках
 local function pedestal(zone, x, z)
 	P(V(2.6, 1, 1), CFrame.new(x, 1.3, z) * UP, C.stone, M.Slate, { shape = "Cylinder" })
 	P(V(0.5, 2.2, 2.2), CFrame.new(x, 2.8, z) * UP, C.stone, M.Slate, { shape = "Cylinder" })
+	job("Pedestal", #all - 2, { cf = CFrame.new(x, 0, z) })
 	spot(zone, x, 3.7, z)
 end
 local dead = deadEnds()
@@ -1164,12 +1191,13 @@ for i, e in dead do
 	local bx, bz = cx(e.c) - e.d[1] * 2, cz(e.r) - e.d[2] * 2
 	local cf = lookAt(V(bx, 0, bz), V(bx + e.d[1], 0, bz + e.d[2]))
 	if i % 2 == 0 then
-		local b = at(cf)
+		local b, n0 = at(cf), #all
 		for _ = 1, 9 do
 			b(rr(2.2, 3.4), rr(2, 3.4), rr(2, 3), rr(-1.4, 1.4), rr(1, 4), rr(-0.6, 0.8), vary(rgb(46, 74, 38), 0.2), M.LeafyGrass, { nc = true, nq = true, shadow = false },
 				CFrame.Angles(rr(-0.4, 0.4), rr(0, 3), 0))
 		end
 		b(4.4, 5, 2.8, 0, 2.5, 0.2, rgb(34, 54, 28), M.LeafyGrass)
+		job("Bush", n0, { cf = cf })
 		hide(cf, "Bush", "Густой куст", 3.6, -2, -4.2)
 	else
 		pedestal("Maze", bx, bz)
@@ -1217,6 +1245,7 @@ end
 ---------------------------------------------------------------- деревья
 cur = YardF
 local function deadTree(x, z, h, coll)
+	local n0 = #all
 	local lean = CFrame.new(x, 0, z) * CFrame.Angles(rr(-0.06, 0.06), rr(0, 6), rr(-0.06, 0.06))
 	P(V(h * 0.62, h * 0.075, h * 0.075), lean * CFrame.new(0, h * 0.3, 0) * UP, C.bark, M.Wood, { shape = "Cylinder", nc = not coll, name = "Trunk" })
 	for i = 1, 6 do
@@ -1227,6 +1256,7 @@ local function deadTree(x, z, h, coll)
 		P(V(h * 0.016, h * 0.016, L * 0.6), cf * CFrame.new(0, 0, -L * 0.9) * CFrame.Angles(rad(rr(-40, 30)), rad(rr(-50, 50)), 0) * CFrame.new(0, 0, -L * 0.3),
 			C.bark, M.Wood, { nc = true, nq = true })
 	end
+	job("Tree", n0, { cf = CFrame.new(x, 0, z), h = h })
 end
 for _, t in { { -24, 34.5, 24 }, { 24, 34.5, 26 }, { -60, 24, 28 }, { -76, -28, 30 }, { 52, 34, 22 }, { -92, 4, 26 }, { 70, -38, 24 }, { 16, 168, 24 }, { -15, 170, 26 } } do
 	deadTree(t[1], t[2], t[3], true)
@@ -1242,6 +1272,7 @@ local function pine(x, z, h)
 		local q = turn[i % 4]
 		P(V(w, h * 0.085, w), CFrame.new(x, h * (0.2 + i * 0.078), z) * CFrame.Angles(0, q[1] + i * 0.7, 0), q[2], M.LeafyGrass, { nc = true, nq = true, shadow = false })
 	end
+	job("Pine", #all - 11, { cf = CFrame.new(x, 0, z), h = h })
 end
 for i = 1, 95 do -- лес за оградой
 	local x, z
@@ -1274,10 +1305,12 @@ do
 			local px, pz = x + rr(-0.4, 0.4), z + rr(-0.5, 0.5)
 			if kind == "cabbage" and rnd() < 0.8 then
 				P(V(1.3, 1.3, 1.3), CFrame.new(px, 1, pz), vary(rgb(70, 92, 56), 0.2), M.LeafyGrass, { shape = "Ball", nc = true })
+				job("Cabbage", #all - 1, { cf = CFrame.new(px, 0.62, pz) })
 			elseif kind == "pumpkin" and rnd() < 0.8 then
 				local s = rr(1.2, 2.2)
 				P(V(s, s, s), CFrame.new(px, 0.6 + s * 0.35, pz), vary(rgb(150, 84, 34), 0.2), M.SmoothPlastic, { shape = "Ball", nc = true })
 				P(V(0.2, 0.5, 0.2), CFrame.new(px, 0.7 + s * 0.85, pz), rgb(60, 66, 40), M.Wood, { nc = true })
+				job("Pumpkin", #all - 2, { cf = CFrame.new(px, 0.6, pz), s = s })
 			elseif kind == "corn" then
 				local h = rr(5, 7.5)
 				P(V(0.25, h, 0.25), CFrame.new(px, h / 2, pz) * CFrame.Angles(rr(-0.1, 0.1), 0, rr(-0.1, 0.1)), rgb(104, 96, 56), M.Wood, { nc = true, nq = true })
@@ -1368,8 +1401,10 @@ do
 		tableAt(CFrame.new(88 + s * 7, 0, 16) * CFrame.Angles(0, rad(90), 0), 16, 3, 3.4)
 		for z = 9.5, 22.5, 2.2 do
 			P(V(1, 1.1, 1.1), CFrame.new(88 + s * 7, 3.5, z) * UP, rgb(124, 72, 50), M.Slate, { shape = "Cylinder", nc = true })
+			job("Pot", #all - 1, { cf = CFrame.new(88 + s * 7, 3, z) })
 			if rnd() < 0.7 then
 				P(V(1.2, rr(0.8, 2), 1.2), CFrame.new(88 + s * 7, 4.7, z) * CFrame.Angles(0, rr(0, 3), 0), vary(rgb(62, 78, 42), 0.3), M.LeafyGrass, { nc = true, nq = true })
+				job("Plant", #all - 1, { cf = CFrame.new(88 + s * 7, 3.85, z) })
 			end
 		end
 	end
@@ -1399,13 +1434,16 @@ do
 			if rnd() < 0.86 and not (ix >= 4 and iz == 3) then
 				local b = at(CFrame.new(x, 0, z) * CFrame.Angles(rr(-0.12, 0.12), rr(-0.2, 0.2), rr(-0.12, 0.12)))
 				local c = vary(C.stone, 0.15)
+				local n0 = #all
 				if rnd() < 0.35 then
 					b(0.6, 5, 0.5, 0, 2.3, 0, c, M.Slate)
 					b(2.6, 0.6, 0.5, 0, 3.5, 0, c, M.Slate, { nc = true })
+					job("Cross", n0, { cf = all[#all].cf * CFrame.new(0, -3.5, 0) })
 				else
 					local h = rr(2.8, 4)
 					b(2.4, h, 0.7, 0, h / 2 - 0.2, 0, c, M.Slate)
 					P(V(0.68, 2.4, 2.4), CFrame.new(x, h - 0.3, z) * CFrame.Angles(0, rad(90), 0), c, M.Slate, { shape = "Cylinder", nc = true })
+					job("Grave", n0, { cf = all[#all - 1].cf * CFrame.new(0, 0.2 - h / 2, 0), h = h })
 				end
 				if (ix + 2 * iz) % 3 == 0 then -- каменная плита
 					B(x - 1.6, x + 1.6, 0, 0.3, z + 0.4, z + 5.4, C.stone, M.Slate, { nc = true })
@@ -1421,6 +1459,7 @@ do
 	local b = at(pose(-96, 0, 24, 0))
 	b(4, 2.6, 8, 0, 1.3, 0, C.stone, M.Marble)
 	b(4.4, 0.6, 8.4, 0.9, 2.9, 0.4, C.stone, M.Marble, { nc = true }, CFrame.Angles(0, 0.2, 0))
+	job("Tomb", #all - 2, { cf = pose(-96, 0, 24, 0) })
 	spot("Yard", -96, 4, 22)
 	candle(-94.6, 3.2, 27)
 	hide(CFrame.new(-96, 0, 24) * CFrame.Angles(0, rad(-90), 0), "Tomb", "Саркофаг", 2.4, -2.3, -4.2)
@@ -1497,8 +1536,10 @@ do
 		end
 	end
 	for _, q in { { -105, -42, 24 }, { -50, -41, 22 }, { -105, 10, 25 }, { -52, 12, 21 }, { 43, 30, 22 }, { 106, 20, 24 } } do
+		local n0 = #all
 		P(V(5, 1.5, 1.5), CFrame.new(q[1], 1.5, q[2]) * UP, C.bark, M.Wood, { shape = "Cylinder", name = "Trunk" })
 		limb(CFrame.new(q[1], 0, q[2]), q[3] * 0.72, 1.5, 3)
+		job("Tree", n0, { cf = CFrame.new(q[1], 0, q[2]), h = q[3], crooked = true })
 	end
 	-- готические башни далеко за лесом
 	local GREY = rgb(52, 60, 78)
@@ -1542,6 +1583,7 @@ do
 	for _, s in { -1, 1 } do
 		B(s * 5 - 1, s * 5 + 1, 0, 13, 175, 177, rgb(62, 65, 74), M.Brick)
 		P(V(2.6, 2.6, 2.6), CFrame.new(s * 5, 14, 176), C.stone, M.Slate, { shape = "Ball", nc = true })
+		job("Cap", #all - 1, { cf = CFrame.new(s * 5, 13, 176) })
 		local leaf = new("Model", s < 0 and "LeafL" or "LeafR", GateF)
 		local o = { parent = leaf, nc = true }
 		for i = 0, 5 do
@@ -2293,6 +2335,17 @@ do
 			slab(zx, zx + T, zz, zz + T, 41.9, 42, roofs, rgb(0, 0, 255), M.SmoothPlastic, { t = 1, nc = true, nq = true, shadow = false, name = "Rain", ghost = true })
 		end
 	end
+end
+
+---------------------------------------------------------------- модели из набора и новые предметы
+do
+	local decor = require("./decor")
+	decor({ all = all, jobs = jobs, hedges = hedges, panes = moonPanes, vary = vary, pick = pick, rr = rr, rnd = rnd, lookAt = lookAt, C = C, hide = hideInfo, spots = spots,
+		seed = function(v)
+			local was = seed
+			seed = v
+			return was
+		end })
 end
 
 ---------------------------------------------------------------- навигация: проходимые клетки 2x2

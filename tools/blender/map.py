@@ -1,0 +1,164 @@
+"""Виды карты: python tools/blender/map.py kit.blend папка old|new высота вид,вид,...
+Берёт build/map.json и build/decor.json. Свет приблизительный: лампы карты, луна и слабое небо."""
+import json, math, os, sys
+import bpy
+from mathutils import Matrix, Vector
+
+blend, out, mode, px, want = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5].split(",")
+VIEWS = {  # откуда, куда
+    "maze": ((0, 5.3, 57), (0, 5, 90)), "maze2": ((-35, 5.3, 69), (-60, 4.5, 69)), "plaza": ((-9, 5.5, 87), (1, 6, 99.5)), "bush": None,
+    "front": ((9, 5.5, 60 - 17), (-6, 11, 20)), "facade": ((-30, 6, 40), (4, 12, 24)), "grave": ((-60, 5.5, -13), (-95, 3, -33)), "grave2": ((-70, 6, -16), (-88, 3.5, -40)),
+    "garden": ((44, 6, -10), (72, 2, -38)), "shed": ((76, 5.5, -14), (84, 3, -36)), "green": ((88, 6.2, 5.4), (87, 4, 26)), "back": ((-14, 5.5, -40), (6, 3, -24)),
+    "tomb": ((-87.5, 6, 23), (-97, 2.5, 25)), "gate": ((3, 5.5, 160), (0, 8, 178)), "wall": ((62, 6, 38), (100, 5, 41)), "top": ((0, 150, -90), (0, 0, 60)),
+    "living": ((-14, 6.3, 8), (-31, 3.5, 16)), "dining": ((-14, 6.3, -4), (-28, 3.5, -14)), "library": ((15, 6.3, 21), (32, 4.5, 8)), "bed": ((-17, 19.3, 9), (-34, 15.5, 21)),
+    "attic": ((-8, 32.3, 4), (-20, 29.5, 12)), "bath": ((18, 19.5, -8), (32, 15, -20)), "kids": ((-15, 19.5, -4), (-32, 16, -20)), "hall": ((5, 6.3, 19), (6, 5, -8)),
+}
+data = json.load(open("build/map.json"))
+deco = json.load(open("build/decor.json"))
+bpy.ops.wm.open_mainfile(filepath=os.path.abspath(blend))
+s = bpy.context.scene
+W = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+
+
+def M(c):
+    return Matrix(((c[3], c[4], c[5], c[0]), (c[6], c[7], c[8], c[1]), (c[9], c[10], c[11], c[2]), (0, 0, 0, 1)))
+
+
+kit = {o.name: o.data for o in bpy.data.objects if o.type == "MESH"}
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o)
+mats = {}
+
+
+def mat(c, t, neon, leafy=False):
+    k = (*(round(x, 2) for x in c), round(t, 1), neon, leafy)
+    if k in mats:
+        return mats[k]
+    m = bpy.data.materials.new("m")
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    col = (*(x ** 2.2 for x in c), 1)
+    b.inputs["Base Color"].default_value = col
+    b.inputs["Roughness"].default_value = 0.85
+    b.inputs["Alpha"].default_value = 1 - t
+    if neon:
+        b.inputs["Emission Color"].default_value = col
+        b.inputs["Emission Strength"].default_value = 6 if t < 0.5 else 0
+    if leafy:  # рисунок листвы, как у материала LeafyGrass
+        n, g = m.node_tree.nodes.new("ShaderNodeTexVoronoi"), m.node_tree.nodes.new("ShaderNodeNewGeometry")
+        n.inputs["Scale"].default_value = 9
+        r = m.node_tree.nodes.new("ShaderNodeMix")
+        r.data_type = "RGBA"
+        r.inputs[6].default_value = tuple(x * 0.35 for x in col[:3]) + (1,)
+        r.inputs[7].default_value = tuple(min(1, x * 1.7) for x in col[:3]) + (1,)
+        sep = m.node_tree.nodes.new("ShaderNodeSeparateColor")
+        m.node_tree.links.new(g.outputs["Position"], n.inputs["Vector"])
+        m.node_tree.links.new(n.outputs["Color"], sep.inputs[0])
+        m.node_tree.links.new(sep.outputs[0], r.inputs[0])
+        m.node_tree.links.new(r.outputs[2], b.inputs["Base Color"])
+    mats[k] = m
+    return m
+
+
+base = {}
+for sh in ("Block", "Ball", "Cylinder", "Wedge"):
+    if sh == "Ball":
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=0.5)
+    elif sh == "Cylinder":
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.5, depth=1, rotation=(0, math.pi / 2, 0))
+        bpy.ops.object.transform_apply(rotation=True)
+    else:
+        bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.object
+    if sh == "Wedge":
+        for v in o.data.vertices:
+            if v.co.y > 0 and v.co.z > 0:  # скат падает к переднему краю (-Z игры)
+                v.co.z = -0.5
+    base[sh] = o.data
+    o.data.materials.append(None)
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
+
+
+def inst(me, m, material):
+    o = bpy.data.objects.new("i", me)
+    if not me.materials:
+        me.materials.append(None)
+    o.material_slots[0].link = "OBJECT"
+    o.material_slots[0].material = material
+    o.matrix_world = m
+    s.collection.objects.link(o)
+
+
+def key(p):
+    return tuple(round(v * 4) for v in p)
+
+
+gone = {}
+if mode == "new":
+    for h in deco["hidden"]:
+        gone.setdefault(key(h[:3]), []).append(h)
+lost = 0
+for p in data["parts"]:
+    c = p["cf"]
+    if p["t"] > 0.97 or p.get("n") in ("MoonPatch", "Solid") or mode == "new" and p.get("n") == "Hedge":
+        continue
+    if mode == "new" and any(sum(abs(a - b) for a, b in zip(h, (*c[:3], sum(p["s"])))) < 0.1 for h in gone.get(key(c[:3]), [])):
+        lost += 1
+        continue
+    leafy = p.get("n") in ("Hedge", "Leaves", "Ground")
+    inst(base[p["sh"]], W @ M(c) @ W.inverted() @ Matrix.Diagonal((p["s"][0], p["s"][2], p["s"][1], 1)), mat(p["c"], p["t"], p["neon"], leafy))
+if mode == "new":
+    for d in deco["items"]:
+        a = d["s"]
+        inst(kit[d["mesh"]], W @ M(d["cf"]) @ W.inverted() @ Matrix.Diagonal((a[0], a[2], a[1], 1)), mat(d["c"], 0, False, d["mesh"].startswith(("Hedge", "Clump", "Bush", "Pine"))))
+print(mode, "спрятано", lost)
+lamps = [(Vector((W @ M(p["cf"])).translation), p["l"]) for p in data["parts"] if p.get("l")]
+s.render.engine = "CYCLES"
+s.cycles.samples, s.cycles.use_denoising, s.cycles.max_bounces, s.cycles.transparent_max_bounces = 16, True, 3, 12
+s.render.use_persistent_data = True
+s.view_settings.view_transform = "AgX"
+s.view_settings.exposure = float(os.environ.get("EXPO", "0.6"))
+w = bpy.data.worlds.new("w")
+s.world = w
+w.use_nodes = True
+w.node_tree.nodes["Background"].inputs[0].default_value = (0.05, 0.065, 0.1, 1)
+sun = bpy.data.objects.new("moon", bpy.data.lights.new("moon", "SUN"))
+sun.data.energy, sun.data.color, sun.data.angle = 0.22, (0.6, 0.75, 1), 0.05
+sun.rotation_euler = (1.05, 0.0, 0.7)
+s.collection.objects.link(sun)
+cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+s.collection.objects.link(cam)
+s.camera = cam
+cam.data.sensor_fit, cam.data.angle, cam.data.clip_start, cam.data.clip_end = "VERTICAL", math.radians(70), 0.1, 900
+torch = bpy.data.objects.new("torch", bpy.data.lights.new("torch", "SPOT"))
+torch.data.energy, torch.data.spot_size, torch.data.spot_blend, torch.data.color, torch.data.shadow_soft_size = 1700, math.radians(80), 1.0, (1, 0.87, 0.68), 0.1
+s.collection.objects.link(torch)
+s.render.resolution_y, s.render.resolution_x = px, px * 16 // 9
+if VIEWS["bush"] is None:
+    b = next(d for d in data["dens"] if d["kind"] == "Bush")
+    m = M(b["cf"])
+    a, c = m @ Vector((2.5, 5.3, -9)), m @ Vector((0, 2.4, 0))
+    VIEWS["bush"] = (tuple(a), tuple(c))
+for i, d in enumerate(data["dens"]):  # из укрытия наружу: Closet0, Barrel1, ... ; снаружи на него: toCloset0
+    y, z = {"Closet": (5.2, -1.7), "Bed": (1.0, -3.6), "Barrel": (4.6, -2.2), "Bush": (3.6, -2), "Tomb": (3, -2.6)}[d["kind"]]
+    m = M(d["cf"])
+    VIEWS[d["kind"] + str(i)] = (tuple(m @ Vector((0, y, z))), tuple(m @ Vector((0.6, y - 0.6, z - 6))))
+    VIEWS["to" + d["kind"] + str(i)] = (tuple(m @ Vector((2.6, 5.5, -7.5))), tuple(m @ Vector((0, 3, 0))))
+live = []
+for v in want:
+    a, b = (W @ Vector(q) for q in VIEWS[v])
+    cam.matrix_world = Matrix.LocRotScale(a, (b - a).to_track_quat("-Z", "Y"), None)
+    torch.matrix_world = cam.matrix_world @ Matrix.Translation((0.5, -0.5, 0))
+    torch.hide_render = v == "top"
+    for o in live:
+        bpy.data.objects.remove(o)
+    live = []
+    for p, l in sorted(lamps, key=lambda q: (q[0] - (a * 0.6 + b * 0.4)).length)[:14 if v != "top" else 60]:
+        o = bpy.data.objects.new("l", bpy.data.lights.new("l", "POINT"))
+        o.data.energy, o.data.color, o.data.shadow_soft_size = l[1] * l[0] * 34, l[2:5], 0.25
+        o.location = p + Vector((0, 0, 0.5))
+        s.collection.objects.link(o)
+        live.append(o)
+    s.render.filepath = os.path.join(os.path.abspath(out), f"{v}_{mode}.png")
+    bpy.ops.render.render(write_still=True)

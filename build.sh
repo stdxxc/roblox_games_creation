@@ -12,5 +12,6 @@ lune run tests/pull.luau & pids+=($!)
 ( rojo build -o build/raw.rbxlx
 python3 -B tools/zfight.py build/raw.rbxlx --fix build/LastGate.rbxlx # грани в одной плоскости мерцают
 rm build/raw.rbxlx
-lune run tests/reach.luau build/LastGate.rbxlx ) & pids+=($!)
+lune run tests/reach.luau build/LastGate.rbxlx
+lune run tests/decor.luau build/LastGate.rbxlx ) & pids+=($!)
 for p in "${pids[@]}"; do wait "$p"; done
