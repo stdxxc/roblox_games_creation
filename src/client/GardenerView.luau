@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Acts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Acts"))
+local Rig = require(script.Parent.GardenerRig)
 local Sounds = require(script.Parent.Sounds)
 
 local View = {}
@@ -18,6 +19,8 @@ local stepSide = 1
 local nextRustle = 0
 local actName, actStart, spin = "", 0, 0
 local body = Acts.pose("", 0, false) -- текущие углы тела, плавно идут к нужным
+local rig: any = nil -- скелет новой модели; пока её нет, двигается фигура из деталей
+local bones: { Bone } = {}
 local HAND = CFrame.new(1.42, 2.1, -0.2) -- пальцы правой руки: вокруг них крутятся ножницы
 local eyeLight: SpotLight
 local eyeBeams: { Beam } = {}
@@ -27,6 +30,75 @@ local breath: Sound, chase: Sound
 local breathSpeed = 1
 local audio: BasePart
 local scare: { cam: CFrame, start: number }? = nil
+
+-- меняет фигуру из деталей на модель со скелетом
+local function wear(source: Model)
+	local mesh = source:WaitForChild("Mesh", 30) :: MeshPart?
+	if not mesh then
+		return
+	end
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync({ mesh })
+	end)
+	local function count(): number
+		local n = 0
+		for _, b in mesh:GetDescendants() do
+			n += b:IsA("Bone") and 1 or 0
+		end
+		return n
+	end
+	for _ = 1, 40 do
+		if count() >= (source:GetAttribute("Bones") or 1) then
+			break
+		end
+		task.wait(0.25)
+	end
+	local new = mesh:Clone()
+	local list, found = {}, {}
+	local function walk(at: Instance, parent: number?)
+		for _, b in at:GetChildren() do
+			if b:IsA("Bone") then
+				table.insert(list, { name = b.Name, parent = parent, cf = b.CFrame })
+				table.insert(found, b)
+				walk(b, #list)
+			end
+		end
+	end
+	walk(new, nil)
+	local made, why = Rig.new(list)
+	if not made or math.abs(made.size - 1) > 0.05 then
+		warn("Новая модель Садовника не подошла, остаётся прежняя:", why or `размер {made.size}, костей {#list}`)
+		new:Destroy()
+		return
+	end
+	if not new:FindFirstChildOfClass("SurfaceAppearance") then
+		new.Material = Enum.Material.Fabric -- без карт шероховатости пластик блестел бы
+	end
+	local head = (model :: any).Head
+	local gaze, glow = head.Gaze :: BasePart, (head.Eye :: BasePart).Color
+	local eyes = {}
+	for i = 1, 2 do
+		local e = Instance.new("Part")
+		e.Name = "RigEye"
+		e.Shape = Enum.PartType.Ball
+		e.Size = Vector3.one * 0.11
+		e.Material = Enum.Material.Neon
+		e.Color = glow
+		e.Anchored, e.CanCollide, e.CanQuery, e.CanTouch, e.CastShadow = true, false, false, false, false
+		e.Parent = head
+		eyes[i] = e
+	end
+	for _, p in parts do
+		if p ~= gaze then
+			p:Destroy()
+		end
+	end
+	new.Parent = model
+	table.clear(pieces)
+	parts = { new, gaze, eyes[1], eyes[2] }
+	bones, rig = found, made
+	print("Садовник: новая модель, костей", #found)
+end
 
 View.position = Vector3.new(0, -999, 0)
 View.state = "Idle"
@@ -96,6 +168,12 @@ function View.start()
 		View.state = s
 	end)
 	View.state = root:GetAttribute("State") :: string
+	task.spawn(function()
+		local source = ReplicatedStorage:WaitForChild("GardenerRig", 90)
+		if source then
+			wear(source :: Model)
+		end
+	end)
 end
 
 -- опасен ли он сейчас; в мирную ночь он занят грядками, и свечи с фонариком его не боятся
@@ -164,7 +242,7 @@ function View.update(dt: number)
 	elseif walk < 0.2 or View.state == "Search" then
 		want = math.sin(t * 0.9) * 0.9
 	end
-	want += (-1.35 - want) * squeeze -- тело боком, а смотрит вперёд, куда лезет
+	want += ((rig and 0 or -1.35) - want) * squeeze -- тело боком, а смотрит вперёд, куда лезет
 	headYaw += (want - headYaw) * math.min(1, dt * (busy and 9 or 4))
 
 	local goal: any = Acts.pose(act, since, chasing)
@@ -183,7 +261,7 @@ function View.update(dt: number)
 	else
 		spin = spin % (2 * math.pi) * math.exp(-dt * 8)
 	end
-	base *= CFrame.Angles(0, squeeze * math.pi / 2, 0)
+	base *= CFrame.Angles(0, squeeze * math.pi / 2 * (rig and -1 or 1), 0) -- у модели со скелетом впереди свободная левая рука
 	local shake = 0
 	if (act == "Dig" or act == "Flowers" or act == "Trim") and t > nextRustle then
 		nextRustle = t + 1.5 + math.random() * 1.8
@@ -218,6 +296,19 @@ function View.update(dt: number)
 		LegR = CFrame.Angles(-s * 0.62 * walk * (1 - squeeze), 0, math.max(0, -s) * 0.3 * squeeze),
 		Torso = torso,
 	}
+	if rig then
+		-- вдогонку без погони шаги реже, зато шире
+		local gait = (scare or squeeze > 0.5) and 0 or chasing and walk or math.max(walk, math.min(1.3, speed / 8))
+		local turned, lift, eyes = rig:step({ act = act, t = scare and os.clock() - scare.start or since, clock = t, phase = phase, walk = gait, chase = chasing, yaw = headYaw, scare = scare ~= nil }, dt)
+		for i, b in bones do
+			b.Transform = turned[i]
+		end
+		local face = eyes[1]:Lerp(eyes[2], 0.5)
+		if scare then -- глаза ровно напротив камеры
+			base = base * CFrame.new(0, 7.35, 0) * CFrame.new(-face.Position) * CFrame.new((math.random() - 0.5) * shake, (math.random() - 0.5) * shake, -0.8)
+		end
+		workspace:BulkMoveTo(parts, { base * CFrame.new(0, lift, 0) * rig.back, base * face * CFrame.new(0, 0, -0.25), base * eyes[1], base * eyes[2] }, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	local jt = pieces[1] and CFrame.new(0, 4, 0)
 	local cfs = table.create(#pieces)
 	local r = function()
@@ -243,7 +334,9 @@ function View.update(dt: number)
 		end
 		cfs[i] = base * c
 	end
-	workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	if not rig then
+		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 
 	breath.PlaybackSpeed = breathSpeed * (act == "Loom" and 0.86 or 1) -- у шкафа дышит медленно и тяжело
 	local d = (pos - cam).Magnitude

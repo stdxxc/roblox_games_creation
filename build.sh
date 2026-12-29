@@ -7,6 +7,7 @@ lune run tools/build_map.luau
 pids=()
 for part in nav brain life1 life2 life3 life4 life5 patrol corners1 corners2 corners3; do lune run tests/run.luau "$part" & pids+=($!); done
 lune run tests/server.luau & pids+=($!)
+lune run tests/rig.luau & pids+=($!)
 ( rojo build -o build/raw.rbxlx
 python3 -B tools/zfight.py build/raw.rbxlx --fix build/LastGate.rbxlx # грани в одной плоскости мерцают
 rm build/raw.rbxlx

@@ -135,6 +135,45 @@ gardener.CanQuery = false
 gardener.CanTouch = false
 gardener:SetAttribute("State", "Idle")
 
+-- новая модель со скелетом: загружаем по номеру и отдаём клиентам; не вышло — у них остаётся фигура из деталей
+task.spawn(function()
+	if Config.GardenerModel == 0 then
+		return
+	end
+	local why: any = nil
+	for try = 1, 3 do
+		local ok, got = pcall(function()
+			return game:GetService("InsertService"):LoadAsset(Config.GardenerModel)
+		end)
+		if ok then
+			local mesh = got:FindFirstChildWhichIsA("MeshPart", true)
+			local pelvis, arm = mesh and mesh:FindFirstChild("Pelvis", true), mesh and mesh:FindFirstChild("ArmL", true)
+			if mesh and pelvis and arm and pelvis:IsA("Bone") and arm:IsA("Bone") then
+				local rig = Instance.new("Model")
+				rig.Name = "GardenerRig"
+				mesh.Name = "Mesh"
+				mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch = true, false, false, false
+				mesh.Parent = rig
+				local count = 0
+				for _, b in mesh:GetDescendants() do
+					count += b:IsA("Bone") and 1 or 0
+				end
+				rig:SetAttribute("Bones", count) -- клиент ждёт, пока придут все
+				rig:ScaleTo(2.5495 / (arm.WorldPosition - pelvis.WorldPosition).Magnitude) -- от таза до плеча, в стадах
+				rig.Parent = ReplicatedStorage
+				got:Destroy()
+				return
+			end
+			why = "в модели нет сетки или костей"
+			got:Destroy()
+			break
+		end
+		why = got
+		task.wait(try * 2)
+	end
+	warn("Новая модель Садовника не загрузилась, остаётся прежняя:", why)
+end)
+
 local hideOf: { [Player]: any } = {}
 local immuneUntil: { [Player]: number } = {}
 local onCatch: (Player) -> ()

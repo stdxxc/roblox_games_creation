@@ -586,6 +586,30 @@ def materials():
 
 
 # ------------------------------------------------------------------ сборка
+COAT = ["Pelvis", "Spine1", "Spine2", "Neck", "ClavL", "ClavR"]
+
+
+def share(q, bones, power):
+    w = sorted(((1 / (near(q, *BONES[b][:2]) + 0.02) ** power, b) for b in bones), reverse=True)[:4]
+    t = sum(x for x, _ in w)
+    return {b: x / t for x, b in w}
+
+
+def weigh(p, q):
+    """веса точки; фартук, ремень и лямки держатся за те же кости, что и плащ под ними, иначе он протыкает их"""
+    if p.name in ("Belt", "Buckle", "Strap"):
+        return share(q, COAT, 5)
+    if p.name in ("Apron", "Pocket"):
+        k = smooth((4.4 - q.z) / 0.35)
+        w = {b: x * (1 - k) for b, x in share(q, COAT, 5).items()}
+        low = smooth((3.45 - q.z) / 0.5)
+        w["Apron1"], w["Apron2"] = k * (1 - low), k * low
+        best = sorted(w.items(), key=lambda i: -i[1])[:4]
+        t = sum(x for _, x in best)
+        return {b: x / t for b, x in best}
+    return share(q, p.bones, p.power)
+
+
 def near(p, a, b):
     d = b - a
     t = max(0, min(1, (p - a).dot(d) / max(d.length_squared, 1e-9)))
@@ -620,9 +644,7 @@ def build():
             faces += [tuple(o + i for i in f) for f in p.f]
             fm += [names.index(p.mat)] * len(p.f)
             for q in p.v:
-                w = sorted(((1 / (near(q, *BONES[b][:2]) + 0.02) ** p.power, b) for b in p.bones), reverse=True)[:4]
-                t = sum(x for x, _ in w)
-                weights.append([(b, x / t) for x, b in w if x / t > 0.02])
+                weights.append([(b, x) for b, x in weigh(p, q).items() if x > 0.02])
         me = bpy.data.meshes.new(group)
         me.from_pydata(verts, [], faces)
         for n in names:
@@ -667,6 +689,7 @@ def build():
         e.parent, e.parent_type, e.parent_bone = arm, "BONE", "Head"
         bpy.context.view_layer.update()
         e.matrix_world = m
+    print("глаза:", [(tuple(round(x, 3) for x in c), tuple(round(x, 3) for x in n)) for c, n in EYES])
     print("треугольников:", made, "костей:", len(BONES))
     return arm
 

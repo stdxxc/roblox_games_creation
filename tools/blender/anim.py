@@ -57,7 +57,7 @@ def tails(p, ph, amt, back=0):
 def walk(t):
     """тяжёлая походка: припадает на правую ногу, плечи раскачиваются"""
     ph = t * pi / 0.8
-    p = legs(stance(t), ph, 25, 42)
+    p = legs(stance(t), ph, 30, 46)
     s, c = sin(ph), cos(ph)
     add(p, Pelvis=(2, 3 * c, 5 * s), Spine1=(0, -3 * c, -5 * s), Spine2=(1.5 * abs(c), -2 * c, -6 * s), Neck=(0, 1, 3 * s), Head=(1.5 * sin(2 * ph), 2 * c, 3 * s))
     add(p, ArmL=(19 * s, 0, 0), ArmR=(-13 * s, 0, 0), ForeL=(-8 - 8 * s, 0, 0), ForeR=(-5 + 5 * s, 0, 0), HandL=(5 * sin(ph - 0.8), 0, 0))
@@ -156,13 +156,36 @@ def reach(t):
     return curl(p, "L", -14 * u, 4)
 
 
-ALL = dict(stance=stance, walk=walk, chase=chase, twirl=twirl, flowers=flowers, trim=trim, inspect=inspect, loom=loom, listen=listen, dig=dig, squeeze=squeeze, reach=reach)
+def scare(t):
+    """скример: обе руки на вас, лезвия раскрыты"""
+    p = stance(t, 0.6)
+    add(p, Head=(6, 8 * sin(t * 21), 0), ArmL=(-112, -14, 0), ForeL=(-16, 0, 8), HandL=(-40, 0, 0), ArmR=(-128, -20, 0), ForeR=(-34, 0, 0), Shears=(30, 0, 0))
+    curl(p, "L", -12, 26)
+    k = 16 + 14 * sin(t * 16)
+    return add(p, BladeA=(0, k, 0), BladeB=(0, -k, 0))
+
+
+def cloth(p):
+    """фартук и передние полы ложатся на поднятое бедро"""
+    l, r = p.get("ThighL", (0, 0, 0))[0], p.get("ThighR", (0, 0, 0))[0]
+    a = p.get("Apron1", (0, 0, 0))
+    up = min(0, min(l, r) + 6)
+    p["Apron1"] = (min(a[0], up * 1.05), a[1], a[2])
+    b = p.get("Apron2", (0, 0, 0))
+    p["Apron2"] = (b[0] - up * 0.7, b[1], b[2])
+    for n, x in (("L", l), ("R", r)):
+        a = p.get("TailFront1" + n, (0, 0, 0))
+        p["TailFront1" + n] = (min(a[0], min(0, x + 6) * 0.95), a[1], a[2])
+    return p
+
+
+ALL = dict(stance=stance, walk=walk, chase=chase, twirl=twirl, flowers=flowers, trim=trim, inspect=inspect, loom=loom, listen=listen, dig=dig, squeeze=squeeze, reach=reach, scare=scare)
 
 
 def apply(arm, name, t):
     """ставит позу и опускает модель так, чтобы нижняя подошва стояла на земле"""
     import bpy
-    p = ALL[name](t)
+    p = cloth(ALL[name](t))
     for b in arm.pose.bones:
         b.rotation_mode = "QUATERNION"
         x, y, z = (math.radians(a) for a in p.get(b.name, (0, 0, 0)))
