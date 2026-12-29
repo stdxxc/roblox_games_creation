@@ -1627,7 +1627,13 @@ local function hut(x0, x1, z0, z1, h, side, color, mat, roofC)
 	wall("x", z1, x0, x1, 0, h, 0.8, color, mat)
 	wall("z", x0, z0, z1, 0, h, 0.8, color, mat)
 	wall("z", x1, z0, z1, 0, h, 0.8, color, mat)
-	P(V(x1 - x0 + 2.4, 0.6, z1 - z0 + 2.6), CFrame.new(mx, h + 0.7, mz) * CFrame.Angles(rad(5), 0, 0), roofC, M.CorrodedMetal, { name = "HutRoof" })
+	local deep = (z1 - z0) / 2
+	P(V(x1 - x0 + 2.4, 0.6, z1 - z0 + 2.6), CFrame.new(mx, h + 0.7, mz) * CFrame.Angles(math.asin(0.5 / deep), 0, 0), roofC, M.CorrodedMetal, { name = "HutRoof" })
+	-- крыша с уклоном: закрываем щель над задней и боковыми стенами
+	B(x0 + 0.4, x1 - 0.4, h, h + 0.95, z0 - 0.35, z0 + 0.35, color, mat, { nc = true })
+	for _, x in { x0, x1 } do
+		P(V(0.7, 0.95, z1 - z0 + 0.7), CFrame.new(x, h + 0.475, mz) * CFrame.Angles(0, rad(180), 0), color, mat, { nc = true, class = "WedgePart" })
+	end
 	B(x0, x1, 0, 0.12, z0, z1, C.floor, M.WoodPlanks, { nc = true })
 end
 hut(112, 128, -41, -26, 10, "z1", rgb(72, 58, 46), M.WoodPlanks, rgb(70, 52, 44))
@@ -1769,7 +1775,7 @@ do
 	P(V(0.6, 6, 0.4), CFrame.new(x, 8, -95.3), C.dark, M.Wood, { nc = true, nq = true })
 	P(V(3.4, 0.6, 0.4), CFrame.new(x, 9.2, -95.3), C.dark, M.Wood, { nc = true, nq = true })
 	-- колокольня над входом: внутрь не попасть
-	B(x - 3, x + 3, 13.4, 24, -76.4, -70.4, C.stone, M.Brick, { name = "Tower" })
+	B(x - 3, x + 3, 12.2, 24, -76.4, -70.4, C.stone, M.Brick, { name = "Tower" })
 	for _, s in { -1, 1 } do
 		B(x + s * 3.1 - 0.1, x + s * 3.1 + 0.1, 18, 22.4, -74.6, -72.2, rgb(14, 16, 22), M.Slate, { nc = true, shadow = false })
 	end
