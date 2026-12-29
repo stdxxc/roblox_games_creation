@@ -15,6 +15,8 @@ local Sight = require(Shared.Sight)
 local Brain = require(script.MonsterBrain)
 local Analytics = require(script.Analytics)
 local Lobby = require(script.Lobby)
+local Errands = require(script.Errands)
+local Progress = require(script.Progress)
 local Props = ReplicatedStorage:WaitForChild("Props")
 local Map: any = workspace:WaitForChild("Map")
 local Hub: any = workspace:WaitForChild("Hub")
@@ -315,6 +317,8 @@ local brain = Brain.new({
 		return out
 	end,
 	garden = garden,
+	burrows = Errands.burrows,
+	onBurrow = Errands.burrowed,
 	acts = Acts,
 	posts = require(Shared.NavData).posts,
 }, Config.Monster, Map.MonsterSpawn.Position)
@@ -391,18 +395,14 @@ for _, m in CollectionService:GetTagged("HideSpot") do
 		end)
 	end
 end
----------------------------------------------------------------- записки
-for _, n in CollectionService:GetTagged("Note") do
-	if n:IsDescendantOf(workspace) then
-		local id = n:GetAttribute("NoteId")
-		local read = prompt(n, "Read", Config.Notes[id].Title.en, 7)
-		read.Triggered:Connect(function(plr)
-			if canAct(plr) and canReach(plr, read) then
-				Net:FireClient(plr, "Note", id)
-			end
-		end)
-	end
-end
+---------------------------------------------------------------- записки и побочные дела
+Errands.start({
+	net = Net, state = State, brain = brain, nav = nav, prompt = prompt, canAct = canAct, canReach = canReach, feet = feetOf, root = rootOf,
+	touch = touch, keys = keyFolder, gate = Map.Gate.PromptPart.Position,
+	rng = function()
+		return rng:NextNumber()
+	end,
+})
 
 ---------------------------------------------------------------- ключи и калитка
 local gatePrompt = prompt(Map.Gate.PromptPart, "Unlock", "Old Gate", 10, 2.5)
@@ -440,6 +440,7 @@ local function placeKeys(mode: string, players: number)
 			local key = (Props :: any).Key:Clone()
 			key:PivotTo(list[i].CFrame * CFrame.new(0, 0.6, 0))
 			key:AddTag("Key")
+			key:SetAttribute("Zone", zone)
 			key.Parent = keyFolder
 			local taken = false
 			local take = prompt(key.Shaft, "Take", "Rusty Key", 9)
@@ -457,6 +458,7 @@ local function placeKeys(mode: string, players: number)
 					trackRun(step)
 				end
 				key:Destroy()
+				Errands.keyTaken()
 				-- Садовник чувствует пропажу и идёт проверить место
 				local feet = feetOf(plr)
 				if feet and brain.keys >= 2 then
@@ -549,6 +551,7 @@ end
 local function closeRun()
 	runId += 1
 	keyFolder:ClearAllChildren()
+	Errands.stop()
 	sleepGardener()
 	State:SetAttribute("Phase", "Hub")
 	for _, p in inRun() do
@@ -613,6 +616,7 @@ local function startRun(list: { Player }, night: number, mode: string)
 	brain.cfg = Rules.monster(Config, night)
 	brain.keys = 0
 	brain.rage = false
+	Errands.begin(night, list)
 	-- в мирную ночь он сразу у грядок
 	sleepGardener()
 	local from = brain.cfg.Peaceful and garden[1] or Map.MonsterSpawn.Position
@@ -644,6 +648,7 @@ local function startRun(list: { Player }, night: number, mode: string)
 	end
 	State:SetAttribute("Phase", "Playing")
 	brain:reset(from, Config.Nights[night].Grace)
+	Errands.go()
 	local size = #inRun()
 	for _, p in inRun() do
 		Analytics.startRun(p, night, mode, size)
@@ -657,7 +662,13 @@ function onCatch(plr: Player)
 	if plr:GetAttribute("Caught") or not playing() then
 		return
 	end
+	if Errands.saves(plr) then -- вспышка: он ослеплён, а игрок может бежать
+		immuneUntil[plr] = os.clock() + brain.cfg.StunTime + 1
+		leaveHide(plr)
+		return
+	end
 	plr:SetAttribute("Caught", true)
+	Errands.caught(plr)
 	Analytics.caught(plr)
 	if hideOf[plr] then
 		local spot = hideOf[plr] :: any
@@ -708,6 +719,7 @@ end
 
 local function escaped(plr: Player)
 	plr:SetAttribute("Escaped", true)
+	Errands.escaped(plr)
 	Analytics.run(plr, 6)
 	local root = rootOf(plr)
 	if root then
@@ -796,6 +808,8 @@ Act.OnServerEvent:Connect(function(plr, what, value)
 		end
 	elseif what == "Ready" then
 		ready[plr] = true
+	elseif what == "Throw" then
+		Errands.throw(plr, value)
 	elseif what == "Quit" then -- вернуться в сторожку посреди забега
 		if plr:GetAttribute("InRun") and State:GetAttribute("Phase") ~= "Starting" then
 			toHub(plr)
@@ -862,6 +876,7 @@ local function onPlayer(plr: Player)
 	Analytics.join(plr, playedBefore(plr))
 	plr:SetAttribute("Night", Rules.night(Config.DefaultNight))
 	arrive(plr)
+	task.spawn(Progress.load, plr)
 	plr.CharacterAdded:Connect(function(ch)
 		local hum = ch:WaitForChild("Humanoid") :: Humanoid
 		hum.Died:Connect(function() -- упал под карту и т. п.: просто возвращаем
@@ -883,6 +898,7 @@ end
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(plr)
 	Analytics.leave(plr, whereabouts(plr), departing[plr] == true)
+	Errands.leave(plr)
 	freeSpot(plr)
 	immuneUntil[plr], ready[plr], departing[plr] = nil, nil, nil
 	Lobby.gone(plr)
@@ -907,6 +923,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local step = math.min(acc, 0.2)
 	acc = 0
 	brain:update(step)
+	Errands.update(step)
 	gardener.CFrame = CFrame.lookAt(brain.pos, brain.pos + brain.look)
 	if gardener:GetAttribute("Pose") ~= brain.pose then
 		gardener:SetAttribute("Pose", brain.pose)

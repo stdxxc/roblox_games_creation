@@ -136,7 +136,22 @@ hide:AddTag("HideSpot")
 local shared = new("Folder", "Shared", Storage)
 local modules = { Config = load("src/shared/Config.luau"), Nav = load("src/shared/Nav.luau"), Rules = load("src/shared/Rules.luau"), Acts = load("src/shared/Acts.luau"), NavData = load("src/shared/NavData.luau"), Sight = false, MonsterBrain = load("src/server/MonsterBrain.luau") }
 local Config = modules.Config
+local place = require("@lune/process").args[1]
+local from = place or "src"
+modules.Places = load(from .. "/shared/Places.luau")
+modules.Errands, modules.Progress = false, false
 for n in modules do new("ModuleScript", n, shared) end
+-- предметы побочных дел: настоящая папка из assets
+local function copy(real, parent)
+	local isPart = real:IsA("BasePart")
+	local o = new(real.ClassName, real.Name, parent, isPart and { CFrame = real.CFrame, Size = real.Size, Transparency = real.Transparency } or nil)
+	for k, v in real:GetAttributes() do o:SetAttribute(k, v) end
+	for _, t in real:GetTags() do o:AddTag(t) end
+	for _, c in real:GetChildren() do copy(c, o) end
+	return o
+end
+local Extras
+for _, r in roblox.deserializeModel(fs.readFile("assets/Extras.rbxmx")) do Extras = copy(r, workspace_) end
 P("Shaft", new("Model", "Key", new("Folder", "Props", Storage)), 0, 0, 0)
 
 ---------------------------------------------------------------- игроки и службы
@@ -193,8 +208,17 @@ local Stats = {}
 for _, m in { "LogOnboardingFunnelStepEvent", "LogFunnelStepEvent", "LogCustomEvent" } do
 	Stats[m] = function(_, plr, ...) table.insert(events, { m = m, plr = plr, ... }) end
 end
-local services = { AnalyticsService = Stats, InsertService = Insert, Players = Players, ReplicatedStorage = Storage, RunService = RunService, TeleportService = Teleport, PhysicsService = Physics, CollectionService = Collection }
-local game_ = { GetService = function(_, n) return services[n] end, PrivateServerId = "", PrivateServerOwnerId = 0, PlaceId = 1 }
+-- хранилище дневника и значки
+local journals, awarded, dataDown = {}, {}, false
+local function journal()
+	if dataDown then error("хранилище не отвечает") end
+	return {
+		GetAsync = function(_, k) task_.wait(0.2) return journals[k] and serde.decode("json", journals[k]) end,
+		UpdateAsync = function(_, k, f) task_.wait(0.2) journals[k] = serde.encode("json", f(journals[k] and serde.decode("json", journals[k]))) end,
+	}
+end
+local services = { DataStoreService = { GetDataStore = journal }, BadgeService = { AwardBadgeAsync = function(_, id, badge) table.insert(awarded, `{id}:{badge}`) end }, AnalyticsService = Stats, InsertService = Insert, Players = Players, ReplicatedStorage = Storage, RunService = RunService, TeleportService = Teleport, PhysicsService = Physics, CollectionService = Collection }
+local game_ = { GetService = function(_, n) return services[n] end, PrivateServerId = "", PrivateServerOwnerId = 0, PlaceId = 1, BindToClose = function() end }
 local RandomNew = { new = function()
 	return {
 		NextNumber = function(_, a, b) return a and a + math.random() * (b - a) or math.random() end,
@@ -209,7 +233,6 @@ local warned = 0
 modules.Lobby = load("src/server/Lobby.luau", { game = game_, workspace = workspace_, Vector3 = V3, CFrame = CF, task = task_ })
 modules.Analytics = load("src/server/Analytics.luau", { game = game_, os = clock, task = task_, print = function() end, warn = function() warned += 1 end })
 -- lune run tests/server.luau папка — проверить серверные скрипты, слитые для плейса (там ещё Save и Invites)
-local place = require("@lune/process").args[1]
 local invitedBy = {} -- игрок -> номер того, кто позвал
 modules.Save = { load = function() return false, nil end, finished = function() end, leave = function() end }
 modules.Invites = { read = function(p) return invitedBy[p.Name], nil, false end }
@@ -218,11 +241,18 @@ if place then
 	Config = modules.Config
 	modules.Analytics = load(place .. "/server/Analytics.luau", { game = game_, os = clock, task = task_, print = function() end, warn = function() warned += 1 end })
 end
+local function need(m) return modules[type(m) == "string" and m or m.Name] end
+local extraEnv = {
+	Vector3 = V3, CFrame = CF, Color3 = roblox.Color3, game = game_, workspace = workspace_, task = task_, os = clock, Enum = any_, require = need, warn = function() warned += 1 end,
+	Instance = { new = function(c) return new(c, c, nil, { CFrame = c == "Part" and CF.new() or nil }) end }, script = { Parent = shared },
+}
+modules.Progress = load(from .. "/server/Progress.luau", extraEnv)
+modules.Errands = load(from .. "/server/Errands.luau", extraEnv)
 load(place and place .. "/server/init.luau" or "src/server/init.server.luau", {
 	Vector3 = V3, CFrame = CF, game = game_, workspace = workspace_, task = task_, os = clock, Random = RandomNew, Enum = any_,
 	Instance = { new = function(c) return new(c, c, nil, { CFrame = c == "Part" and CF.new() or nil }) end },
 	RaycastParams = { new = function() return {} end },
-	script = { MonsterBrain = "MonsterBrain", Analytics = "Analytics", Lobby = "Lobby", Save = "Save", Invites = "Invites" },
+	script = { MonsterBrain = "MonsterBrain", Analytics = "Analytics", Lobby = "Lobby", Save = "Save", Invites = "Invites", Errands = "Errands", Progress = "Progress" },
 	warn = function(...) error("warn: " .. table.concat({ ... }, " ")) end,
 	require = function(m) return modules[type(m) == "string" and m or m.Name] end,
 })
@@ -444,6 +474,157 @@ run(Config.LastChance + 1)
 check(S("Phase") == "Won", "время на побег остальных не ограничено")
 run(Config.ReturnDelay + 1)
 for _, p in { a, b, c } do check(where(p) == "сторожка" and not p:GetAttribute("InRun"), p.Name .. " не вернулся") end
+
+print("Побочные дела")
+do
+	local Items = workspace_.Items
+	local function ask(o) return (o:FindFirstChild("PromptPart") or o):FindFirstChild("ProximityPrompt") end
+	local function use(p, o) ask(o).Triggered:Fire(p) end
+	local function onMap(kind) local n = 0 for _, m in Items:GetChildren() do if m.Name == kind then n += 1 end end return n end
+	local function pick(p, kind, n)
+		for _, m in Items:GetChildren() do
+			if n > 0 and m.Name == kind then n -= 1 m:GetChildren()[1].ProximityPrompt.Triggered:Fire(p) end
+		end
+	end
+	local function have(p, id) return table.find(string.split(p:GetAttribute("Marks") or "", ","), id) ~= nil end
+	local function got(p, id) return table.find(string.split(p:GetAttribute("Found") or "", ","), tostring(id)) ~= nil end
+	local function open() local n = 0 for _, m in Extras.Burrows:GetChildren() do if ask(m).Enabled then n += 1 check(m.Hole.Transparency == 0, "нора открыта, а дыры не видно") end end return n end
+	local function paper(id) for _, n in Extras.Notes:GetChildren() do if n:GetAttribute("NoteId") == id then return n end end return nil end
+	local function untilHunts(p) away(p) run(40, function() return gardener:GetAttribute("State") == "Patrol" end) end
+	local p = join("Тимур")
+	run(1)
+
+	stand(p, "Solo2") act(p, "Night", 0) start(p, { p }) -- спокойная ночь: дела есть, нор и бутылок нет
+	check(open() == 0 and onMap("Bottle") == 0 and onMap("Flash") == 0 and onMap("Scrap") == 4, "ночь 0: лишние норы или предметы")
+	check(S("KeysHouse") + S("KeysYard") + S("KeysMaze") == 6, "счётчики мест не сходятся с числом ключей")
+	use(p, Extras.Bell) use(p, Extras.Scarecrow) use(p, Extras.Well)
+	run(3)
+	check(not have(p, "Bell"), "ночь 0: отвлекли того, кто и не охотится")
+	check((p:GetAttribute("Flashes") or 0) == 0 and not got(p, 20), "ночь 0: колодец дал вспышку или позднюю записку")
+	run(Config.Moths[0] + 2, function() return said(p, "Moths") ~= nil end)
+	local fly = said(p, "Moths")
+	check(fly ~= nil and #fly[2] > 1, "мотыльки не прилетели")
+	act(p, "Quit") run(0.3)
+	check(#Items:GetChildren() == 0 and p:GetAttribute("Bottles") == nil, "после выхода остались предметы")
+
+	stand(p, "Solo2") act(p, "Night", 2) start(p, { p })
+	local lives = S("Lives")
+	for id, n in Config.Notes do
+		local q = paper(id)
+		if q then
+			local there = 2 >= (n.Night or 0)
+			check(ask(q).Enabled == there and (q.Transparency == 0) == there, `записка {id}: не та ночь`)
+		end
+	end
+	use(p, paper(16))
+	check(not got(p, 16), "прочитал записку, которой этой ночью нет")
+	heard[p] = {}
+	for _, id in { 6, 7, 8, 9, 10, 11, 12 } do use(p, paper(id)) end
+	check(got(p, 6) and got(p, 12) and said(p, "Note") and not have(p, "Reader"), "записка не попала в дневник")
+	use(p, paper(6))
+	check(not have(p, "Reader"), "одна записка засчитана дважды")
+	use(p, paper(14))
+	check(have(p, "Reader") and said(p, "Mark") ~= nil, "восемь записок, а достижения нет")
+
+	check(not ask(Extras.Grave).Enabled, "цветов нет, а положить можно")
+	use(p, Extras.Grave) check(S("Lives") == lives, "возрождение за пустые руки")
+	use(p, Extras.Flowers) use(p, Extras.Grave) use(p, Extras.Grave)
+	check(S("Lives") == lives + 1 and have(p, "Flowers"), "цветы на могиле: награда не та")
+
+	check(not ask(Extras.Frame).Enabled, "портрет собирают без обрывков")
+	pick(p, "Scrap", 4)
+	check(S("Scraps") == 4 and ask(Extras.Frame).Enabled, "обрывки не засчитались")
+	use(p, Extras.Frame)
+	check(#string.split(S("Marked"), ";") == S("KeysTotal") and got(p, 19) and have(p, "Portrait"), "портрет не отметил ключи или не дал записку")
+	workspace_.Keys:GetChildren()[1].Shaft.ProximityPrompt.Triggered:Fire(p)
+	check(#string.split(S("Marked"), ";") == S("KeysTotal") - 1, "взятый ключ остался отмечен")
+
+	use(p, Extras.Scarecrow)
+	check(S("Point") ~= nil and not ask(Extras.Scarecrow).Enabled, "пугало никуда не показывает")
+	run(21) check(S("Point") == nil, "пугало так и осталось показывать")
+
+	check(onMap("Bottle") == Config.Items.Bottles and onMap("Flash") == Config.Items.Flashes, "не то число бутылок или вспышек")
+	pick(p, "Bottle", 5)
+	check(p:GetAttribute("Bottles") == Config.Items.MaxBottles and onMap("Bottle") == Config.Items.Bottles - Config.Items.MaxBottles, "унёс больше бутылок, чем можно")
+	act(p, "Throw", "вбок") act(p, "Throw", V3.new(0 / 0, 0, 0)) act(p, "Throw", V3.new(1e9, 0, 0)) act(p, "Throw")
+	check(p:GetAttribute("Bottles") == Config.Items.MaxBottles, "бросок по испорченной команде")
+	untilHunts(p)
+	root(p).CFrame = CF.new(0, 4, 30)
+	local near
+	for _ = 1, 3 do -- бросаем, когда он рядом, но не гонится
+		near = run(120, function()
+			local d = gardener.CFrame.Position
+			root(p).CFrame = CF.new(d + V3.new(0, 60, 0)) -- над ним: не видит
+			return gardener:GetAttribute("State") == "Patrol"
+		end)
+		act(p, "Throw", V3.new(0, 0, 1)) run(3.5)
+	end
+	check(p:GetAttribute("Bottles") == 0 and said(p, "Bottle") ~= nil, "бутылка не бросается")
+	check(near and have(p, "Bottle"), "бутылка его не отвлекает")
+
+	untilHunts(p)
+	use(p, Extras.Bell) run(2)
+	check(have(p, "Bell") and gardener:GetAttribute("State") == "Investigate", "колокол его не зовёт")
+	check(not ask(Extras.Bell).Enabled, "в колокол можно звонить без остановки")
+	run(Config.Errands.Rest + 1) check(ask(Extras.Bell).Enabled, "колокол больше не звонит")
+
+	local n = open()
+	check(n == S("Burrows") and n == modules.Rules.monster(Config, 2).Burrows, `нор открыто {n}`)
+	for _, m in Extras.Burrows:GetChildren() do if ask(m).Enabled and S("Burrows") > n - 4 then use(p, m) end end
+	check(open() == n - 4 and have(p, "Burrows"), "норы не засыпаются")
+
+	use(p, Extras.Well) -- вспышка из колодца
+	check(p:GetAttribute("Flashes") == 1, "в колодце нет вспышки")
+	pick(p, "Flash", 1) check(p:GetAttribute("Flashes") == 1, "унёс две вспышки")
+	lives = S("Lives")
+	local used = run(120, function()
+		root(p).CFrame = gardener.CFrame * CF.new(0, 3, -2)
+		return p:GetAttribute("Flashes") == 0
+	end)
+	check(used and not p:GetAttribute("Caught") and S("Lives") == lives and have(p, "Flash") and said(p, "Flashed"), "вспышка не спасла")
+	local spot = gardener.CFrame.Position
+	run(3) check((gardener.CFrame.Position - spot).Magnitude < 1 and not p:GetAttribute("Caught"), "ослеплённый идёт или хватает")
+	check(getCaught(p), "после вспышки он больше не ловит")
+	run(Config.RespawnDelay + 1.5)
+
+	use(p, Extras.MusicBox)
+	check(have(p, "Errands"), "все дела сделаны, а достижения нет")
+	takeKeys(p) goFree(p)
+	check(have(p, "Out1") and not have(p, "Out3") and not have(p, "Clean"), "достижения за побег не те")
+	run(Config.ReturnDelay + 1)
+	local saved = serde.decode("json", journals["j" .. p.UserId])
+	check(table.find(saved.marks, "Flash") and table.find(saved.notes, "19"), "дневник не сохранился")
+	leave(p) run(1)
+	-- вернулся: дневник на месте; хранилище помнит и то, чего нет на этом сервере
+	journals["j" .. p.UserId] = serde.encode("json", { notes = { "1" }, marks = { "Out5", "Flash" } })
+	Config.Marks[1].Badge = 77
+	p.Parent = Players Players.PlayerAdded:Fire(p) run(1)
+	check(have(p, "Out5") and got(p, 1), "дневник не загрузился")
+	act(p, "Loaded")
+	stand(p, "Solo2") act(p, "Night", 3) start(p, { p }) away(p)
+	use(p, paper(13))
+	takeKeys(p) goFree(p)
+	check(have(p, "Clean") and have(p, "Fast") and have(p, "Out3"), "побег без поимок не отмечен")
+	run(0.1)
+	check(table.concat(awarded, " ") == `{p.UserId}:77`, "значок не выдан: " .. table.concat(awarded, " "))
+	run(Config.ReturnDelay + 1)
+	saved = serde.decode("json", journals["j" .. p.UserId])
+	check(table.find(saved.notes, "1") and table.find(saved.notes, "13") and table.find(saved.marks, "Out5"), "запись стёрла прежний дневник")
+	leave(p) run(1)
+	-- хранилище лежит: играть можно, чужого не затираем
+	dataDown = true
+	local q = join("Уля") run(10)
+	stand(q, "Solo2") act(q, "Night", 5) start(q, { q })
+	check(open() == modules.Rules.monster(Config, 5).Burrows, "ночь 5: не то число нор")
+	use(q, Extras.Flowers) use(q, Extras.Grave)
+	check(S("Lives") == 0 and q:GetAttribute("Flashes") == 1, "ночь 5: за цветы должна быть вспышка")
+	act(q, "Quit") run(10)
+	dataDown = false
+	leave(q) run(1)
+	check(journals["j" .. q.UserId] == nil, "записал дневник, не прочитав старый")
+	warned = 0
+	Config.Marks[1].Badge = 0
+end
 
 print("Забег: выходы игроков")
 start(a, { a, b, c })

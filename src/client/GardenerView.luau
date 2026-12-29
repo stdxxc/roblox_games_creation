@@ -271,6 +271,9 @@ function View.update(dt: number)
 	else
 		spin = spin % (2 * math.pi) * math.exp(-dt * 8)
 	end
+	if act == "Rise" then -- лезет из-под земли
+		base *= CFrame.new(0, -7.5 * (1 - math.min(1, since / 2.1)) ^ 1.5, 0)
+	end
 	base *= CFrame.Angles(0, squeeze * math.pi / 2 * (rig and -1 or 1), 0) -- у модели со скелетом впереди свободная левая рука
 	local shake = 0
 	if (act == "Dig" or act == "Flowers" or act == "Trim") and t > nextRustle then
@@ -298,6 +301,9 @@ function View.update(dt: number)
 		local line = to - from
 		local along = math.clamp((eye - from):Dot(line) / math.max(line:Dot(line), 0.01), 0, 1)
 		b.Enabled = scare == nil and (from + line * along - eye).Magnitude > 7
+	end
+	if act == "Stun" then
+		eyeLight.Brightness = 0 -- ослеплён: глаза погасли
 	end
 	local bob = CFrame.new(0, math.abs(math.cos(phase)) * 0.22 * walk, 0)
 	local torso = bob * CFrame.Angles(lean + math.sin(t * 1.7) * 0.02, body.twist, s * 0.05 * walk)

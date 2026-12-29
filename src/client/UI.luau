@@ -93,6 +93,12 @@ local objective = make("TextLabel", {
 local lives = make("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 50), Size = UDim2.new(0.6, 0, 0, 22), TextSize = 16, FontFace = FACES.Italic, TextColor3 = DIM, ZIndex = 2,
 }, hud)
+local zones = make("TextLabel", {
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 72), Size = UDim2.new(0.8, 0, 0, 20), TextSize = 15, TextColor3 = DIM, Text = "", ZIndex = 2,
+}, hud)
+local things = make("TextLabel", {
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -44), Size = UDim2.new(0.6, 0, 0, 22), TextSize = 16, TextColor3 = DIM, Text = "", ZIndex = 2,
+}, hud)
 local barBack = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -34), Size = UDim2.fromOffset(220, 4), BackgroundTransparency = 1, ZIndex = 2,
 }, hud)
@@ -109,6 +115,37 @@ function UI.status(keys: number, total: number, left: number, gate: boolean, par
 		or T("Find the keys: {n} / {total}", { n = keys, total = total })
 	objective.TextColor3 = gate and Color3.fromRGB(220, 90, 70) or PAPER
 	lives.Text = left == 0 and T("No respawns left") or T(party and "Shared respawns: {n}" or "Respawns: {n}", { n = left })
+end
+-- где ещё лежат ключи; когда остались только замки, строка пропадает
+function UI.zones(house: number, yard: number, maze: number)
+	zones.Text = house + yard + maze > 0 and T("House: {house}   Grounds: {yard}   Maze: {maze}", { house = house, yard = yard, maze = maze }) or ""
+end
+function UI.items(bottles: number, flash: boolean, touch: boolean)
+	local out = {}
+	if bottles > 0 then
+		table.insert(out, T("Bottles: {n}", { n = bottles }) .. (touch and "" or "   " .. T("[Q] Throw")))
+	end
+	if flash then
+		table.insert(out, T("Flash ready"))
+	end
+	things.Text = table.concat(out, "      ")
+end
+-- название места: появляется и тает
+local place = make("TextLabel", {
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.26), Size = UDim2.new(0.8, 0, 0, 34), TextSize = 27, FontFace = FACES.Italic, Text = "",
+	TextTransparency = 1, TextStrokeTransparency = 1, ZIndex = 2,
+}, hud)
+local placeId = 0
+function UI.place(name: string)
+	placeId += 1
+	local id = placeId
+	place.Text = name
+	tween(place, 0.6, { TextTransparency = 0.15, TextStrokeTransparency = 0.7 })
+	task.delay(2.4, function()
+		if id == placeId then
+			tween(place, 1.2, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		end
+	end)
 end
 function UI.stamina(k: number)
 	bar.Size = UDim2.fromScale(k, 1)
@@ -132,6 +169,46 @@ function UI.toast(text: string, time: number?)
 		if id == toastId then
 			tween(toast, 0.8, { TextTransparency = 1, TextStrokeTransparency = 1 })
 		end
+	end)
+end
+
+---------------------------------------------------------------- дневник: кнопка слева вверху, под значками Roblox
+local book = make("TextButton", {
+	Position = UDim2.fromOffset(14, 62), Size = UDim2.fromOffset(116, 40), BackgroundColor3 = Color3.fromRGB(20, 15, 12), BackgroundTransparency = 0.45, AutoButtonColor = false, Text = "", TextSize = 17,
+	FontFace = FACES.Label, Visible = false, ZIndex = 5,
+})
+make("UICorner", { CornerRadius = UDim.new(0, 6) }, book)
+function UI.journal(label: string, act: () -> ())
+	book.Text, book.Visible = label, true
+	book.Activated:Connect(act)
+end
+-- достижение: карточка справа вверху; несколько подряд показываются по очереди
+local prize = make("Frame", {
+	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 340, 0, 62), Size = UDim2.fromOffset(300, 84), BackgroundColor3 = Color3.fromRGB(20, 15, 12), BackgroundTransparency = 0.15, ZIndex = 6,
+})
+make("UICorner", { CornerRadius = UDim.new(0, 6) }, prize)
+make("UIStroke", { Color = RED, Thickness = 2 }, prize)
+local function prizeLine(y: number, h: number, size: number, color: Color3): any
+	return make("TextLabel", { Position = UDim2.fromOffset(14, y), Size = UDim2.new(1, -28, 0, h), TextSize = size, TextColor3 = color, TextXAlignment = "Left", TextYAlignment = "Top", TextWrapped = true, TextStrokeTransparency = 1, Text = "", ZIndex = 7 }, prize)
+end
+local prizeTop, prizeName, prizeText = prizeLine(6, 16, 13, DIM), prizeLine(21, 24, 19, PAPER), prizeLine(46, 34, 14, DIM)
+local prizes, showing = {}, false
+function UI.mark(top: string, name: string, about: string)
+	table.insert(prizes, { top, name, about })
+	if showing then
+		return
+	end
+	showing = true
+	task.spawn(function()
+		while #prizes > 0 do
+			local q = table.remove(prizes, 1) :: { string }
+			prizeTop.Text, prizeName.Text, prizeText.Text = q[1], q[2], q[3]
+			tween(prize, 0.5, { Position = UDim2.new(1, -14, 0, 62) })
+			task.wait(4.5)
+			tween(prize, 0.5, { Position = UDim2.new(1, 340, 0, 62) })
+			task.wait(0.6)
+		end
+		showing = false
 	end)
 end
 
@@ -221,14 +298,14 @@ function UI.onLeave(f: () -> ())
 end
 
 ---------------------------------------------------------------- записка
-local note = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.45, Text = "", AutoButtonColor = false, Visible = false, Modal = true, ZIndex = 6 }, full)
+local note = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.45, Text = "", AutoButtonColor = false, Visible = false, Modal = true, ZIndex = 11 }, full)
 local sheet = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.72), BackgroundColor3 = Color3.fromRGB(190, 176, 140), Rotation = -1, ZIndex = 7,
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.72), BackgroundColor3 = Color3.fromRGB(190, 176, 140), Rotation = -1, ZIndex = 12,
 }, note)
 make("UISizeConstraint", { MaxSize = Vector2.new(480, 560) }, sheet)
 make("UIPadding", { PaddingLeft = UDim.new(0, 34), PaddingRight = UDim.new(0, 34), PaddingTop = UDim.new(0, 28), PaddingBottom = UDim.new(0, 22) }, sheet)
 local INK = Color3.fromRGB(44, 32, 26)
-local noteTitle = make("TextLabel", { Size = UDim2.new(1, 0, 0, 34), TextColor3 = INK, TextSize = 24, TextXAlignment = "Left", TextStrokeTransparency = 1, ZIndex = 8 }, sheet)
+local noteTitle = make("TextLabel", { Size = UDim2.new(1, 0, 0, 34), TextColor3 = INK, TextSize = 24, TextXAlignment = "Left", TextStrokeTransparency = 1, ZIndex = 13 }, sheet)
 -- у каждой записки свой почерк, бумага и наклон
 local LOOKS: { [string]: any } = {
 	Hand = { face = FACES.Scrawl, size = 38, paper = Color3.fromRGB(186, 172, 136), ink = Color3.fromRGB(40, 30, 30), tilt = -1.6 },
@@ -239,13 +316,13 @@ local LOOKS: { [string]: any } = {
 }
 local noteText = make("TextLabel", {
 	Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -84), TextColor3 = INK, TextSize = 19, TextWrapped = true, TextXAlignment = "Left", TextYAlignment = "Top",
-	TextStrokeTransparency = 1, LineHeight = 1.25, ZIndex = 8,
+	TextStrokeTransparency = 1, LineHeight = 1.25, ZIndex = 13,
 }, sheet)
 local noteSize = make("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 11 }, noteText)
 noteText.TextScaled = true
 make("TextLabel", {
 	AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 22), TextColor3 = Color3.fromRGB(110, 92, 72), TextSize = 15, Text = T("Click to put away"),
-	TextStrokeTransparency = 1, ZIndex = 8,
+	TextStrokeTransparency = 1, ZIndex = 13,
 }, sheet)
 function UI.note(title: string, text: string, look: string?, onClose: () -> ())
 	local l = LOOKS[look or "Hand"] or LOOKS.Hand
@@ -306,6 +383,12 @@ function UI.progress(k: number?)
 	elseif k then
 		tween(loadBar, 0.3, { Size = UDim2.fromScale(k, 1) })
 	end
+end
+-- белая вспышка магния на весь экран
+local white = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 252, 240), BackgroundTransparency = 1, ZIndex = 19 }, full)
+function UI.flash(k: number)
+	white.BackgroundTransparency = 1 - 0.85 * k
+	tween(white, 1.1, { BackgroundTransparency = 1 })
 end
 UI.make, UI.full = make, full
 UI.RED = RED

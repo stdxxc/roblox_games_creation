@@ -44,6 +44,7 @@ local Config = {
 				SightRange = 40, SightRangeCrouch = 14, NoticeTime = 1.2, CloseSense = 2, HearSprint = 24, HearWalk = 8,
 				LoseTime = 1.2, SearchTime = 7, HideSeenTime = 0.7, NearBias = 0.2,
 				Routine = 0.9, ActPace = 1.25, Inspect = 0.6, Loom = 0.2,
+				Burrows = 7, BurrowAfter = 30, BurrowRest = 55, BurrowMiss = 26, StunTime = 7,
 			},
 		},
 		[2] = {
@@ -59,6 +60,7 @@ local Config = {
 				SightRange = 52, SightRangeCrouch = 19, NoticeTime = 0.8, CloseSense = 3, HearSprint = 30, HearWalk = 12,
 				LoseTime = 1.6, SearchTime = 10, HideSeenTime = 1, NearBias = 0.3,
 				Routine = 0.85, ActPace = 1.1, Inspect = 0.7, Loom = 0.3,
+				Burrows = 9, BurrowAfter = 22, BurrowRest = 40, BurrowMiss = 20, StunTime = 6,
 			},
 		},
 		[3] = {
@@ -84,6 +86,7 @@ local Config = {
 				LoseTime = 3, SearchTime = 17, HideSeenTime = 2, NearBias = 0.45,
 				Routine = 0.55, ActPace = 0.8, Inspect = 0.9,
 				Lead = 0.35, Track = true, HideCheck = 0.35, KeyBias = 0.2,
+				Burrows = 11, BurrowAfter = 14, BurrowRest = 30, BurrowMiss = 14, StunTime = 4.2,
 			},
 		},
 		[5] = {
@@ -100,6 +103,7 @@ local Config = {
 				LoseTime = 4, SearchTime = 22, HideSeenTime = 3, NearBias = 0.6,
 				Routine = 0.4, ActPace = 0.6, Inspect = 0.9, Loom = 0.3,
 				Lead = 0.55, Track = true, HideCheck = 0.7, KeyBias = 0.35,
+				Burrows = 13, BurrowAfter = 10, BurrowRest = 22, BurrowMiss = 10, StunTime = 3.5,
 			},
 		},
 	},
@@ -107,6 +111,23 @@ local Config = {
 	RespawnDelay = 4.5,
 	ReturnDelay = 9, -- через сколько секунд после финала все возвращаются в сторожку
 	LastChance = 45, -- сколько ждать остальных, когда первый уже сбежал
+
+	-- Подсказки новичку: через сколько секунд без находок прилетают мотыльки и ведут к ближайшему ключу
+	Moths = { [0] = 45, [1] = 40, [2] = 90 }, -- по ночам; каких ночей нет, там мотыльков нет
+	-- Побочные дела: колокол, шкатулка, пугало, цветы, портрет, колодец
+	Errands = {
+		From = 0, -- с какой ночи доступны
+		Pieces = 4, -- на сколько обрывков порван портрет (мест для них восемь)
+		Rest = 100, -- через сколько секунд снова можно звонить, заводить шкатулку и поворачивать пугало
+		BellHear = 600, BoxHear = 170, ScarecrowHear = 60, WellHear = 50, -- с какого расстояния он придёт на шум
+	},
+	-- Чем отбиваться
+	Items = {
+		From = 2, -- с какой ночи лежат в саду
+		Bottles = 7, Flashes = 2, PerFriend = 2, -- сколько лежит; прибавка бутылок за каждого напарника
+		MaxBottles = 3, MaxFlashes = 1, -- сколько можно унести
+		ThrowSpeed = 48, BottleHear = 95,
+	},
 
 	WalkSpeed = 10,
 	SprintSpeed = 18,
@@ -146,6 +167,14 @@ local Config = {
 		HideCheck = 0, -- шанс, что при поиске он заглянет в ближайшее укрытие
 		HideCheckTime = 1.6, -- столько стоит у укрытия, прежде чем открыть: можно выскочить
 		KeyBias = 0, -- доля патрульных точек рядом с оставшимися ключами
+		-- большой сад: вдали от всех он идёт быстрее, а если рядом долго никого нет — перебирается через нору
+		FarDist = 75, FarPace = 1.5, -- «далеко» — это сколько студов до ближайшего игрока; во сколько раз быстрее идёт
+		BurrowAfter = 24, BurrowRest = 45, -- сколько секунд никого рядом до норы; отдых между норами
+		Burrows = 9, -- сколько нор открыто этой ночью; каждую можно засыпать
+		BurrowNear = 32, BurrowFar = 80, -- на каком расстоянии от игрока вылезает
+		BurrowTime = 2.4, -- сколько вылезает: слышно и видно
+		BurrowMiss = 18, -- на сколько ошибается, когда идёт на запах
+		StunTime = 5, StunRest = 10, -- сколько стоит ослеплённый; сколько после этого вспышка не действует
 	},
 
 	Brightness = -0.8, -- общая яркость картинки: 0.5 светлее, -0.5 темнее
@@ -192,6 +221,7 @@ local Config = {
 		Rustle = { Pack = 0.4, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Speed = 0.8 },
 	},
 
+	-- Записки. Night — с какой ночи лежит в саду (нет — всегда), Hidden — спрятана: в дневнике об этом сказано
 	Notes = {
 		{
 			Look = "Hand", -- почерк: Hand, Diary, Scrap, Carved, Log (описаны в UI.luau)
@@ -233,6 +263,156 @@ local Config = {
 				ru = "14 октября. Подрезал северный ряд.\n15 октября. Подрезал южный ряд.\n16 октября. Хозяева кричали. Подрезал.\n17 октября. Тихо. Пугало опять смотрит не туда, куда я его ставил.",
 			},
 		},
+		{
+			Look = "Diary",
+			Title = { en = "Letter from the Study", ru = "Письмо из кабинета" },
+			Text = {
+				en = "To the gardener.\n\nYou are dismissed from 1 October. The graves by the house are not flower beds, and my children will not help you dig.\n\nLeave your keys with the cook.",
+				ru = "Садовнику.\n\nС первого октября вы уволены. Могилы у дома — не клумбы, и мои дети больше не будут помогать вам копать.\n\nКлючи оставьте у кухарки.",
+			},
+		},
+		{
+			Look = "Log",
+			Title = { en = "Chapel Book", ru = "Книга часовни" },
+			Text = {
+				en = "He comes whenever the bell rings. He stands at the door, hat in hand, and waits for a service.\n\nThere is nobody left to hold one. But while he waits, he is here and not with you.",
+				ru = "На колокол он приходит всегда. Встаёт у дверей, шляпа в руке, и ждёт службы.\n\nСлужить давно некому. Но пока он ждёт, он здесь, а не рядом с вами.",
+			},
+		},
+		{
+			Look = "Hand",
+			Title = { en = "To the Scarecrow", ru = "Письмо пугалу" },
+			Text = {
+				en = "Dear Mister Scarecrow, thank you for finding my doll.\n\nMama says you are made of straw. But I turned you around and you showed me where he hid it.",
+				ru = "Дорогой господин Пугало, спасибо, что нашли мою куклу.\n\nМама говорит, вы из соломы. А я вас повернула, и вы показали, куда он её спрятал.",
+			},
+		},
+		{
+			Look = "Log", Night = 2,
+			Title = { en = "Workshop Order", ru = "Заказ в мастерской" },
+			Text = {
+				en = "Five boxes, oak. Sizes as measured while they slept.\n\nSixth box: size unknown. Leave the lid off. Someone always comes in through the gate.",
+				ru = "Пять ящиков, дуб. Размеры сняты, пока они спали.\n\nШестой ящик: размер неизвестен. Крышку не прибивать. Кто-нибудь всегда приходит через ворота.",
+			},
+		},
+		{
+			Look = "Diary",
+			Title = { en = "Invitation to the Ball", ru = "Приглашение на бал" },
+			Text = {
+				en = "October 16. Music until dawn.\n\nP.S. Ignore the gardener if he stands at the window. He was asked to leave two weeks ago and has not understood it yet.",
+				ru = "16 октября. Музыка до рассвета.\n\nP. S. Не обращайте внимания на садовника у окна. Его попросили уйти две недели назад, он пока этого не понял.",
+			},
+		},
+		{
+			Look = "Log", Night = 2,
+			Title = { en = "Doctor's Notes", ru = "Записи доктора" },
+			Text = {
+				en = "Patient: the gardener. No pulse, no breath. The hands go on cutting.\n\nMagnesium light makes him cover his eyes for a few seconds. I had one flash left. It was enough to reach the stairs.",
+				ru = "Пациент: садовник. Пульса нет, дыхания нет. Руки продолжают стричь.\n\nОт вспышки магния он на несколько секунд закрывает глаза. У меня оставалась одна. Мне хватило, чтобы добежать до лестницы.",
+			},
+		},
+		{
+			Look = "Hand", Night = 1, Hidden = true,
+			Title = { en = "Under the Toys", ru = "Под игрушками" },
+			Text = {
+				en = "When he walks at night, I wind up my box. He stands by it and listens. He never touches me then.\n\nMama took the box away. I stole it back. It is here, in the nursery.",
+				ru = "Когда он ходит ночью, я завожу шкатулку. Он встаёт рядом и слушает. Тогда он меня не трогает.\n\nМама забрала шкатулку. А я стащила её обратно. Она тут, в детской.",
+			},
+		},
+		{
+			Look = "Log", Night = 3,
+			Title = { en = "Lease of the Garden", ru = "Договор на сад" },
+			Text = {
+				en = "1771. Garden let to one gardener, for life.\n1821. Renewed. Same hand.\n1871. Renewed. Same hand.\n\nNote in the margin: whose life?",
+				ru = "1771. Сад сдан одному садовнику, пожизненно.\n1821. Продлено. Та же подпись.\n1871. Продлено. Та же подпись.\n\nНа полях: пожизненно — это чьей жизнью?",
+			},
+		},
+		{
+			Look = "Scrap", Night = 1,
+			Title = { en = "The Coachman's Page", ru = "Страница кучера" },
+			Text = {
+				en = "Those are not moles. He goes down one hole and comes up at the other end of the garden, right behind you.\n\nI filled one in with my boots. That night he had to walk around.",
+				ru = "Это не кроты. Он уходит в одну нору, а вылезает на другом конце сада, у вас за спиной.\n\nОдну я засыпал сапогами. В ту ночь ему пришлось идти в обход.",
+			},
+		},
+		{
+			Look = "Log", Night = 3, Hidden = true,
+			Title = { en = "Seed Labels", ru = "Ярлыки от семян" },
+			Text = {
+				en = "Row 1. Father.\nRow 2. Mother.\nRow 3. The boy.\nRow 4. The girl. Water often.\nRow 5. The cook.\nRow 6. Free.",
+				ru = "Ряд 1. Отец.\nРяд 2. Мать.\nРяд 3. Мальчик.\nРяд 4. Девочка. Поливать чаще.\nРяд 5. Кухарка.\nРяд 6. Свободен.",
+			},
+		},
+		{
+			Look = "Carved", Night = 4, Hidden = true,
+			Title = { en = "Carved into an Apple Tree", ru = "Вырезано на яблоне" },
+			Text = {
+				en = "HE REMEMBERS\nWHERE YOU RAN\nRUN SOMEWHERE ELSE",
+				ru = "ОН ПОМНИТ\nКУДА ТЫ БЕЖАЛ\nБЕГИ В ДРУГУЮ СТОРОНУ",
+			},
+		},
+		{
+			Look = "Carved", Night = 4, Hidden = true,
+			Title = { en = "Behind the Tomb", ru = "За саркофагом" },
+			Text = {
+				en = "THE GARDENER\n1709 — 1771\nHE ASKED TO STAY WITH THE ROSES",
+				ru = "САДОВНИК\n1709 — 1771\nПРОСИЛ ОСТАВИТЬ ЕГО С РОЗАМИ",
+			},
+		},
+		{
+			Look = "Log", Night = 5,
+			Title = { en = "To the Next Gardener", ru = "Следующему садовнику" },
+			Text = {
+				en = "The locks are not for guests. They are for me.\n\nWhen all of them are open, I am allowed to go and somebody else must stay. Every time, I hide the keys again. I have nobody to leave the roses to.",
+				ru = "Замки не от гостей. Они от меня.\n\nКогда откроют все, мне можно будет уйти, а кто-то другой останется. Поэтому я каждый раз прячу ключи снова. Мне не на кого оставить розы.",
+			},
+		},
+		{
+			Look = "Diary", Hidden = true,
+			Title = { en = "Back of the Portrait", ru = "Оборот портрета" },
+			Text = {
+				en = "The whole family, October 15. He insisted on standing with us, in the back row, by the girl.\n\nThe photographer said there was no one there.",
+				ru = "Вся семья, 15 октября. Он настоял, чтобы встать с нами, в заднем ряду, возле девочки.\n\nФотограф сказал, что там никого не было.",
+			},
+		},
+		{
+			Look = "Scrap", Night = 3, Hidden = true,
+			Title = { en = "Bottle from the Well", ru = "Бутылка из колодца" },
+			Text = {
+				en = "I have been down here four days. I hear him dig around the well. He is not looking for me.\n\nHe is planting something. He sings to it.",
+				ru = "Я здесь четвёртый день. Слышу, как он копает вокруг колодца. Он не ищет меня.\n\nОн что-то сажает. И поёт ему.",
+			},
+		},
+		{
+			Look = "Carved", Night = 2, Hidden = true,
+			Title = { en = "Under the Angel", ru = "Под ангелом" },
+			Text = {
+				en = "SHE COVERS HER FACE\nBECAUSE SHE SAW\nWHO WATERS HER",
+				ru = "ОНА ЗАКРЫЛА ЛИЦО\nПОТОМУ ЧТО ВИДЕЛА\nКТО ЕЁ ПОЛИВАЕТ",
+			},
+		},
+	},
+
+	-- Достижения: видны в дневнике и хранятся у игрока. Badge — номер значка Roblox (Creator Hub, Badges); 0 — значка пока нет.
+	Marks = {
+		{ Id = "Out1", Badge = 0, Name = { en = "Out by Morning", ru = "До рассвета" }, Text = { en = "Escape on night 1 or harder.", ru = "Сбежать на ночи 1 или труднее." } },
+		{ Id = "Out3", Badge = 0, Name = { en = "Shift Over", ru = "Конец смены" }, Text = { en = "Escape on night 3 or harder.", ru = "Сбежать на ночи 3 или труднее." } },
+		{ Id = "Out4", Badge = 0, Name = { en = "Not Game Today", ru = "Не дичь" }, Text = { en = "Escape on night 4 or 5.", ru = "Сбежать на ночи 4 или 5." } },
+		{ Id = "Out5", Badge = 0, Name = { en = "After the Harvest", ru = "После жатвы" }, Text = { en = "Escape on night 5.", ru = "Сбежать на ночи 5." } },
+		{ Id = "Clean", Badge = 0, Name = { en = "Not a Scratch", ru = "Ни царапины" }, Text = { en = "Escape on night 2 or harder without being caught.", ru = "Сбежать на ночи 2 или труднее и ни разу не попасться." } },
+		{ Id = "Fast", Badge = 0, Name = { en = "Quick Hands", ru = "Ловкие руки" }, Text = { en = "Escape on night 2 or harder in 8 minutes.", ru = "Сбежать на ночи 2 или труднее за 8 минут." } },
+		{ Id = "Party", Badge = 0, Name = { en = "Nobody Left Behind", ru = "Своих не бросаем" }, Text = { en = "Every member of the party escapes.", ru = "Из сада выбрался весь отряд." } },
+		{ Id = "Reader", Badge = 0, Name = { en = "Avid Reader", ru = "Любопытный" }, Text = { en = "Read 8 notes.", ru = "Прочитать 8 записок." } },
+		{ Id = "Secret", Badge = 0, Name = { en = "Between the Lines", ru = "Между строк" }, Text = { en = "Read every hidden note.", ru = "Прочитать все спрятанные записки." } },
+		{ Id = "Archive", Badge = 0, Name = { en = "The Whole Story", ru = "Вся история" }, Text = { en = "Read every note.", ru = "Прочитать все записки." } },
+		{ Id = "Flowers", Badge = 0, Name = { en = "Flowers for Her", ru = "Цветы для неё" }, Text = { en = "Lay flowers on the fresh grave.", ru = "Положить цветы на свежую могилу." } },
+		{ Id = "Portrait", Badge = 0, Name = { en = "Family Portrait", ru = "Семейный портрет" }, Text = { en = "Put the torn portrait together.", ru = "Собрать порванный портрет." } },
+		{ Id = "Errands", Badge = 0, Name = { en = "Good Help", ru = "Хороший помощник" }, Text = { en = "Do every errand in one night.", ru = "Сделать все дела в саду за одну ночь." } },
+		{ Id = "Bell", Badge = 0, Name = { en = "He Came to the Bell", ru = "Он пришёл на звон" }, Text = { en = "Lure him away with the chapel bell.", ru = "Увести его колоколом часовни." } },
+		{ Id = "Bottle", Badge = 0, Name = { en = "Over There", ru = "Вон туда" }, Text = { en = "Lure him away with a bottle.", ru = "Увести его брошенной бутылкой." } },
+		{ Id = "Flash", Badge = 0, Name = { en = "Say Cheese", ru = "Улыбочку" }, Text = { en = "Break free with a magnesium flash.", ru = "Вырваться с помощью магниевой вспышки." } },
+		{ Id = "Burrows", Badge = 0, Name = { en = "Mole Hunt", ru = "Охота на крота" }, Text = { en = "Fill in 4 burrows in one night.", ru = "Засыпать 4 норы за одну ночь." } },
+		{ Id = "Loom", Badge = 0, Name = { en = "Not a Sound", ru = "Ни звука" }, Text = { en = "Stay hidden while he stands beside you.", ru = "Усидеть в укрытии, пока он стоит рядом." } },
 	},
 }
 

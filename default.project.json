@@ -6,6 +6,7 @@
       "$properties": { "StreamingEnabled": false, "FallenPartsDestroyHeight": -80 },
       "Map": { "$path": "assets/Map.rbxmx" },
       "Hub": { "$path": "assets/Hub.rbxmx" },
+      "Extras": { "$path": "assets/Extras.rbxmx" },
       "Terrain": {
         "$className": "Terrain",
         "Clouds": { "$className": "Clouds", "$properties": { "Cover": 0.62, "Density": 0.55, "Color": [0.36, 0.39, 0.46] } }

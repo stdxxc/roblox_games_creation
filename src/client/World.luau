@@ -50,7 +50,7 @@ local scarecrows: { { model: Model, pivot: CFrame } } = {}
 local INSIDE = { "Creak", "Creak", "Creak", "Groan", "Groan", "Knock", "Drip", "Drip", "Gust" }
 local OUTSIDE = { "Rustle", "Rustle", "Rustle", "Owl", "Gust", "Gust", "Drip", "Creak" }
 local function inHouse(p: Vector3): boolean
-	return math.abs(p.X) < 36 and math.abs(p.Z) < 24 or p.Z < -1000 -- особняк или сторожка
+	return math.abs(p.X) < 64.5 and math.abs(p.Z) < 24.5 or math.abs(p.X) < 22.5 and p.Z > -52.5 and p.Z < 0 or p.Z < -1000 -- особняк или сторожка
 end
 
 function World.start()
@@ -139,7 +139,11 @@ function World.start()
 			local cam = workspace.CurrentCamera.CFrame
 			for _, s in scarecrows do
 				local d = s.pivot.Position + Vector3.new(0, 5, 0) - cam.Position
-				if d.Magnitude < 90 and d.Magnitude > 3 and d.Unit:Dot(cam.LookVector) < 0.35 then
+				local state = game:GetService("ReplicatedStorage"):FindFirstChild("GameState")
+				local point = state and state:GetAttribute("Point") -- его повернули: показывает, где ключ
+				if point then
+					s.model:PivotTo(CFrame.lookAt(s.pivot.Position, Vector3.new(point.X, s.pivot.Position.Y, point.Z)))
+				elseif d.Magnitude < 90 and d.Magnitude > 3 and d.Unit:Dot(cam.LookVector) < 0.35 then
 					local at = Vector3.new(cam.Position.X, s.pivot.Position.Y, cam.Position.Z)
 					s.model:PivotTo(CFrame.lookAt(s.pivot.Position, at))
 				end

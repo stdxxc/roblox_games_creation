@@ -224,6 +224,29 @@ local ACTS: { [string]: (number, State) -> Pose } = {
 		blades(p, 14 * max(0, sin(t * 1.6)))
 		return p
 	end,
+	Stun = function(t) -- ослеплён: свободная рука у глаз, корпус качает
+		local p, w = stance(t, 0.4), sin(t * 5.2)
+		add(p, "Spine1", -8, 4 * w, 0)
+		add(p, "Spine2", -6, 3 * w, 9 * sin(t * 3.1))
+		add(p, "Head", 20, 8 * w, 12 * sin(t * 3.1))
+		add(p, "ArmL", -118, 14, 0)
+		add(p, "ForeL", -92, 0, 30)
+		add(p, "ArmR", -34 + 22 * sin(t * 6.3), -24, 0)
+		add(p, "ForeR", -30, 0, 0)
+		blades(p, 16 * max(0, sin(t * 9)))
+		return p
+	end,
+	Rise = function(t) -- вылезает из норы: руки впереди, потом распрямляется
+		local p, u = stance(t, 1.2), max(0, 1 - t / 2.2)
+		add(p, "Spine1", 26 * u, 0, 0)
+		add(p, "Spine2", 18 * u, 0, 8 * sin(t * 4) * u)
+		add(p, "Head", -30 * u, 0, 0)
+		add(p, "ArmL", -120 * u, -10, 0)
+		add(p, "ForeL", -30 * u, 0, 0)
+		add(p, "ArmR", -96 * u, 10, 0)
+		add(p, "ForeR", -26 * u, 0, 0)
+		return p
+	end,
 	Loom = function(t)
 		local p, w = stance(t, 1.5), sin(t * 0.9)
 		add(p, "Head", 4, 17 * w, 5 * w)

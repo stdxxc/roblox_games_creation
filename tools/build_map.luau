@@ -1,6 +1,6 @@
 --!nocheck
 -- Генератор карты. Запуск: lune run tools/build_map.luau
--- Создаёт: assets/Map.rbxmx, assets/Props.rbxmx, src/shared/NavData.luau, build/map.json (для проверок)
+-- Создаёт: assets/Map.rbxmx, assets/Extras.rbxmx, assets/Props.rbxmx, src/shared/NavData.luau, build/map.json (для проверок)
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
@@ -2972,6 +2972,14 @@ for l = 1, 3 do
 end
 table.insert(out, "\t},\n}\n")
 fs.writeFile("src/shared/NavData.luau", table.concat(out, "\n"))
+
+---------------------------------------------------------------- предметы для побочных дел: отдельная папка, карта от них не меняется
+do
+	local was = seed
+	seed = 777
+	require("./extras")({ P = P, new = new, ghost = ghost, pose = pose, UP = UP, C = C, vary = vary, rr = rr })
+	seed = was
+end
 
 ---------------------------------------------------------------- реквизит: ключ и Садовник
 BRIGHT = false -- Садовник остаётся тёмным

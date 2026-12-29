@@ -111,7 +111,7 @@ local function make(class, props, parent)
 end
 local storage = new("ReplicatedStorage")
 local shared = new("Folder", { Name = "Shared", Parent = storage })
-new("ModuleScript", { Name = "Config", Parent = shared }) new("ModuleScript", { Name = "Rules", Parent = shared })
+new("ModuleScript", { Name = "Config", Parent = shared }) new("ModuleScript", { Name = "Rules", Parent = shared }) new("ModuleScript", { Name = "Places", Parent = shared })
 local first = new("ReplicatedFirst")
 new("ModuleScript", { Name = "Lang", Parent = first })
 local Config = module("src/shared/Config.luau")
@@ -171,7 +171,7 @@ local function audit(name)
 		local buttons = {}
 		for _, r in list do
 			local o = r.o
-			if o.ClassName == "TextButton" and o ~= menu then
+			if o.ClassName == "TextButton" and o ~= menu and not o.Modal then
 				table.insert(buttons, r)
 				check(r.h >= 30 and r.w >= 30, `{name} {size[3]}: кнопка «{o.Text}» мала: {math.floor(r.w)}x{math.floor(r.h)}`)
 				check(r.x >= 30 and r.y >= 3 and r.x + r.w <= size[1] - 30 and r.y + r.h <= size[2] - 3, `{name} {size[3]}: кнопка «{o.Text}» у самого края`)
@@ -263,5 +263,140 @@ check(find("Ждём того, кто ведёт") and not find("+"), "не гл
 audit("member")
 out("Custom6")
 tick(3)
+print("Дневник: план, записки, достижения")
+me:SetAttribute("Pad", nil)
+for a, b in module("src/shared/Words.luau") do RU.RU[a] = b end
+mods.Places = module("src/shared/Places.luau", { Vector3 = roblox.Vector3 })
+local shownNote, bookName, beat
+mods.UI.note = function(title) shownNote = title end
+mods.UI.closeNote = function() shownNote = nil end
+mods.UI.journal = function(label) bookName = label end
+services.ContextActionService = { BindAction = function() end }
+services.RunService = { Heartbeat = { Connect = function(_, f) beat = f end } }
+local body = new("Model", { Name = "Body" })
+new("Part", { Name = "HumanoidRootPart", Position = roblox.Vector3.new(-30, 4, 100), Parent = body })
+me.Character = body
+local may = true
+local Journal = module("src/client/Journal.luau", {
+	game = { GetService = function(_, n) return services[n] end }, Enum = EnumFake, Color3 = Color, UDim2 = UDim2, UDim = UDim, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
+	script = { Parent = { UI = { Name = "UI" }, Sounds = { Name = "Sounds" } } }, require = function(m) return mods[m.Name] end,
+})
+for _, k in { "Destroy" } do Obj[k] = function(o) o.Visible = false end end
+local st = new("Folder")
+Journal.start(st, function() return may end, true)
+check(bookName == "Дневник", "кнопка дневника подписана не так")
+Journal.toggle()
+check(Journal.isOpen() and find("Побочные дела") == nil, "дневник не открылся")
+audit("journal_hub")
+me:SetAttribute("InRun", true)
+for k, v in { Keys = 2, KeysTotal = 6, KeysHouse = 2, KeysYard = 1, KeysMaze = 1, Done = "Bell,Flowers", Scraps = 2, Burrows = 9, Marked = "50,4,-13;-130,3,-90;25,1,109" } do st:SetAttribute(k, v) end
+beat()
+check(find("Вы здесь: Лабиринт") ~= nil, "дневник не знает, где игрок")
+audit("journal_garden")
+for i = 1, #Config.Notes do me:SetAttribute("Found", (me:GetAttribute("Found") or "") .. "," .. i) end
+press("Записки")
+audit("journal_notes")
+press(Config.Notes[16].Title.ru)
+check(shownNote == Config.Notes[16].Title.ru, "записка не открывается из дневника")
+me:SetAttribute("Found", "1,6")
+check(find(Config.Notes[16].Title.ru) == nil, "в дневнике видно ненайденную записку")
+audit("journal_notes_few")
+me:SetAttribute("Marks", "Out1,Bell")
+press("Достижения")
+audit("journal_marks")
+may = false beat()
+check(not Journal.isOpen(), "дневник мешает, когда его надо закрыть")
+print("Эффекты: колокол, бутылка, мотыльки, указатели")
+do
+	local V, C = roblox.Vector3, roblox.CFrame
+	local clock, jobs, heard, seen = 0, {}, {}, {}
+	local function later(s, f) table.insert(jobs, { t = clock + s, co = coroutine.create(f) }) end
+	local function go(sec, each)
+		for _ = 1, sec * 20 do
+			clock += 0.05
+			for i = #jobs, 1, -1 do
+				if jobs[i].t <= clock then
+					local co = table.remove(jobs, i).co
+					local ok, wait = coroutine.resume(co)
+					check(ok, tostring(wait))
+					if ok and coroutine.status(co) ~= "dead" then table.insert(jobs, { t = clock + wait, co = co }) end
+				end
+			end
+			if beat then beat(0.05) end
+			if each then each() end
+		end
+	end
+	local alive = 0
+	local cam = new("Camera", { CFrame = C.new(0, 5, 30) })
+	local ws2 = new("Workspace", { CurrentCamera = cam, Terrain = new("Terrain") })
+	local ex = new("Folder", { Name = "Extras", Parent = ws2 })
+	for _, r in roblox.deserializeModel(fs.readFile("assets/Extras.rbxmx")) do
+		for _, d in r:GetDescendants() do
+			if d.Name == "Plank" then new("Part", { Name = "Plank", Parent = ex }):SetAttribute("To", d:GetAttribute("To")) end
+		end
+	end
+	Obj.GetDescendants = Obj.GetChildren
+	Obj.IsA = function() return true end
+	Obj.Destroy = function(o) if o.ClassName == "Part" and not o.gone then alive -= 1 end o.gone, o.Visible = true, false end
+	local function sound(name, _, vol, pitch)
+		check(Config.Sounds[name] ~= nil, "нет звука " .. name)
+		check((vol or 1) > 0 and (pitch or 1) > 0.05, "звук " .. name .. " не слышно")
+		heard[name] = (heard[name] or 0) + 1
+		return {}
+	end
+	mods.Sounds.play, mods.Sounds.at = sound, sound
+	for _, f in { "toast", "place", "items", "flash", "mark" } do mods.UI[f] = function(...) seen[f] = { ... } end end
+	services.Debris = { AddItem = function() end }
+	services.RunService = { Heartbeat = { Connect = function(_, f)
+		beat = f
+		return { Disconnect = function() beat = nil end }
+	end } }
+	local actions, sentT = {}, nil
+	services.ContextActionService = { BindAction = function(_, n, f) actions[n] = f end, UnbindAction = function(_, n) actions[n] = nil end, SetTitle = function() end }
+	me:SetAttribute("InRun", nil)
+	local G = module("src/client/Garden.luau", {
+		game = { GetService = function(_, n) return services[n] end }, workspace = ws2, Enum = EnumFake, Color3 = Color, UDim2 = UDim2, UDim = UDim, Vector2 = roblox.Vector2, Vector3 = V, CFrame = C,
+		script = { Parent = { UI = { Name = "UI" }, Sounds = { Name = "Sounds" } } }, require = function(m) return mods[m.Name] end,
+		Instance = { new = function(c) if c == "Part" then alive += 1 end return new(c) end }, os = { clock = function() return clock end },
+		task = { spawn = function(f) later(0, f) end, delay = later, wait = coroutine.yield },
+	})
+	local st2 = new("Folder")
+	G.start(st2, { FireServer = function(_, ...) sentT = { ... } end }, true, function() end, function() return true end)
+	local texts = {}
+	for _, g in rawget(me:WaitForChild("PlayerGui"):WaitForChild("Signs"), "kids") do table.insert(texts, rawget(g, "kids")[1] and rawget(g, "kids")[1].Text or "") end
+	check(#texts == 32, `на указателях надписей {#texts}`)
+	check(actions.Throw == nil, "кнопка броска без бутылок")
+	me:SetAttribute("InRun", true) me:SetAttribute("Bottles", 2)
+	check(actions.Throw ~= nil and seen.items[1] == 2, "нет кнопки броска")
+	actions.Throw(nil, "Begin")
+	check(sentT and sentT[1] == "Throw", "кнопка броска молчит")
+	me:SetAttribute("Bottles", 0)
+	check(actions.Throw == nil, "кнопка броска осталась")
+	st2:SetAttribute("Night", 1)
+	later(0, function() st2:SetAttribute("Phase", "Playing") end) -- в Roblox событие идёт своей нитью
+	go(2) check(seen.place and seen.place[1] == "Лабиринт", "название места не показано")
+	go(30) check(seen.toast and string.find(seen.toast[1], "дневник", 1, true), "о дневнике не сказали")
+	G.handlers.Bell(V.new(-136, 4, -74)) G.handlers.Box(V.new(-26, 16, -9)) go(16)
+	check(heard.Key >= 30, "колокол или шкатулка молчат")
+	local before = alive
+	G.handlers.Bottle(V.new(0, 5, 20), V.new(0, 12, 48), 0.6, V.new(0, 0.3, 48)) go(1)
+	check(beat == nil and alive == before + 9, "брошенная бутылка не разбилась") -- осколки убирает Debris
+	G.handlers.Burrow(V.new(10, 0, 30)) go(3)
+	check(G.shake > 0.5, "рядом с норой земля не дрожит")
+	G.handlers.Filled(V.new(10, 0, 30)) G.handlers.Flashed(me, V.new(0, 0, 0)) G.handlers.Took("Scrap")
+	check(seen.flash[1] == 1, "вспышки не видно")
+	for _, m in Config.Marks do G.handlers.Mark(m.Id) check(seen.mark[2] == m.Name.ru, "достижение не показано: " .. m.Id) end
+	-- мотыльки: ждут отставшего, ведут до конца пути и пропадают
+	before = alive
+	local way = {}
+	for i = 0, 12 do table.insert(way, V.new(i * 6, 0, 30)) end
+	G.handlers.Moths(way)
+	check(alive == before + 10, "мотыльков не видно")
+	for _ = 1, 200 do clock += 0.05 G.update(0.05, V.new(0, 5, 30)) end
+	check(alive == before + 10, "мотыльки не дождались")
+	local x = 0
+	for _ = 1, 200 do clock += 0.05 x = math.min(72, x + 0.6) G.update(0.05, V.new(x, 5, 30)) end
+	check(alive == before, "мотыльки не улетели, долетев")
+end
 print(fails == 0 and "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" or `ОШИБОК: {fails}`)
 if fails > 0 then process.exit(1) end

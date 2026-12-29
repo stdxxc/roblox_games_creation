@@ -24,6 +24,11 @@ local Pull = require(script:WaitForChild("Pull"))
 local Decor = require(script:WaitForChild("Decor"))
 local Steps = require(script:WaitForChild("Steps"))
 local HubView = require(script:WaitForChild("HubView"))
+local Journal = require(script:WaitForChild("Journal"))
+local Garden = require(script:WaitForChild("Garden"))
+for en, ru in require(ReplicatedStorage.Shared:WaitForChild("Words")) :: any do -- словарь заданий и дневника
+	Lang.RU[en] = ru
+end
 if not game:IsLoaded() then
 	game.Loaded:Wait() -- карта должна прийти целиком
 end
@@ -361,6 +366,7 @@ end
 
 ---------------------------------------------------------------- события сервера
 local function refresh()
+	UI.zones(State:GetAttribute("KeysHouse") or 0, State:GetAttribute("KeysYard") or 0, State:GetAttribute("KeysMaze") or 0)
 	UI.status(State:GetAttribute("Keys") :: number, State:GetAttribute("KeysTotal") :: number, State:GetAttribute("Lives") :: number, State:GetAttribute("GateOpen") == true, State:GetAttribute("Mode") == "Party")
 end
 State.AttributeChanged:Connect(refresh)
@@ -390,6 +396,7 @@ local WARM = {
 local warmed = false
 local function prepare()
 	HubView.close()
+	Journal.close()
 	unhide()
 	UI.closeNote()
 	UI.showHud(false)
@@ -453,6 +460,9 @@ local handlers: { [string]: (...any) -> () } = {
 	Hide = enterHide,
 	Unhide = unhide,
 	Toast = function(text, args, time)
+		if args and args.place then
+			args.place = T(args.place)
+		end
 		UI.toast(T(text, args), time)
 	end,
 	Note = function(id)
@@ -479,6 +489,7 @@ local handlers: { [string]: (...any) -> () } = {
 		task.spawn(Weather.strike, true)
 	end,
 	Caught = function(out, left, hid)
+		Journal.close()
 		UI.closeNote()
 		UI.showHud(false)
 		local cam = workspace.CurrentCamera
@@ -510,6 +521,9 @@ local handlers: { [string]: (...any) -> () } = {
 		watchMates()
 	end,
 }
+for kind, f in Garden.handlers do
+	handlers[kind] = f
+end
 Net.OnClientEvent:Connect(function(kind, ...)
 	local h = handlers[kind]
 	if h then
@@ -563,6 +577,12 @@ Gardener.start()
 World.start()
 Steps.start()
 HubView.start(State, Act, touch)
+Journal.start(State, function()
+	return plr:GetAttribute("BootDone") == true and not warm and not scareCam and not view and not plr:GetAttribute("Pad") and State:GetAttribute("Phase") ~= "Starting"
+end, touch)
+Garden.start(State, Act, touch, fitButton, function()
+	return not view and not scareCam and not watching and not Journal.isOpen()
+end)
 do -- заголовки записок стоят в подсказках
 	local titles = {}
 	for _, n in Config.Notes do
@@ -668,6 +688,12 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 		end
 	end
 	UI.stamina(stamina / Config.StaminaMax)
+
+	Garden.update(dt, cam.CFrame.Position)
+	if Garden.shake > 0.01 and not scareCam and not warm then
+		local s = Garden.shake * 0.02
+		cam.CFrame *= CFrame.Angles((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)
+	end
 
 	-- фонарик немного отстаёт от взгляда и сбоит рядом с Садовником
 	local c = scene and scene.lamp or cam.CFrame

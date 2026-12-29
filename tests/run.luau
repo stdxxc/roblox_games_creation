@@ -307,6 +307,64 @@ if want("brain") then -- потерял игрока: доходит, осмат
 	print(`  из 60 потерь: осмотров {seen.Inspect or 0}, стоял у шкафа {seen.Loom or 0}`)
 	check((seen.Inspect or 0) > 40 and (seen.Loom or 0) >= 10, "редко осматривает комнату")
 end
+if want("brain") then -- норы: далеко от всех — вылезает рядом, но не в упор и не на глазах; засыпанные не трогает
+	local Places = load("src/shared/Places.luau")
+	local holes = {}
+	for _, q in Places.Burrows do
+		local p = V3.new(q[1], 0, q[2])
+		local at = nav:posOf(nav:nearest(p))
+		check((at - p).Magnitude < 2.5 and nav:findPath(V3.new(0, 1, 19), p) ~= nil, `нора {p}: не выйти`)
+		table.insert(holes, p)
+	end
+	local t = T("p", V3.new(-110, 0, -10))
+	local function dig(list, seed)
+		local b, log = mk(V3.new(120, 0, -85), { t }, seed)
+		b:reset(V3.new(120, 0, -85), 0)
+		b.cfg = table.clone(b.cfg)
+		b.cfg.BurrowAfter, b.nextBurrow = 4, 0 -- пока не дошёл сам
+		b.deps.canSee = function(p, q) return q.Y > 2.9 and canSee(p, q) or false end
+		b.deps.burrows = function() return list end
+		local out
+		b.deps.onBurrow = function(_, to) out = to end
+		run(b, 45, function() return out ~= nil end)
+		return b, log, out
+	end
+	for seed = 1, 12 do
+		local b, _, out = dig(holes, seed * 77)
+		check(out ~= nil, "далеко от игрока, а норой не пользуется")
+		if out then
+			local d = (out - t.pos).Magnitude
+			check(d > b.cfg.BurrowNear and d < b.cfg.BurrowFar, `вылез не там: {d}`)
+			local from = b.pos
+			run(b, b.cfg.BurrowTime - 0.2, function() return check(b.pose == "Rise" and (b.pos - from).Magnitude < 0.1, "идёт, ещё не вылезя") end)
+			run(b, 4)
+			check((b.pos - from).Magnitude > 2, "вылез и стоит")
+		end
+	end
+	local _, _, none = dig({}, 5)
+	check(none == nil, "вылез из засыпанной норы")
+	-- отвлечение: идёт на шум и доходит; погоню не бросает
+	local b = mk(V3.new(20, 0, 34), { T("p", V3.new(500, 0, 500)) })
+	b:reset(V3.new(20, 0, 34), 0)
+	run(b, 1)
+	local bell = V3.new(-135, 0, -78)
+	check(b:lure(bell), "не слышит колокол")
+	check(run(b, 60, function() return (b.pos - bell).Magnitude < 9 end) ~= nil, "на колокол не пришёл")
+	b.state = "Chase"
+	check(not b:lure(V3.new(0, 0, 34)) and b.state == "Chase", "шум снял погоню")
+	-- вспышка: стоит, не ловит и не видит; потом ищет; второй раз подряд не действует, кроме как из рук
+	local near = T("p", V3.new(6, 1, 12))
+	local c, log = mk(V3.new(6, 1, 8), { near })
+	c:reset(V3.new(6, 1, 8), 0)
+	c.state = "Patrol"
+	check(c:stun(3), "вспышка не ослепила")
+	check(not c:lure(bell), "ослеплённый идёт на шум")
+	run(c, 2.8, function() return check(c.pose == "Stun" and #log.caught == 0, "ослеплённый ловит") end)
+	run(c, 0.4)
+	check(not c:stun(3), "ослепили дважды подряд")
+	check(run(c, 20, function() return #log.caught > 0 end) ~= nil, "после вспышки не ловит того, кто стоит рядом")
+	check(c:stun(3, true) and c.state ~= "Idle", "вспышка из рук не сработала")
+end
 if want("brain") then -- занятие прерывается, как только он вас увидел; взгляд идёт за головой
 	local t = T("p", V3.new(6, 1, 20))
 	local b = mk(V3.new(6, 1, 0), { t })

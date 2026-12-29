@@ -125,6 +125,15 @@ for _, m in Map:GetDescendants() do
 end
 for _, s in Map.KeySpots:GetChildren() do test(s, "ключ", 9, s.CFrame.Position + V3.new(0, 0.55, 0)) end
 test(Map.Gate.PromptPart, "калитка", 10)
+local Extras = game_:GetService("Workspace"):FindFirstChild("Extras")
+for _, m in Extras:GetChildren() do
+	if m:FindFirstChild("PromptPart") then test(m.PromptPart, m.Name, 7.5) end
+end
+for i, m in Extras.Burrows:GetChildren() do test(m.PromptPart, "нора " .. i, 7) end
+for _, n in Extras.Notes:GetChildren() do test(n, "записка " .. n:GetAttribute("NoteId"), 7) end
+for _, f in { "ScrapSpots", "ItemSpots" } do
+	for i, s in Extras[f]:GetChildren() do test(s, f .. " " .. i, 7, s.CFrame.Position + V3.new(0, 0.5, 0)) end
+end
 print(`  проверено {total}, мест, откуда раньше доставал сквозь стену: {shut}`)
 print(fails == 0 and "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" or `ОШИБОК: {fails}`)
 if fails > 0 then process.exit(1) end

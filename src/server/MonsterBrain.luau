@@ -26,6 +26,8 @@ export type Deps = {
 	garden: { Vector3 }?, -- грядки для мирной ночи
 	acts: any?, -- shared/Acts: длительность занятий и взгляд
 	posts: { { any } }?, -- NavData.posts: где у него есть дела
+	burrows: (() -> { Vector3 })?, -- открытые норы: через них он быстро попадает на другой конец сада
+	onBurrow: ((from: Vector3, to: Vector3) -> ())?,
 }
 
 local EYE = Vector3.new(0, 7, 0)
@@ -67,6 +69,10 @@ function Brain.new(deps: Deps, cfg: any, pos: Vector3)
 	self.post = nil :: any -- дело, к которому идёт
 	self.round = nil :: any -- в какой части сада сейчас работает и сколько дел там осталось
 	self.inspect, self.loom = false, nil :: any -- дойдя, осмотрит комнату; укрытие, у которого постоит
+	self.away, self.far = 0, false -- сколько секунд рядом никого нет; далеко ли он от всех
+	self.nextBurrow, self.rise = 0, 0 -- когда снова можно в нору; сколько ещё вылезает
+	self.stunned, self.tough = 0, 0 -- сколько ещё ослеплён; до какого времени вспышка на него не действует
+	self.lured = false -- идёт на приманку: шаги по дороге его не отвлекают
 	self.glance = 0 -- когда можно снова насторожиться, проходя мимо занятого укрытия
 	self.areas = {} :: { { name: string, posts: { any } } }
 	local byName = {}
@@ -83,6 +89,7 @@ end
 function Brain._set(self: any, state: string)
 	if self.state ~= state then
 		self.state = state
+		self.lured = false
 		self.act, self.post, self.pose = nil, nil, ""
 		self.inspect, self.wantLoom, self.loom = false, false, nil
 		self.deps.onState(state)
@@ -115,6 +122,8 @@ function Brain.reset(self: any, pos: Vector3, idle: number)
 	self.pose, self.reach = "", 0
 	self.act, self.post, self.round = nil, nil, nil
 	self.timer = idle
+	self.away, self.far, self.rise, self.stunned, self.lured = 0, false, 0, 0, false
+	self.nextBurrow = self.clock + 15
 	self:_set("Idle")
 end
 
@@ -123,12 +132,86 @@ function Brain.hear(self: any, pos: Vector3)
 	if self.state == "Chase" or self.state == "Idle" or self.state == "Drag" or self.cfg.Peaceful then
 		return
 	end
+	if self.stunned > 0 or self.rise > 0 or (self.lured and self.path) then
+		return
+	end
 	if self.state == "Investigate" and (self.goal - pos).Magnitude < 10 then
 		return
 	end
 	self.check, self.act = nil, nil
 	self:_set("Investigate")
 	self:_go(pos)
+end
+
+-- громкая приманка: колокол, пианино, разбитая бутылка. Бросает всё, кроме погони; true — пошёл
+function Brain.lure(self: any, pos: Vector3): boolean
+	if self.stunned > 0 or self.rise > 0 then
+		return false
+	end
+	self.lured = false
+	self:hear(pos)
+	self.lured = self.state == "Investigate"
+	return self.lured
+end
+
+-- вспышка в глаза: стоит, потом теряет цель и ищет; true — подействовало
+-- grabbed — ослепил тот, кого он уже схватил: действует всегда
+function Brain.stun(self: any, sec: number, grabbed: boolean?): boolean
+	if grabbed then
+		self.stunned, self.rise = 0, 0
+	elseif self.state == "Idle" or self.cfg.Peaceful or self.stunned > 0 or self.rise > 0 or self.clock < self.tough then
+		return false
+	end
+	self:_set("Search")
+	self.stunned, self.target = sec, nil
+	self.notice, self.lastSeen = {}, {}
+	self.path, self.check, self.act = nil, nil, nil
+	self.reach = 0
+	return true
+end
+
+-- никого рядом слишком долго: ныряет в нору и вылезает недалеко от кого-то из игроков, но не на глазах
+function Brain._burrow(self: any, list: { Target }, dt: number)
+	local c = self.cfg
+	local near = math.huge
+	for _, t in list do
+		near = math.min(near, (t.pos - self.pos).Magnitude)
+	end
+	self.far = #list > 0 and near > (c.FarDist or math.huge)
+	self.away = self.far and self.away + dt or 0
+	if not self.deps.burrows or self.away < c.BurrowAfter or self.clock < self.nextBurrow or self.lured then
+		return
+	end
+	self.nextBurrow = self.clock + 3
+	local fit = {}
+	local t = list[math.floor(self.deps.rng() * #list) + 1]
+	for _, p in self.deps.burrows() do
+		local ok = (p - t.pos).Magnitude < c.BurrowFar
+		for _, q in list do
+			local d = (p - q.pos).Magnitude
+			ok = ok and d > c.BurrowNear and (d > 70 or not self.deps.canSee(q.pos + Vector3.new(0, 4.3, 0), p + Vector3.new(0, 3, 0)))
+		end
+		if ok then
+			table.insert(fit, p)
+		end
+	end
+	local p = fit[math.floor(self.deps.rng() * #fit) + 1]
+	if not p then
+		return
+	end
+	local from = self.pos
+	self:_set("Investigate")
+	self.pos, self.path, self.act, self.check = p, nil, nil, nil
+	self.look = toward(p, t.pos) or self.look
+	self.rise = c.BurrowTime
+	self.away, self.far = 0, false
+	self.nextBurrow = self.clock + c.BurrowRest
+	-- чует не точно: идёт примерно туда
+	local a, r = self.deps.rng() * 2 * math.pi, c.BurrowMiss * (0.4 + 0.6 * self.deps.rng())
+	self.smell = t.pos + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+	if self.deps.onBurrow then
+		self.deps.onBurrow(from, p)
+	end
 end
 
 function Brain.enrage(self: any)
@@ -140,9 +223,9 @@ function Brain._speed(self: any): number
 	if self.state == "Chase" then
 		return self.rage and c.RageSpeed or c.ChaseSpeed + c.ChasePerKey * self.keys
 	elseif self.state == "Investigate" or self.rage then
-		return c.InvestigateSpeed
+		return c.InvestigateSpeed * (self.far and c.FarPace or 1)
 	end
-	return c.PatrolSpeed
+	return c.PatrolSpeed * (self.far and c.FarPace or 1) -- вдали от всех не плетётся: сад большой
 end
 
 -- останавливается и чем-то занимается; face — к чему повернуться, second — куда развернуться посередине
@@ -483,6 +566,24 @@ function Brain.update(self: any, dt: number)
 	end
 
 	local list = self.deps.targets()
+	if self.stunned > 0 then
+		self.stunned -= dt
+		self.pose = "Stun"
+		if self.stunned <= 0 then
+			self.pose = ""
+			self.tough = self.clock + (c.StunRest or 0)
+			self:_startSearch()
+		end
+		return
+	elseif self.rise > 0 then
+		self.rise -= dt
+		self.pose = "Rise"
+		if self.rise <= 0 then
+			self.pose = ""
+			self:_go(self.smell)
+		end
+		return
+	end
 	if self.state == "Drag" then
 		local t
 		for _, q in list do
@@ -589,6 +690,10 @@ function Brain.update(self: any, dt: number)
 		end
 	end
 
+	self:_burrow(list, dt)
+	if self.rise > 0 then
+		return
+	end
 	self:_passing(dt)
 	if self:_acting(dt) then
 		return

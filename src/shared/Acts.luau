@@ -62,6 +62,12 @@ local POSE: { [string]: (number) -> { [string]: number } } = {
 	Inspect = function(t)
 		return { lean = -0.18, armR = 0.5, armL = 0.15, snip = math.max(0, math.sin(t * 1.6)) * 0.25 }
 	end,
+	Stun = function(t) -- ослеплён: закрывается руками и мотает головой
+		return { lean = 0.16, armL = 2.3 + math.sin(t * 7) * 0.12, armR = 2.1 + math.sin(t * 6) * 0.12, zL = 0.5, zR = -0.5, pitch = 0.35, twist = math.sin(t * 3.2) * 0.3, tilt = math.sin(t * 4) * 0.25 }
+	end,
+	Rise = function(t) -- вылезает из норы: руками вперёд
+		return { lean = -0.5 + math.min(0.4, t * 0.2), armL = 2 - math.min(1.6, t * 0.7), armR = 2.4 - math.min(1.8, t * 0.8), pitch = 0.4 }
+	end,
 	Loom = function(t)
 		return { lean = -0.3, armR = 0.75, armL = 0.3, tilt = math.sin(t * 0.9) * 0.3, pitch = -0.08, snip = math.max(0, math.sin(t * 1.3)) * 0.4 }
 	end,

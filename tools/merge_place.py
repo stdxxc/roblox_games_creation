@@ -1,7 +1,7 @@
 """Переносит правки кода и свет в плейс, сохранённый из Studio; всё остальное остаётся байт в байт.
 python tools/merge_place.py плейс.rbxlx со_светом.rbxlx src_старый src_новый стало.rbxlx [папка_готовых] [сборка.rbxlx] [Hub,Map]
 папка_готовых — уже слитые скрипты (client/, server/, shared/, first/): они встают как есть.
-сборка — отсюда берётся новая сторожка (Workspace.Hub), карта (Workspace.Map) или обе; их лампы попадают в те же группы LightKit, что и старые.
+сборка — отсюда берётся новая сторожка (Workspace.Hub), карта (Workspace.Map), предметы побочных дел (Workspace.Extras); их лампы попадают в те же группы LightKit, что и старые.
 Скрипты сливаются в три стороны (git merge-file): отличия плейса от репозитория сохраняются, конфликт останавливает работу."""
 import base64, collections, html, os, re, struct, subprocess, sys, tempfile, uuid
 
@@ -181,7 +181,12 @@ def main(old, lit, src0, src1, new, ready=None, build=None, roots="Hub"):
                     x[k] = y[k]
                 edits.append((a + m.start(3), a + m.end(3), f"<![CDATA[{pack(x)}]]>"))
     for root in roots.split(",") if build else ():
-        a, depth = starts[f"/Workspace:Workspace/{root}:Folder#0"], 0
+        key = f"/Workspace:Workspace/{root}:Folder#0"
+        if key not in starts:  # такой папки в плейсе ещё нет: встаёт перед картой
+            a = starts["/Workspace:Workspace/Map:Folder#0"]
+            edits.append((a, a, graft(raw, open(build, encoding="utf-8", newline="").read(), root, nl) + nl))
+            continue
+        a, depth = starts[key], 0
         for m in TOKEN.finditer(raw, a):
             depth += m.group(0).startswith("<Item") - (m.group(0) == "</Item>")
             if depth == 0:

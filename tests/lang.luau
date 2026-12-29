@@ -40,6 +40,10 @@ check(ru.t("Keys: {n}", { n = 3 }) == "Ключей: 3" and en.t("Keys: {n}", { 
 check(en.t("{name} is still loading", { name = "100%1 {n}" }) == "100%1 {n} is still loading", "имя игрока ломает подстановку")
 
 print("Языки: словарь и код")
+for a, b in load("src/shared/Words.luau") do -- клиент добавляет эти слова к словарю при запуске
+	check(ru.RU[a] == nil, "слово и в Words, и в Lang: " .. a)
+	ru.RU[a], en.RU[a] = b, b
+end
 for a, b in ru.RU do pair(a, b) end
 local STRING = '"([^"\n]*)"'
 local seen = {}
@@ -65,7 +69,10 @@ for _, dir in { "src/client", "src/server" } do
 	for _, f in fs.readDir(dir) do scan(dir .. "/" .. f) end
 end
 scan("src/Loading.client.luau")
-for s in string.gmatch(fs.readFile("tools/build_map.luau"), STRING) do seen[s] = true end -- названия укрытий
+for _, f in { "tools/build_map.luau", "tools/extras.luau", "src/shared/Places.luau" } do -- названия укрытий и мест
+	for s in string.gmatch(fs.readFile(f), STRING) do seen[s] = true end
+end
+for _, a in load("src/shared/Places.luau", { Vector3 = {} }).Areas do check(ru.RU[a[1]] ~= nil, "место без перевода: " .. a[1]) end
 for a in ru.RU do check(seen[a], "лишняя строка в словаре: " .. a) end
 
 print("Языки: укрытия на карте")
@@ -85,6 +92,10 @@ local Config = load("src/shared/Config.luau")
 for i = 0, 5 do
 	pair(Config.Nights[i].Name.en, Config.Nights[i].Name.ru)
 	pair(Config.Nights[i].Text.en, Config.Nights[i].Text.ru)
+end
+for _, m in Config.Marks do
+	pair(m.Name.en, m.Name.ru)
+	pair(m.Text.en, m.Text.ru)
 end
 local titles = {}
 for _, note in Config.Notes do
