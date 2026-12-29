@@ -610,14 +610,15 @@ local function startRun(list: { Player }, night: number, mode: string)
 end
 
 function onCatch(plr: Player)
+	local hid: any, longer = nil, 0 -- откуда вытаскивает; это дольше, чем просто схватить
 	if plr:GetAttribute("Caught") or not playing() then
 		return
 	end
 	plr:SetAttribute("Caught", true)
-	local spot = hideOf[plr]
-	local hid = spot and { kind = spot.model:GetAttribute("Kind"), at = spot.model.Inside.CFrame * CFrame.new(0, -3, 0) } or nil
-	local longer = hid and 1 or 0 -- вытаскивает дольше, чем просто хватает
-	if hid then
+	if hideOf[plr] then
+		local spot = hideOf[plr] :: any
+		hid = { kind = spot.model:GetAttribute("Kind"), at = spot.model.Inside.CFrame * CFrame.new(0, -3, 0) }
+		longer = 1
 		gardener:SetAttribute("Grab", true)
 		task.delay(1.8, function()
 			gardener:SetAttribute("Grab", nil)
