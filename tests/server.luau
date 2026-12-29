@@ -597,6 +597,14 @@ do
 	leave(p) run(1)
 	-- вернулся: дневник на месте; хранилище помнит и то, чего нет на этом сервере
 	journals["j" .. p.UserId] = serde.encode("json", { notes = { "1" }, marks = { "Out5", "Flash" } })
+	local ids, flash, first = {}, 0, Config.Marks[1].Badge
+	for _, m in Config.Marks do
+		check(m.Badge == 0 or (m.Badge % 1 == 0 and m.Badge < 2 ^ 53 and not ids[m.Badge]), `номер значка {m.Id} не годится`)
+		ids[m.Badge] = true
+		if m.Id == "Flash" then flash = m.Badge end
+	end
+	check(flash ~= 0 and table.find(awarded, `{p.UserId}:{first}`) and table.find(awarded, `{p.UserId}:{flash}`), "значки первого забега не выданы")
+	table.clear(awarded)
 	Config.Marks[1].Badge = 77
 	p.Parent = Players Players.PlayerAdded:Fire(p) run(1)
 	check(have(p, "Out5") and got(p, 1), "дневник не загрузился")
@@ -606,7 +614,8 @@ do
 	takeKeys(p) goFree(p)
 	check(have(p, "Clean") and have(p, "Fast") and have(p, "Out3"), "побег без поимок не отмечен")
 	run(0.1)
-	check(table.concat(awarded, " ") == `{p.UserId}:77`, "значок не выдан: " .. table.concat(awarded, " "))
+	-- вспышка получена раньше: значок выдаётся при входе; побег — новое достижение
+	check(table.concat(awarded, " ") == `{p.UserId}:{flash} {p.UserId}:77`, "значок не выдан: " .. table.concat(awarded, " "))
 	run(Config.ReturnDelay + 1)
 	saved = serde.decode("json", journals["j" .. p.UserId])
 	check(table.find(saved.notes, "1") and table.find(saved.notes, "13") and table.find(saved.marks, "Out5"), "запись стёрла прежний дневник")
@@ -623,7 +632,7 @@ do
 	leave(q) run(1)
 	check(journals["j" .. q.UserId] == nil, "записал дневник, не прочитав старый")
 	warned = 0
-	Config.Marks[1].Badge = 0
+	Config.Marks[1].Badge = first
 end
 
 print("Забег: выходы игроков")
