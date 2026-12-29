@@ -3322,7 +3322,7 @@ local Config = {
 
 	-- Достижения: видны в дневнике и хранятся у игрока. Badge — номер значка Roblox (Creator Hub, Badges); 0 — значка пока нет.
 	Marks = {
-		{ Id = "Out1", Badge = 0, Name = { en = "Out by Morning", ru = "До рассвета" }, Text = { en = "Escape on night 1 or harder.", ru = "Сбежать на ночи 1 или труднее." } },
+		{ Id = "Out1", Badge = 3049163540277910, Name = { en = "Out by Morning", ru = "До рассвета" }, Text = { en = "Escape on night 1 or harder.", ru = "Сбежать на ночи 1 или труднее." } },
 		{ Id = "Out3", Badge = 0, Name = { en = "Shift Over", ru = "Конец смены" }, Text = { en = "Escape on night 3 or harder.", ru = "Сбежать на ночи 3 или труднее." } },
 		{ Id = "Out4", Badge = 0, Name = { en = "Not Game Today", ru = "Не дичь" }, Text = { en = "Escape on night 4 or 5.", ru = "Сбежать на ночи 4 или 5." } },
 		{ Id = "Out5", Badge = 0, Name = { en = "After the Harvest", ru = "После жатвы" }, Text = { en = "Escape on night 5.", ru = "Сбежать на ночи 5." } },
@@ -3332,14 +3332,14 @@ local Config = {
 		{ Id = "Reader", Badge = 0, Name = { en = "Avid Reader", ru = "Любопытный" }, Text = { en = "Read 8 notes.", ru = "Прочитать 8 записок." } },
 		{ Id = "Secret", Badge = 0, Name = { en = "Between the Lines", ru = "Между строк" }, Text = { en = "Read every hidden note.", ru = "Прочитать все спрятанные записки." } },
 		{ Id = "Archive", Badge = 0, Name = { en = "The Whole Story", ru = "Вся история" }, Text = { en = "Read every note.", ru = "Прочитать все записки." } },
-		{ Id = "Flowers", Badge = 0, Name = { en = "Flowers for Her", ru = "Цветы для неё" }, Text = { en = "Lay flowers on the fresh grave.", ru = "Положить цветы на свежую могилу." } },
+		{ Id = "Flowers", Badge = 4495766734046941, Name = { en = "Flowers for Her", ru = "Цветы для неё" }, Text = { en = "Lay flowers on the fresh grave.", ru = "Положить цветы на свежую могилу." } },
 		{ Id = "Portrait", Badge = 0, Name = { en = "Family Portrait", ru = "Семейный портрет" }, Text = { en = "Put the torn portrait together.", ru = "Собрать порванный портрет." } },
 		{ Id = "Errands", Badge = 0, Name = { en = "Good Help", ru = "Хороший помощник" }, Text = { en = "Do every errand in one night.", ru = "Сделать все дела в саду за одну ночь." } },
-		{ Id = "Bell", Badge = 0, Name = { en = "He Came to the Bell", ru = "Он пришёл на звон" }, Text = { en = "Lure him away with the chapel bell.", ru = "Увести его колоколом часовни." } },
+		{ Id = "Bell", Badge = 4118240378260271, Name = { en = "He Came to the Bell", ru = "Он пришёл на звон" }, Text = { en = "Lure him away with the chapel bell.", ru = "Увести его колоколом часовни." } },
 		{ Id = "Bottle", Badge = 0, Name = { en = "Over There", ru = "Вон туда" }, Text = { en = "Lure him away with a bottle.", ru = "Увести его брошенной бутылкой." } },
-		{ Id = "Flash", Badge = 0, Name = { en = "Say Cheese", ru = "Улыбочку" }, Text = { en = "Break free with a magnesium flash.", ru = "Вырваться с помощью магниевой вспышки." } },
+		{ Id = "Flash", Badge = 3906827739161896, Name = { en = "Say Cheese", ru = "Улыбочку" }, Text = { en = "Break free with a magnesium flash.", ru = "Вырваться с помощью магниевой вспышки." } },
 		{ Id = "Burrows", Badge = 0, Name = { en = "Mole Hunt", ru = "Охота на крота" }, Text = { en = "Fill in 4 burrows in one night.", ru = "Засыпать 4 норы за одну ночь." } },
-		{ Id = "Loom", Badge = 0, Name = { en = "Not a Sound", ru = "Ни звука" }, Text = { en = "Stay hidden while he stands beside you.", ru = "Усидеть в укрытии, пока он стоит рядом." } },
+		{ Id = "Loom", Badge = 2868379705141847, Name = { en = "Not a Sound", ru = "Ни звука" }, Text = { en = "Stay hidden while he stands beside you.", ru = "Усидеть в укрытии, пока он стоит рядом." } },
 	},
 }
 
