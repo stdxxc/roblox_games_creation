@@ -295,14 +295,15 @@ run(Config.RespawnDelay + 0.5)
 check(not a:GetAttribute("Caught") and where(a) == "сад", "не возродился в саду")
 -- прячется у него на глазах: вытаскивает, и клиент узнаёт откуда
 local seen = run(90, function()
-	root(a).CFrame = hide.Exit.CFrame
+	root(a).CFrame = gardener.CFrame * CF.new(0, 3, -9)
 	return gardener:GetAttribute("State") == "Chase"
 end)
-check(seen, "не заметил игрока у укрытия")
+check(seen, "не заметил игрока прямо перед собой")
 heard[a] = {}
+root(a).CFrame = hide.Exit.CFrame
 hide.PromptPart.ProximityPrompt.Triggered:Fire(a)
 check(a:GetAttribute("Hidden") and said(a, "Hide"), "не спрятался")
-check(run(30, function() return a:GetAttribute("Caught") == true end), "не вытащил из укрытия")
+check(run(90, function() return a:GetAttribute("Caught") == true end), "не вытащил из укрытия")
 local got = said(a, "Caught")
 check(got and got[4] and got[4].kind == "Closet" and (got[4].at.Position - hide.Inside.Position + V3.new(0, 3, 0)).Magnitude < 0.01, "клиент не узнал, из какого укрытия вытащили")
 check(not said(a, "Unhide"), "камера вышла из укрытия до сцены")

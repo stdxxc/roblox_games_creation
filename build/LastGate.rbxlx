@@ -5769,6 +5769,20 @@ local function ghost(p: Player?, k: number)
 		end
 	end
 end
+-- вытаскивают из укрытия
+local function dragged(hid: any): boolean
+	if not hid or not Gardener.rigged() or not Pull.start(hid.kind, hid.at, map, function(name, volume, pitch)
+		Sounds.play(name, nil, volume, pitch)
+	end) then
+		return false
+	end
+	task.wait(Pull.length(hid.kind))
+	UI.cutBlack()
+	Pull.stop()
+	Gardener.stage = nil
+	ghost(plr, 0)
+	return true
+end
 local function nextMate()
 	ghost(watched, 0)
 	local list = mates()
@@ -5804,21 +5818,6 @@ local function watchMates()
 	ContextActionService:SetTitle("NextMate", "Дальше")
 	ContextActionService:SetPosition("NextMate", UDim2.new(1, -200, 1, -150))
 	fitButton("NextMate", -200, -150)
-end
-
----------------------------------------------------------------- вытаскивают из укрытия
-local function dragged(hid: any): boolean
-	if not hid or not Gardener.rigged() or not Pull.start(hid.kind, hid.at, map, function(name, volume, pitch)
-		Sounds.play(name, nil, volume, pitch)
-	end) then
-		return false
-	end
-	task.wait(Pull.length(hid.kind))
-	UI.cutBlack()
-	Pull.stop()
-	Gardener.stage = nil
-	ghost(plr, 0)
-	return true
 end
 
 ---------------------------------------------------------------- персонаж
