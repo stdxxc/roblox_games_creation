@@ -207,11 +207,21 @@ local clock = setmetatable({ clock = function() return now end }, { __index = os
 local warned = 0
 modules.Lobby = load("src/server/Lobby.luau", { game = game_, workspace = workspace_, Vector3 = V3, CFrame = CF, task = task_ })
 modules.Analytics = load("src/server/Analytics.luau", { game = game_, os = clock, task = task_, print = function() end, warn = function() warned += 1 end })
-load("src/server/init.server.luau", {
+-- lune run tests/server.luau папка — проверить серверные скрипты, слитые для плейса (там ещё Save и Invites)
+local place = require("@lune/process").args[1]
+local invitedBy = {} -- игрок -> номер того, кто позвал
+modules.Save = { load = function() return false, nil end, finished = function() end, leave = function() end }
+modules.Invites = { read = function(p) return invitedBy[p.Name], nil, false end }
+if place then
+	modules.Config = load(place .. "/shared/Config.luau")
+	Config = modules.Config
+	modules.Analytics = load(place .. "/server/Analytics.luau", { game = game_, os = clock, task = task_, print = function() end, warn = function() warned += 1 end })
+end
+load(place and place .. "/server/init.luau" or "src/server/init.server.luau", {
 	Vector3 = V3, CFrame = CF, game = game_, workspace = workspace_, task = task_, os = clock, Random = RandomNew, Enum = any_,
 	Instance = { new = function(c) return new(c, c, nil, { CFrame = c == "Part" and CF.new() or nil }) end },
 	RaycastParams = { new = function() return {} end },
-	script = { MonsterBrain = "MonsterBrain", Analytics = "Analytics", Lobby = "Lobby" },
+	script = { MonsterBrain = "MonsterBrain", Analytics = "Analytics", Lobby = "Lobby", Save = "Save", Invites = "Invites" },
 	warn = function(...) error("warn: " .. table.concat({ ... }, " ")) end,
 	require = function(m) return modules[type(m) == "string" and m or m.Name] end,
 })
@@ -461,6 +471,26 @@ check(S("Phase") == "Starting", "не ждёт загрузки")
 run(2)
 check(S("Phase") == "Playing", "зависший игрок держит забег вечно")
 leave(d)
+
+if place then
+	print("Приглашения")
+	local m1 = join("Хозяин")
+	invitedBy["Гость"] = m1.UserId
+	stand(m1, "Duo3")
+	local m2 = join("Гость")
+	run(4)
+	check(m2:GetAttribute("Pad") == "Duo3" and told(m1, "joined your circle"), "друга не поставили в круг к хозяину")
+	off(m1) off(m2) run(0.5)
+	check(m2:GetAttribute("Pad") == nil and count("Duo3") == 0, "друг вышел, а его вернули в круг")
+	invitedBy["Второй"] = m1.UserId
+	local m3 = join("Второй")
+	run(10)
+	check(m3:GetAttribute("Pad") == nil and told(m1, "Step into one circle") and told(m3, "Step into one circle"), "друзьям не сказали встать вместе")
+	stand(m1, "Party5") run(0.5)
+	check(m3:GetAttribute("Pad") == "Party5" and m2:GetAttribute("Pad") == nil, "хозяин встал в круг, а друг остался снаружи")
+	leave(m1) leave(m2) leave(m3)
+	run(1)
+end
 
 print("Забег: отдельный сервер")
 game_.PrivateServerId = "x"
