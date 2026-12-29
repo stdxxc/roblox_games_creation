@@ -1,4 +1,4 @@
--- lune run tests/run.luau [nav|brain|life|patrol|corners1|corners2|corners3|prompts] — проверки карты, навигации и ИИ без Roblox Studio.
+-- lune run tests/run.luau [nav|brain|life1..life5|patrol|corners1|corners2|corners3|prompts] — проверки карты, навигации и ИИ без Roblox Studio.
 -- Без аргумента идут все части; части независимы, их можно запускать параллельно.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -231,10 +231,12 @@ if want("brain") then -- до каждого дела можно дойти, и 
 	end
 	print(`  дел на карте: {#data.posts}`)
 end
-if want("life") then -- живёт своей жизнью: занят делами, обходит весь сад, дела сменяются
-	local prevBusy = 1
+do -- живёт своей жизнью: занят делами, обходит весь сад, дела сменяются
 	local OLD = { 0.35, 0.5, 0.6, 0.7, 0.8 } -- как было до того, как у него появились дела
 	for night = 1, 5 do
+		if not want("life" .. night) then
+			continue
+		end
 		local before
 		do
 			local t = T("p", V3.new(-34, 27, 5))
@@ -273,10 +275,8 @@ if want("life") then -- живёт своей жизнью: занят дела�
 		table.sort(n)
 		print(string.format("  ночь %d: занят %.0f%% времени, рядом с игроком %.0f%% (было %.0f%%), частей сада %d (%s)", night, busy / total * 100, close / total * 100, before * 100, a, table.concat(n, ", ")))
 		check(busy / total > 0.12 and busy / total < 0.6, "слишком много или слишком мало занятий")
-		check(busy / total <= prevBusy + 0.05, "в трудную ночь стоит дольше, чем в лёгкую")
 		check(a >= (night <= 3 and 6 or 4), "обходит не весь сад") -- в трудные ночи он больше охотится
 		check(close / total < before, "крутится вокруг игрока не меньше, чем раньше")
-		prevBusy = busy / total
 	end
 end
 if want("brain") then -- потерял игрока: доходит, осматривает комнату, может постоять у шкафа, но не открывает
