@@ -157,8 +157,16 @@ local Collection = { GetTagged = function(_, t) return table.clone(tags[t] or {}
 local wall = false -- «стена» между игроком и всем остальным
 function M:Raycast(from, d) return wall and { Position = from + d * 0.5 } or nil end
 -- модель Садовника: первая попытка срывается, вторая отдаёт сетку с костями в 3 раза крупнее нужного
-local loads, scaled = 0, 0
+local loads, scaled, kitLoads = 0, 0, 0
 local Insert = { LoadAsset = function(_, id)
+	if id == modules.Config.KitModel then -- набор карты: тоже со второй попытки, одна модель лежит внутри другой
+		kitLoads += 1
+		if kitLoads == 1 then error("HTTP 500") end
+		local got = new("Model", "Kit")
+		new("Decal", "Decal", new("MeshPart", "B", new("MeshPart", "A", new("Model", "Inner", got))))
+		new("MeshPart", "C", got)
+		return got
+	end
 	loads += 1
 	assert(id == modules.Config.GardenerModel, "загружается не та модель")
 	if loads == 1 then error("HTTP 500") end
@@ -398,6 +406,8 @@ leave(e) leave(f)
 run(1)
 join("Мусор", { night = "плохо", mode = {}, count = 0 / 0 })
 run(46)
+local mapKit = Storage:FindFirstChild("Kit")
+assert(mapKit and kitLoads == 2 and #mapKit:GetChildren() == 3 and #mapKit:GetDescendants() == 3 and mapKit:GetAttribute("Count") == 3, "набор карты не разложен")
 local rig = Storage:FindFirstChild("GardenerRig")
 check(loads == 2 and rig ~= nil and rig:FindFirstChild("Mesh") ~= nil, "модель Садовника не дошла до игроков со второй попытки")
 check(rig ~= nil and rig:GetAttribute("Bones") == 3 and math.abs(scaled - 1 / 3) < 0.01, "у модели Садовника не тот размер или число костей")
