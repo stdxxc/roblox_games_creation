@@ -84,6 +84,17 @@ local function settle(sec: number, frames: number, limit: number, tick: ((number
 		end
 	end
 end
+-- Первая загрузка: мало переждать, надо увидеть, что движок закончил: целую секунду ни одного долгого кадра.
+local function calm(till: number)
+	local quiet, usual = os.clock(), 1 / 60
+	while os.clock() < till and os.clock() - quiet < 1 do
+		local dt = RunService.RenderStepped:Wait()
+		if dt > math.max(0.045, usual * 2) then
+			quiet = os.clock()
+		end
+		usual += (dt - usual) * 0.05
+	end
+end
 local function inRun(): boolean
 	return plr:GetAttribute("InRun") == true
 end
@@ -383,22 +394,42 @@ local function prepare()
 	prepId += 1
 	local id = prepId
 	local start = os.clock()
+	-- в первый раз ждём сами модели и картинки, а не время: свет считается заново, когда меняется карта
+	local first = not warmed
+	local till = start + (State:GetAttribute("FirstRun") and 40 or first and 17 or 10) -- сервер ждёт 45 и 20 секунд
+	warm = CFrame.lookAt(WARM[1][1], WARM[1][2])
+	while first and Decor.busy and os.clock() < till - 9 do
+		if id ~= prepId then
+			return
+		end
+		UI.progress(0.4 * (1 - math.exp((start - os.clock()) / 5)))
+		task.wait(0.2)
+	end
+	local from = first and 0.4 or 0
+	local each = math.clamp((till - 5 - os.clock()) / #WARM, 0.12, 0.4)
 	for i, q in WARM do
 		if id ~= prepId then -- сервер не дождался и уже выпустил нас в сад
 			return
 		end
 		warm = CFrame.lookAt(q[1], q[2])
-		UI.progress(i / #WARM * 0.9)
-		task.wait(warmed and 0.12 or 0.32)
+		UI.progress(from + i / #WARM * (0.8 - from))
+		if first then
+			settle(each, 14, each * 2)
+		else
+			task.wait(0.12)
+		end
 	end
-	while ContentProvider.RequestQueueSize > 0 and os.clock() - start < 10 do
+	while ContentProvider.RequestQueueSize > 0 and os.clock() < till - 5 and id == prepId do
 		task.wait(0.1)
 	end
 	if id == prepId then
 		warm = CFrame.lookAt(Vector3.new(0, 6, 16), Vector3.new(0, 8, -20)) -- отсюда начнётся забег
 	end
-	settle(math.max(1.2, 5 - (os.clock() - start)), 90, 6) -- заодно успеть прочитать титр
-	warmed = true
+	settle(math.max(first and 3 or 1.2, 5 - (os.clock() - start)), first and 180 or 90, math.clamp(till - os.clock(), 2, 6)) -- заодно успеть прочитать титр
+	if first then
+		calm(till)
+	end
+	warmed = not Decor.busy -- модели не успели — следующая ночь подождёт их снова
 	if id ~= prepId then
 		return
 	end
@@ -515,7 +546,9 @@ Sounds.prepare()
 plr:SetAttribute("Boot", 0.75)
 Weather.onStrike = Hands.onStrike
 Weather.start(map, hub)
-Decor.start(map, hub, touch)
+Decor.start(map, hub, touch, function() -- менять карту можно только за чёрным экраном
+	return not plr:GetAttribute("BootDone") or warm ~= nil
+end)
 Gardener.start()
 World.start()
 Steps.start()
@@ -530,8 +563,13 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	settle(4.8, 150, 12, function(k)
 		plr:SetAttribute("Boot", 0.75 + 0.25 * k)
 	end)
-	while (Decor.busy or ContentProvider.RequestQueueSize > 0) and os.clock() - start < 12 do
+	local late = Decor.busy
+	while (Decor.busy or ContentProvider.RequestQueueSize > 0) and os.clock() - start < 25 do
 		task.wait(0.1)
+	end
+	if late then -- новая карта встала только что: дать движку пересчитать свет
+		settle(1.5, 90, 5)
+		calm(os.clock() + 5)
 	end
 	UI.black(1, 0)
 	plr:SetAttribute("BootDone", true)

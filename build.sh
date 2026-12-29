@@ -9,6 +9,7 @@ for part in nav brain life1 life2 life3 life4 life5 patrol corners1 corners2 cor
 lune run tests/server.luau & pids+=($!)
 lune run tests/rig.luau & pids+=($!)
 lune run tests/pull.luau & pids+=($!)
+lune run tests/load.luau & pids+=($!)
 ( rojo build -o build/raw.rbxlx
 python3 -B tools/zfight.py build/raw.rbxlx --fix build/LastGate.rbxlx # грани в одной плоскости мерцают
 rm build/raw.rbxlx

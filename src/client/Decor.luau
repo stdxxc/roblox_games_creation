@@ -138,7 +138,7 @@ function Decor.finder(): ((any) -> boolean, number)
 	end, total
 end
 
-local function build(map: Instance, hub: Instance, phone: boolean)
+local function build(map: Instance, hub: Instance, phone: boolean, dark: () -> boolean)
 	local store = game:GetService("ReplicatedStorage")
 	local start = os.clock()
 	while not store:FindFirstChild("Kit") do
@@ -158,6 +158,15 @@ local function build(map: Instance, hub: Instance, phone: boolean)
 		warn("Карта остаётся прежней:", why)
 		return
 	end
+	-- сетки и небо скачиваются сейчас, но зависшая загрузка не должна держать игру вечно
+	local fetched = false
+	task.spawn(function()
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync({ kit, game:GetService("Lighting") })
+		end)
+		fetched = true
+	end)
+	start = os.clock()
 	local mine = {}
 	for i = 1, 2 do
 		local f = Instance.new("Folder")
@@ -166,7 +175,7 @@ local function build(map: Instance, hub: Instance, phone: boolean)
 	end
 	local slice = os.clock()
 	local function breathe()
-		if os.clock() - slice > 0.006 then
+		if os.clock() - slice > (dark() and 0.014 or 0.004) then
 			task.wait()
 			slice = os.clock()
 		end
@@ -208,6 +217,10 @@ local function build(map: Instance, hub: Instance, phone: boolean)
 	if #old < total * 0.98 then
 		warn(`Карта изменилась: из {total} старых деталей нашлось {#old}`)
 	end
+	-- Пока игрок смотрит, карту не трогаем: свет на ней пересчитывался бы у него на глазах.
+	while not dark() or (not fetched and os.clock() - start < 20) do
+		task.wait(0.1)
+	end
 	-- меняем старое на новое в одном кадре
 	mine[1].Parent, mine[2].Parent = map, hub
 	for _, d in old do
@@ -215,10 +228,11 @@ local function build(map: Instance, hub: Instance, phone: boolean)
 	end
 end
 
-function Decor.start(map: Instance, hub: Instance, phone: boolean)
+-- dark() — экран сейчас закрыт, карту можно менять
+function Decor.start(map: Instance, hub: Instance, phone: boolean, dark: () -> boolean)
 	Decor.busy = true
 	task.spawn(function()
-		local ok, why = pcall(build, map, hub, phone)
+		local ok, why = pcall(build, map, hub, phone, dark)
 		if not ok then
 			warn("Карта остаётся прежней:", why)
 		end
