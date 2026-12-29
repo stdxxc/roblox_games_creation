@@ -48,7 +48,7 @@ def attrs(b64):
         name, o = b[o + 4:o + 4 + k].decode(), o + 4 + k
         t = b[o]
         o += 1
-        n = {3: 1, 5: 4, 6: 8, 14: 4, 15: 12, 17: 12, 16: 8, 9: 8, 10: 16}.get(t) or (4 + struct.unpack_from("<I", b, o)[0] if t == 2 else None)
+        n = {3: 1, 4: 4, 5: 4, 6: 8, 14: 4, 15: 12, 17: 12, 16: 8, 9: 8, 10: 16}.get(t) or (4 + struct.unpack_from("<I", b, o)[0] if t == 2 else None)
         if n is None:
             return None
         out[name] = (t, b[o:o + n])
