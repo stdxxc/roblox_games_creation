@@ -86,7 +86,7 @@ function M:GetDescendants()
 	end
 	return out
 end
-function M:FindFirstChild(n) for _, c in self._c do if c._p.Name == n then return c end end return nil end
+function M:FindFirstChild(n, deep) for _, c in deep and self:GetDescendants() or self._c do if c._p.Name == n then return c end end return nil end
 function M:FindFirstChildOfClass(n) for _, c in self._c do if c._p.ClassName == n then return c end end return nil end
 M.WaitForChild = M.FindFirstChild
 function M:IsA(n) return self._p.ClassName == n or (n == "BasePart" and self._p.ClassName == "Part") end
@@ -155,7 +155,21 @@ local Physics = { RegisterCollisionGroup = function() end, CollisionGroupSetColl
 local Collection = { GetTagged = function(_, t) return table.clone(tags[t] or {}) end }
 local wall = false -- «стена» между игроком и всем остальным
 function M:Raycast(from, d) return wall and { Position = from + d * 0.5 } or nil end
-local services = { Players = Players, ReplicatedStorage = Storage, RunService = RunService, TeleportService = Teleport, PhysicsService = Physics, CollectionService = Collection }
+-- модель Садовника: первая попытка срывается, вторая отдаёт сетку с костями в 3 раза крупнее нужного
+local loads, scaled = 0, 0
+local Insert = { LoadAsset = function(_, id)
+	loads += 1
+	assert(id == modules.Config.GardenerModel, "загружается не та модель")
+	if loads == 1 then error("HTTP 500") end
+	local got = new("Model", "Gardener")
+	local mesh = new("MeshPart", "Gardener", got)
+	local pelvis = new("Bone", "Pelvis", new("Bone", "Root", mesh), { WorldPosition = V3.new(0, 12, 0.09) })
+	new("Bone", "ArmL", pelvis, { WorldPosition = V3.new(-2.58, 19.2, 0.36) })
+	return got
+end }
+function M:ScaleTo(k) scaled = k end
+M.FindFirstChildWhichIsA = function(self, class) for _, d in self:GetDescendants() do if d.ClassName == class then return d end end return nil end
+local services = { InsertService = Insert, Players = Players, ReplicatedStorage = Storage, RunService = RunService, TeleportService = Teleport, PhysicsService = Physics, CollectionService = Collection }
 local game_ = { GetService = function(_, n) return services[n] end, PrivateServerId = "", PrivateServerOwnerId = 0, PlaceId = 1 }
 local RandomNew = { new = function()
 	return {
@@ -364,5 +378,8 @@ leave(e) leave(f)
 run(1)
 join("Мусор", { night = "плохо", mode = {}, count = 0 / 0 })
 run(46)
+local rig = Storage:FindFirstChild("GardenerRig")
+check(loads == 2 and rig ~= nil and rig:FindFirstChild("Mesh") ~= nil, "модель Садовника не дошла до игроков со второй попытки")
+check(rig ~= nil and rig:GetAttribute("Bones") == 3 and math.abs(scaled - 1 / 3) < 0.01, "у модели Садовника не тот размер или число костей")
 print(fails == 0 and "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" or `ОШИБОК: {fails}`)
 if fails > 0 then require("@lune/process").exit(1) end

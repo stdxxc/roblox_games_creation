@@ -147,7 +147,7 @@ def main(old, lit, src0, src1, new):
                 print("скрипт", folder, f)
             else:
                 assert key not in mine, f"{name} уже есть"
-                at = starts[f"{root}Rules:ModuleScript#0"]
+                at = min(p for k, p in starts.items() if k.startswith(root) and k.endswith(":ModuleScript#0") and "/" not in k[len(root):])  # перед первым соседом
                 edits.append((at, at, f'<Item class="ModuleScript" referent="RBX{uuid.uuid4().hex.upper()}">{nl}<Properties>{nl}<string name="Name">{name}</string>{nl}<ProtectedString name="Source">{source(fresh)}</ProtectedString>{nl}</Properties>{nl}</Item>{nl}'))
                 print("новый скрипт", folder, f)
     for k, n in sorted(moved.items()):
