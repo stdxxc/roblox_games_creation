@@ -12,6 +12,7 @@ local root: BasePart
 local pos, look = Vector3.zero, Vector3.new(0, 0, 1)
 local lastPos = Vector3.zero
 local phase, speed, headYaw = 0, 0, 0
+local squeeze, reach = 0, 0 -- 0..1: насколько повёрнут боком и насколько тянется к игроку
 local stepSide = 1
 local lastDig = 0
 local eyeLight: SpotLight
@@ -111,10 +112,15 @@ function View.update(dt: number)
 	end
 	local k = 1 - math.exp(-dt * 11)
 	pos = pos:Lerp(target, k)
-	local l = look:Lerp(root.CFrame.LookVector, 1 - math.exp(-dt * 7))
-	if l.Magnitude > 0.05 then
-		look = Vector3.new(l.X, 0, l.Z).Unit
-	end
+	-- сглаживаем угол, а не вектор: иначе при развороте ровно назад вектор гаснет и он пятится спиной
+	local facing = root.CFrame.LookVector
+	local have = math.atan2(look.X, look.Z)
+	local turn = (math.atan2(facing.X, facing.Z) - have + math.pi) % (2 * math.pi) - math.pi
+	local yaw = have + turn * (1 - math.exp(-dt * 14))
+	look = Vector3.new(math.sin(yaw), 0, math.cos(yaw))
+	local act = root:GetAttribute("Pose")
+	squeeze += ((act == "Squeeze" and 1 or 0) - squeeze) * math.min(1, dt * 6)
+	reach += ((act == "Reach" and 1 or 0) - reach) * math.min(1, dt * 9)
 	local v = (pos - lastPos).Magnitude / math.max(dt, 1e-3)
 	lastPos = pos
 	speed += (v - speed) * math.min(1, dt * 8)
@@ -124,10 +130,10 @@ function View.update(dt: number)
 	local chasing = View.state == "Chase"
 	local base = CFrame.lookAt(pos, pos + look)
 	local t = os.clock()
-	if speed > 1.5 then
+	if speed > 1.5 or math.abs(turn) > 0.15 then -- на месте поворачивается, переступая ногами
 		phase += dt * math.pi / (chasing and CHASE_STEP or CALM_STEP)
 	end
-	local walk = math.clamp(speed / 8, 0, 1)
+	local walk = math.max(math.clamp(speed / 8, 0, 1), math.min(0.4, math.abs(turn) * 0.8))
 	local s = math.sin(phase)
 	if walk > 0.3 and math.sign(s) ~= stepSide then
 		stepSide = math.sign(s)
@@ -145,10 +151,16 @@ function View.update(dt: number)
 	elseif walk < 0.2 or View.state == "Search" then
 		want = math.sin(t * 0.9) * 0.9
 	end
+	want += (-1.35 - want) * squeeze -- тело боком, а смотрит вперёд, куда лезет
 	headYaw += (want - headYaw) * math.min(1, dt * 4)
 
 	local lean = chasing and -0.24 or -0.1
 	local arm = chasing and 1.1 or 0
+	lean += (-0.5 - lean) * reach
+	arm += (1.75 - arm) * reach
+	lean += (0.05 - lean) * squeeze
+	arm += (0.25 - arm) * squeeze
+	base *= CFrame.Angles(0, squeeze * math.pi / 2, 0)
 	local shake = 0
 	local digL, digR = 0, 0
 	if View.state == "Work" then -- склонился над грядкой и подрезает
@@ -183,8 +195,8 @@ function View.update(dt: number)
 	local bob = CFrame.new(0, math.abs(math.cos(phase)) * 0.22 * walk, 0)
 	local torso = bob * CFrame.Angles(lean + math.sin(t * 1.7) * 0.02, 0, s * 0.05 * walk)
 	local pose: { [string]: CFrame } = {
-		LegL = CFrame.Angles(s * 0.62 * walk, 0, 0),
-		LegR = CFrame.Angles(-s * 0.62 * walk, 0, 0),
+		LegL = CFrame.Angles(s * 0.62 * walk * (1 - squeeze), 0, -math.max(0, s) * 0.3 * squeeze),
+		LegR = CFrame.Angles(-s * 0.62 * walk * (1 - squeeze), 0, math.max(0, -s) * 0.3 * squeeze),
 		Torso = torso,
 	}
 	local jt = pieces[1] and CFrame.new(0, 4, 0)
@@ -193,8 +205,9 @@ function View.update(dt: number)
 		return (math.random() - 0.5) * 2 * shake
 	end
 	local headA = CFrame.Angles(-lean * 0.7 + r(), headYaw + r(), math.sin(t * 0.7) * 0.12 + r())
-	local armL = CFrame.Angles(-s * 0.45 * walk + arm + digL, 0, -0.06)
-	local armR = CFrame.Angles(s * 0.35 * walk + arm * 1.25 + digR, 0, 0.06)
+	local swing = walk * (1 - squeeze)
+	local armL = CFrame.Angles(-s * 0.45 * swing + arm + digL, 0, -0.06)
+	local armR = CFrame.Angles(s * 0.35 * swing + arm * 1.25 + digR, 0, 0.06)
 	for i, p in pieces do
 		local c: CFrame
 		if p.limb == "Head" or p.limb == "ArmL" or p.limb == "ArmR" then

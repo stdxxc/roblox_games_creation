@@ -18,6 +18,7 @@ export type Deps = {
 	rng: () -> number,
 	targets: () -> { Target },
 	canSee: (from: Vector3, to: Vector3) -> boolean,
+	canTouch: ((from: Vector3, to: Vector3) -> boolean)?, -- нет ли между ними преграды, даже прозрачной
 	onCatch: (id: any) -> (),
 	onState: (state: string) -> (),
 	hides: (() -> { HidePoint })?,
@@ -26,6 +27,8 @@ export type Deps = {
 }
 
 local EYE = Vector3.new(0, 7, 0)
+local CHEST = Vector3.new(0, 4.5, 0)
+local FACING = math.cos(math.rad(65)) -- шагает, только когда почти повернулся туда, куда идёт
 
 function Brain.new(deps: Deps, cfg: any, pos: Vector3)
 	local self = setmetatable({}, Brain)
@@ -47,6 +50,8 @@ function Brain.new(deps: Deps, cfg: any, pos: Vector3)
 	self.lastPos = nil :: Vector3? -- где видел в последний раз и куда тот бежал
 	self.lastVel = Vector3.zero
 	self.check = nil :: any -- укрытие, которое идёт проверять
+	self.pose = "" -- Squeeze: протискивается боком, Reach: тянется к игроку
+	self.reach = 0 -- сколько уже тянется
 	return self
 end
 
@@ -65,6 +70,11 @@ function Brain._go(self: any, goal: Vector3): boolean
 	if p and #p > 1 then
 		-- первая точка — собственная клетка; возвращаться в неё не нужно, если следующая не лестница
 		self.pathIndex = 2
+	elseif p then
+		local d = p[1].pos - self.pos
+		if d.X * d.X + d.Z * d.Z < 0.1 then
+			self.path = nil -- уже на месте
+		end
 	end
 	return p ~= nil
 end
@@ -75,6 +85,7 @@ function Brain.reset(self: any, pos: Vector3, idle: number)
 	self.target = nil
 	self.notice, self.lastSeen = {}, {}
 	self.lastPos, self.check = nil, nil
+	self.pose, self.reach = "", 0
 	self.timer = idle
 	self:_set("Idle")
 end
@@ -132,27 +143,49 @@ function Brain._pickPatrol(self: any)
 	end
 end
 
+-- поворачивается к нужной стороне с ограниченной скоростью; true — уже можно шагать
+function Brain._turn(self: any, dir: Vector3, dt: number): boolean
+	local c = self.cfg
+	local have, want = math.atan2(self.look.X, self.look.Z), math.atan2(dir.X, dir.Z)
+	local diff = (want - have + math.pi) % (2 * math.pi) - math.pi
+	local most = (self.state == "Chase" and c.TurnChase or c.TurnCalm) * dt
+	local a = have + math.clamp(diff, -most, most)
+	self.look = Vector3.new(math.sin(a), 0, math.cos(a))
+	return self.look:Dot(dir) > FACING
+end
+
 function Brain._move(self: any, dt: number)
 	local path = self.path
+	self.pose = ""
 	if not path then
 		return
 	end
 	local left = self:_speed() * dt
+	do
+		local wp = path[self.pathIndex]
+		local d = wp.pos - self.pos
+		local flat = Vector3.new(d.X, 0, d.Z)
+		if flat.Magnitude > 0.05 and not self:_turn(flat.Unit, dt) then
+			return
+		end
+		local prev = path[self.pathIndex - 1]
+		if wp.tight and prev and prev.tight then
+			self.pose = "Squeeze"
+			left *= self.cfg.SqueezePace
+		end
+	end
 	while left > 0 and self.pathIndex <= #path do
 		local wp = path[self.pathIndex]
 		local d = wp.pos - self.pos
 		local prev = path[self.pathIndex - 1]
 		local onStair = wp.stair or (prev and prev.stair)
+		if (self.pose == "Squeeze") ~= ((wp.tight and prev and prev.tight) == true) then
+			break -- у края щели скорость другая: остаток шага — в следующий раз
+		end
 		if not onStair then
 			d = Vector3.new(d.X, 0, d.Z)
 		end
 		local len = d.Magnitude
-		if len > 0.05 then
-			local flat = Vector3.new(d.X, 0, d.Z)
-			if flat.Magnitude > 0.05 then
-				self.look = flat.Unit
-			end
-		end
 		if len <= left then
 			self.pos = wp.pos
 			left -= len
@@ -201,6 +234,7 @@ function Brain._catch(self: any, id: any)
 	self.path = nil
 	self.notice[id] = nil
 	self.timer = 6
+	self.pose, self.reach = "", 0
 	self:_set("Idle")
 	self.deps.onCatch(id)
 end
@@ -262,10 +296,9 @@ function Brain._garden(self: any, dt: number)
 				mid += g / #self.deps.garden
 			end
 			local to = Vector3.new(mid.X - self.pos.X, 0, mid.Z - self.pos.Z)
-			if to.Magnitude > 1 then
-				self.look = to.Unit
+			if to.Magnitude < 1 or self:_turn(to.Unit, dt) then
+				self:_set("Work")
 			end
-			self:_set("Work")
 		end
 	end
 end
@@ -359,6 +392,21 @@ function Brain.update(self: any, dt: number)
 				self:_catch(chaseT.id)
 				return
 			end
+			-- игрок там, куда сетка не ведёт (на постаменте, за саркофагом): подходит вплотную и дотягивается
+			local touch = self.deps.canTouch
+			local open = not self.path and unseen < 0.3 and (not touch or touch(self.pos + CHEST, chaseT.pos + Vector3.new(0, 3, 0)))
+			if open and flat < c.ReachDistance and math.abs(d.Y) < 6 then
+				self.pose = "Reach"
+				self.reach += dt
+				if flat > 0.1 then
+					self:_turn(Vector3.new(d.X, 0, d.Z).Unit, dt)
+				end
+				if self.reach >= c.ReachTime then
+					self:_catch(chaseT.id)
+				end
+				return
+			end
+			self.reach = 0
 			self.repath -= dt
 			if self.repath <= 0 or not self.path then
 				self.repath = 0.35
@@ -375,12 +423,11 @@ function Brain.update(self: any, dt: number)
 				self:_go(goal)
 			end
 			self:_move(dt)
-			if not self.path and flat < 14 and math.abs(d.Y) < 4 and unseen < 0.3 then
+			if open and not self.path and flat < 14 and math.abs(d.Y) < 4 then
 				-- игрок стоит вне сетки (в углу, за мебелью): дотягиваемся напрямую
 				local step = math.min(self:_speed() * dt, math.max(flat - 1.5, 0))
 				local u = Vector3.new(d.X, 0, d.Z)
-				if u.Magnitude > 0.1 then
-					self.look = u.Unit
+				if u.Magnitude > 0.1 and self:_turn(u.Unit, dt) then
 					self.pos += u.Unit * step
 				end
 			end

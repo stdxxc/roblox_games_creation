@@ -90,6 +90,8 @@ function M:FindFirstChild(n) for _, c in self._c do if c._p.Name == n then retur
 function M:FindFirstChildOfClass(n) for _, c in self._c do if c._p.ClassName == n then return c end end return nil end
 M.WaitForChild = M.FindFirstChild
 function M:IsA(n) return self._p.ClassName == n or (n == "BasePart" and self._p.ClassName == "Part") end
+function M:FindFirstAncestorOfClass(n) local p = self._p.Parent while p do if p._p.ClassName == n then return p end p = p._p.Parent end return nil end
+function M:FindFirstAncestor(n) local p = self._p.Parent while p do if p._p.Name == n then return p end p = p._p.Parent end return nil end
 function M:IsDescendantOf(q) local p = self._p.Parent while p do if p == q then return true end p = p._p.Parent end return false end
 function M:GetAttribute(k) return self._a[k] end
 function M:SetAttribute(k, v) self._a[k] = v end
@@ -124,7 +126,7 @@ local hide = new("Model", "Hide", Map)
 for _, n in { "PromptPart", "Exit", "Inside", "View" } do P(n, hide, h[1], h[2] + 3, h[3]) end
 hide:AddTag("HideSpot")
 local shared = new("Folder", "Shared", Storage)
-local modules = { Config = load("src/shared/Config.luau"), Nav = load("src/shared/Nav.luau"), Rules = load("src/shared/Rules.luau"), NavData = load("src/shared/NavData.luau"), MonsterBrain = load("src/server/MonsterBrain.luau") }
+local modules = { Config = load("src/shared/Config.luau"), Nav = load("src/shared/Nav.luau"), Rules = load("src/shared/Rules.luau"), NavData = load("src/shared/NavData.luau"), Sight = false, MonsterBrain = load("src/server/MonsterBrain.luau") }
 local Config = modules.Config
 for n in modules do new("ModuleScript", n, shared) end
 P("Shaft", new("Model", "Key", new("Folder", "Props", Storage)), 0, 0, 0)
@@ -151,7 +153,8 @@ function M:TeleportAsync(_, list, opt) table.insert(teleports, { list = list, da
 function M:SetTeleportData(d) rawset(self, "data", d) end
 local Physics = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end }
 local Collection = { GetTagged = function(_, t) return table.clone(tags[t] or {}) end }
-function M:Raycast() return nil end
+local wall = false -- «стена» между игроком и всем остальным
+function M:Raycast(from, d) return wall and { Position = from + d * 0.5 } or nil end
 local services = { Players = Players, ReplicatedStorage = Storage, RunService = RunService, TeleportService = Teleport, PhysicsService = Physics, CollectionService = Collection }
 local game_ = { GetService = function(_, n) return services[n] end, PrivateServerId = "", PrivateServerOwnerId = 0, PlaceId = 1 }
 local RandomNew = { new = function()
@@ -162,6 +165,7 @@ local RandomNew = { new = function()
 	}
 end }
 local any_ = setmetatable({}, { __index = function(s) return s end })
+modules.Sight = load("src/shared/Sight.luau", { game = game_, workspace = workspace_, Vector3 = V3, RaycastParams = { new = function() return {} end }, Enum = any_, task = task_ })
 local clock = setmetatable({ clock = function() return now end }, { __index = os })
 load("src/server/init.server.luau", {
 	Vector3 = V3, CFrame = CF, game = game_, workspace = workspace_, task = task_, os = clock, Random = RandomNew, Enum = any_,
@@ -257,6 +261,10 @@ check(S("KeysTotal") == 5 and S("Lives") == 5, "ночь 0: неверные к�
 check(not getCaught(a), "ночь 0: Садовник поймал игрока")
 Map.Gate.PromptPart.ProximityPrompt.Triggered:Fire(a)
 check(not S("GateOpen"), "калитка открылась без ключей")
+wall = true
+takeKeys(a)
+check(S("Keys") == 0, "ключ взят сквозь стену")
+wall = false
 takeKeys(a)
 check(S("Keys") == 5, "ключи не засчитались")
 goFree(a)

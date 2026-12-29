@@ -1,4 +1,4 @@
--- lune run tests/run.luau [nav|brain|patrol] — проверки карты, навигации и ИИ без Roblox Studio.
+-- lune run tests/run.luau [nav|brain|patrol|corners1|corners2|corners3|prompts] — проверки карты, навигации и ИИ без Roblox Studio.
 -- Без аргумента идут все части; части независимы, их можно запускать параллельно.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -151,8 +151,35 @@ if want("brain") then -- укрытие
 	run(b, 8)
 	check(#log.caught == 1, "не вытащил того, кто прятался на глазах")
 end
+if want("brain") then -- разворот: ни шага спиной вперёд, в погоне поворачивается быстро
+	for _, chase in { false, true } do
+		local t = T("p", V3.new(6, 1, 20))
+		local b, log = mk(V3.new(6, 1, -10), { t })
+		b.look = V3.new(0, 0, -1)
+		if chase then
+			b.state, b.target, b.lastSeen.p, b.lastPos = "Chase", "p", 0, t.pos
+		else
+			b.deps.canSee = function() return false end
+			b.state = "Patrol"
+			b:_go(t.pos)
+		end
+		local back, first, was = 0, nil, b.pos
+		run(b, 3, function(s)
+			local d = b.pos - was
+			was = b.pos
+			local flat = V3.new(d.X, 0, d.Z)
+			if flat.Magnitude > 0.01 then
+				first = first or s
+				if flat.Unit:Dot(b.look) < 0.3 then back += 1 end
+			end
+			return
+		end)
+		print(string.format("  разворот на 180° (%s): %.2f с, шагов спиной %d", chase and "погоня" or "обход", first or -1, back))
+		check(first and first < (chase and 0.35 or 1) and back == 0, "пятится или слишком долго поворачивается")
+	end
+end
 if want("brain") then -- слух
-	local t = T("p", V3.new(-20, 1, 14))
+	local t = T("p", V3.new(-14, 1, 14))
 	t.speed = 18
 	local b, log = mk(V3.new(20, 1, 14), { t })
 	b.look = V3.new(1, 0, 0) b.state = "Patrol"
@@ -291,6 +318,154 @@ if want("nav") then
 	end
 	check(Rules.night("x") == 3 and Rules.night(99) == 5 and Rules.night(-4) == 0 and Rules.night(0 / 0) == 3, "неверная ночь не отсеивается")
 	check(Rules.anger(Config, 5, 5) == 5 and Rules.anger(Config, 8, 8) == 5, "ярость зависит от числа ключей, а не от доли")
+end
+
+-- всё, обо что можно удариться, вместе со стеклом: сквозь это нельзя дотянуться
+local walls = {}
+for _, p in map.parts do
+	if p.col and not p.prop and not p.door then
+		local cf = roblox.CFrame.new(table.unpack(p.cf))
+		local s = V3.new(p.s[1], p.s[2], p.s[3]) / 2
+		table.insert(walls, { inv = cf:Inverse(), cf = cf, h = s, c = cf.Position, r = s.Magnitude, n = p.n })
+	end
+end
+local function hitAt(a, b) -- доля пути до первой преграды или nil
+	local d = b - a
+	local L2 = d:Dot(d)
+	local best
+	for _, s in walls do
+		local t = math.clamp((s.c - a):Dot(d) / math.max(L2, 1e-6), 0, 1)
+		if (a + d * t - s.c).Magnitude < s.r then
+			local o, v = s.inv * a, s.inv * b
+			v -= o
+			local lo, hi = 0, 1
+			for _, ax in { "X", "Y", "Z" } do
+				if math.abs(v[ax]) < 1e-6 then
+					if math.abs(o[ax]) > s.h[ax] then lo, hi = 1, 0 end
+				else
+					local t1, t2 = (-s.h[ax] - o[ax]) / v[ax], (s.h[ax] - o[ax]) / v[ax]
+					lo, hi = math.max(lo, math.min(t1, t2)), math.min(hi, math.max(t1, t2))
+				end
+			end
+			if lo < hi and lo > 0 and (not best or lo < best) then best = lo end
+		end
+	end
+	return best
+end
+local function touch(a, b)
+	local t = hitAt(a, b)
+	return t == nil or (b - a).Magnitude * (1 - t) < 0.35
+end
+
+-- где может стоять игрок: сетка 0.5 студа, тело радиусом 1
+local G = 0.5
+local function standing(layer)
+	local d = data
+	local nx, nz = d.nx * d.cell / G, d.nz * d.cell / G
+	local blocked, seen, list, ground = {}, {}, {}, {}
+	local function floorAt(x, z) return nav:heightAt(layer, x, z) end
+	for _, w in walls do
+		local ex, ey, ez = 0, 0, 0
+		local r, u, b = w.cf.RightVector, w.cf.UpVector, w.cf.LookVector
+		ex = math.abs(r.X) * w.h.X + math.abs(u.X) * w.h.Y + math.abs(b.X) * w.h.Z
+		ey = math.abs(r.Y) * w.h.X + math.abs(u.Y) * w.h.Y + math.abs(b.Y) * w.h.Z
+		ez = math.abs(r.Z) * w.h.X + math.abs(u.Z) * w.h.Y + math.abs(b.Z) * w.h.Z
+		local f = data.floors[layer]
+		if w.n ~= "Ramp" and w.c.Y + ey > f - 0.5 and w.c.Y + ey < f + 3.3 then -- есть на чём стоять
+			for j = math.max(0, (w.c.Z - ez - d.z0) // G), math.min(nz - 1, (w.c.Z + ez - d.z0) // G) do
+				for i = math.max(0, (w.c.X - ex - d.x0) // G), math.min(nx - 1, (w.c.X + ex - d.x0) // G) do
+					ground[j * nx + i] = true
+				end
+			end
+		end
+		if w.c.Y + ey > f + 1.5 and w.c.Y - ey < f + 6 and not (ex > 90 and ez > 90) then
+			for j = math.max(0, (w.c.Z - ez - 1 - d.z0) // G), math.min(nz - 1, (w.c.Z + ez + 1 - d.z0) // G) do
+				for i = math.max(0, (w.c.X - ex - 1 - d.x0) // G), math.min(nx - 1, (w.c.X + ex + 1 - d.x0) // G) do
+					local x, z = d.x0 + (i + 0.5) * G, d.z0 + (j + 0.5) * G
+					local fl = floorAt(x, z)
+					if w.c.Y + ey > fl + 2.2 and w.c.Y - ey < fl + 4.8 then
+						local o = w.inv * V3.new(x, math.clamp(w.c.Y, fl + 2.2, fl + 4.8), z)
+						local dx, dy, dz = math.max(0, math.abs(o.X) - w.h.X), math.max(0, math.abs(o.Y) - w.h.Y), math.max(0, math.abs(o.Z) - w.h.Z)
+						if dx * dx + dy * dy + dz * dz < 1 then blocked[j * nx + i] = true end
+					end
+				end
+			end
+		end
+	end
+	local queue, head = {}, 1
+	local function push(i, j)
+		local k = j * nx + i
+		if i >= 0 and j >= 0 and i < nx and j < nz and not blocked[k] and not seen[k] and (layer == 1 or ground[k]) then
+			seen[k] = true
+			table.insert(queue, k)
+		end
+	end
+	for _, id in nav.cells do -- всё, что связано хотя бы с одной клеткой Садовника
+		if id // nav.n + 1 == layer then
+			local p = nav:posOf(id)
+			push((p.X - d.x0) // G, (p.Z - d.z0) // G)
+		end
+	end
+	while head <= #queue do
+		local k = queue[head]
+		head += 1
+		local i, j = k % nx, k // nx
+		local x, z = d.x0 + (i + 0.5) * G, d.z0 + (j + 0.5) * G
+		table.insert(list, V3.new(x, floorAt(x, z), z))
+		push(i + 1, j) push(i - 1, j) push(i, j + 1) push(i, j - 1)
+	end
+	return list
+end
+for layer = 1, 3 do
+	if want("corners" .. layer) then
+		section("Углы, этаж " .. layer)
+		local list = standing(layer)
+		-- самые далёкие от сетки места плюс случайные
+		local spots, pick = {}, {}
+		for _, p in list do
+			local id = nav:nearest(p)
+			local q = nav:posOf(id)
+			local off = V3.new(q.X - p.X, 0, q.Z - p.Z).Magnitude
+			if off > 2.4 then table.insert(spots, { p = p, off = off }) end
+		end
+		table.sort(spots, function(a, b) return a.off > b.off end)
+		for _, s in spots do
+			local ok = true
+			for _, q in pick do if (q - s.p).Magnitude < 2.5 then ok = false break end end
+			if ok then table.insert(pick, s.p) end
+		end
+		local far = #pick
+		math.randomseed(7)
+		for _ = 1, 150 do table.insert(pick, list[math.random(#list)]) end
+		local bad = 0
+		for n, p in pick do
+			-- гнался за игроком и видел, куда тот зашёл
+			local from
+			for _ = 1, 400 do
+				local q = nav:randomCell(math.random)
+				local L = (q - p).Magnitude
+				if L > 6 and L < 26 and math.abs(q.Y - p.Y) < 3 and touch(q + V3.new(0, 7, 0), p + V3.new(0, 4.3, 0)) then
+					-- не через окно: оттуда он честно теряет игрока, пока обходит дом
+					local way, len = nav:findPath(q, p), 0
+					for k = 2, way and #way or 0 do len += (way[k].pos - way[k - 1].pos).Magnitude end
+					if way and len < 45 then from = q break end
+				end
+			end
+			if from then
+				local t = T("p", p)
+				local b, log = mk(from, { t }, n + 1)
+				b.deps.canTouch = touch
+				b.state, b.target, b.lastSeen.p, b.lastPos = "Chase", "p", 0, p
+				run(b, 25, function() return #log.caught > 0 end)
+				if #log.caught == 0 then
+					bad += 1
+					print(string.format("  не достаёт: x %.1f y %.1f z %.1f", p.X, p.Y, p.Z), nav:posOf(nav:nearest(p)))
+				end
+			end
+		end
+		print(`  мест проверено {#pick}, из них вне сетки {far}`)
+		check(bad == 0, `игрок в безопасности в {bad} местах`)
+	end
 end
 print(fails == 0 and "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" or `ОШИБОК: {fails}`)
 if fails > 0 then require("@lune/process").exit(1) end

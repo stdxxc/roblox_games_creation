@@ -4,7 +4,7 @@
 local Nav = {}
 Nav.__index = Nav
 
-export type Waypoint = { pos: Vector3, layer: number, stair: boolean }
+export type Waypoint = { pos: Vector3, layer: number, stair: boolean, tight: boolean }
 
 local STAIR_NODES = 5
 
@@ -17,6 +17,8 @@ function Nav.new(data: any)
 	self.extraPos = {} :: { [number]: Vector3 }
 	self.links = {} :: { [number]: { number } }
 	self.stairs = {} :: { { foot: Vector3, top: Vector3, first: number } }
+	self.tight = {} :: { { a: Vector3, b: Vector3, ids: { number } } } -- проходы у́же клетки
+	self.isTight = {} :: { [number]: boolean? } -- из них те, где он протискивается боком
 	for l, rows in data.layers do
 		for j, row in rows do
 			for i = 1, #row do
@@ -51,6 +53,36 @@ function Nav.new(data: any)
 			end
 		end
 		nextId += STAIR_NODES
+	end
+	for _, t in data.tight or {} do
+		-- ломаная: x, y, z каждой точки подряд
+		local pts: { Vector3 } = {}
+		for i = 1, #t, 3 do
+			table.insert(pts, Vector3.new(t[i], t[i + 1], t[i + 2]))
+		end
+		local first = nextId
+		local squeeze = not t.wide or nil -- в широком идёт как обычно
+		self.extraPos[first], self.isTight[first] = pts[1], squeeze
+		for i = 2, #pts do
+			local a, b = pts[i - 1], pts[i]
+			local n = math.max(1, math.ceil((b - a).Magnitude / data.cell))
+			local ids = { nextId }
+			for k = 1, n do
+				nextId += 1
+				self.extraPos[nextId], self.isTight[nextId] = a:Lerp(b, k / n), squeeze
+				link(nextId - 1, nextId)
+				table.insert(ids, nextId)
+			end
+			table.insert(self.tight, { a = a, b = b, ids = ids })
+		end
+		for _, e in { { pts[1], first }, { pts[#pts], nextId } } :: { any } do -- выход из щели — ближайшая клетка
+			local near: { any } = self:_cellsNear(self:layerOf(e[1].Y), e[1], 1)
+			table.sort(near, function(p, q)
+				return (self:posOf(p) - e[1]).Magnitude < (self:posOf(q) - e[1]).Magnitude
+			end)
+			link(near[1], e[2])
+		end
+		nextId += 1
 	end
 	return self
 end
@@ -120,6 +152,17 @@ function Nav.nearest(self: any, pos: Vector3): number?
 			local dx, dz = pos.X - q.X, pos.Z - q.Z
 			if math.abs(pos.Y - q.Y) < 3 and dx * dx + dz * dz < 12 then
 				return s.first + math.floor(t * (STAIR_NODES - 1) + 0.5)
+			end
+		end
+	end
+	for _, s in self.tight do
+		local dir = s.b - s.a
+		local t = (pos - s.a):Dot(dir) / dir:Dot(dir)
+		if t > 0 and t < 1 then
+			local q = s.a + dir * t
+			local dx, dz = pos.X - q.X, pos.Z - q.Z
+			if math.abs(pos.Y - q.Y) < 5 and dx * dx + dz * dz < 1.4 then
+				return s.ids[math.floor(t * (#s.ids - 1) + 0.5) + 1]
 			end
 		end
 	end
@@ -249,7 +292,8 @@ function Nav.findPath(self: any, from: Vector3, to: Vector3): { Waypoint }?
 			if ls then
 				local pc = self:posOf(cur)
 				for _, nb in ls do
-					relax(nb, (self:posOf(nb) - pc).Magnitude)
+					-- в щель лезет, только если обход заметно длиннее
+					relax(nb, (self:posOf(nb) - pc).Magnitude * (self.isTight[nb] and self.isTight[cur] and 2.5 or 1))
 				end
 			end
 		end
@@ -270,7 +314,7 @@ function Nav.findPath(self: any, from: Vector3, to: Vector3): { Waypoint }?
 	local function add(id: number)
 		local p = self:posOf(id)
 		local st = self.extraPos[id] ~= nil
-		table.insert(out, { pos = p, layer = st and 0 or id // self.n + 1, stair = st })
+		table.insert(out, { pos = p, layer = st and 0 or id // self.n + 1, stair = st, tight = self.isTight[id] == true })
 	end
 	local i = 1
 	add(ids[1])

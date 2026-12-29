@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config) :: any
 local Nav = require(Shared.Nav)
 local Rules = require(Shared.Rules)
+local Sight = require(Shared.Sight)
 local Brain = require(script.MonsterBrain)
 local Props = ReplicatedStorage:WaitForChild("Props")
 local Map: any = workspace:WaitForChild("Map")
@@ -62,7 +63,11 @@ local function prompt(parent: Instance, action: string, object: string, dist: nu
 	p.ObjectText = object
 	p.MaxActivationDistance = dist
 	p.HoldDuration = hold or 0
-	p.RequiresLineOfSight = false
+	p.RequiresLineOfSight = false -- вместо этого своя проверка, см. Sight
+	if not parent:IsDescendantOf(Hub) then
+		p:SetAttribute("Dist", dist)
+		p:AddTag(Sight.TAG)
+	end
 	p.KeyboardKeyCode = Enum.KeyCode.E
 	p.Parent = parent
 	return p
@@ -77,6 +82,11 @@ local function tellRun(...: any)
 end
 local function canAct(plr: Player): boolean
 	return playing() and plr:GetAttribute("InRun") == true and feetOf(plr) ~= nil and not plr:GetAttribute("Hidden") and not plr:GetAttribute("Caught")
+end
+
+local function canReach(plr: Player, p: ProximityPrompt): boolean
+	local root = rootOf(plr)
+	return root ~= nil and Sight.reaches(p, root.Position + Vector3.new(0, 1.5, 0), 1)
 end
 
 ---------------------------------------------------------------- двери
@@ -102,7 +112,7 @@ for _, m in CollectionService:GetTagged("Door") do
 			autoClose = 0,
 		}
 		d.prompt.Triggered:Connect(function(plr)
-			if canAct(plr) then
+			if canAct(plr) and canReach(plr, d.prompt) then
 				d.autoClose = 0
 				setDoor(d, not model:GetAttribute("Open"))
 			end
@@ -142,6 +152,10 @@ local sight = RaycastParams.new()
 sight.CollisionGroup = "Sight"
 sight.FilterType = Enum.RaycastFilterType.Include
 sight.FilterDescendantsInstances = { Map }
+local touch = RaycastParams.new() -- а дотянуться сквозь них нельзя
+touch.FilterType = Enum.RaycastFilterType.Include
+touch.FilterDescendantsInstances = { Map }
+touch.RespectCanCollide = true
 
 local function targets(): { any }
 	local out = {}
@@ -182,6 +196,9 @@ local brain = Brain.new({
 	targets = targets,
 	canSee = function(from: Vector3, to: Vector3)
 		return workspace:Raycast(from, to - from, sight) == nil
+	end,
+	canTouch = function(from: Vector3, to: Vector3)
+		return workspace:Raycast(from, to - from, touch) == nil
 	end,
 	onCatch = function(plr)
 		onCatch(plr)
@@ -253,7 +270,7 @@ for _, m in CollectionService:GetTagged("HideSpot") do
 		table.insert(hidePoints, spot)
 		spot.prompt.Triggered:Connect(function(plr)
 			local root = rootOf(plr)
-			if not canAct(plr) or spot.occupant or not root then
+			if not canAct(plr) or spot.occupant or not root or not canReach(plr, spot.prompt) then
 				return
 			end
 			spot.occupant = plr
@@ -275,8 +292,9 @@ end
 for _, n in CollectionService:GetTagged("Note") do
 	if n:IsDescendantOf(workspace) then
 		local id = n:GetAttribute("NoteId")
-		prompt(n, "Прочитать", Config.Notes[id].Title, 7).Triggered:Connect(function(plr)
-			if canAct(plr) then
+		local read = prompt(n, "Прочитать", Config.Notes[id].Title, 7)
+		read.Triggered:Connect(function(plr)
+			if canAct(plr) and canReach(plr, read) then
 				Net:FireClient(plr, "Note", id)
 			end
 		end)
@@ -321,8 +339,9 @@ local function placeKeys(mode: string, players: number)
 			key:AddTag("Key")
 			key.Parent = keyFolder
 			local taken = false
-			prompt(key.Shaft, "Взять", "Ржавый ключ", 9).Triggered:Connect(function(plr)
-				if taken or not canAct(plr) then
+			local take = prompt(key.Shaft, "Взять", "Ржавый ключ", 9)
+			take.Triggered:Connect(function(plr)
+				if taken or not canAct(plr) or not canReach(plr, take) then
 					return
 				end
 				taken = true
@@ -346,7 +365,7 @@ local function placeKeys(mode: string, players: number)
 end
 
 gatePrompt.Triggered:Connect(function(plr)
-	if not canAct(plr) then
+	if not canAct(plr) or not canReach(plr, gatePrompt) then
 		return
 	end
 	local left = (State:GetAttribute("KeysTotal") :: number) - (State:GetAttribute("Keys") :: number)
@@ -809,6 +828,9 @@ RunService.Heartbeat:Connect(function(dt)
 	acc = 0
 	brain:update(step)
 	gardener.CFrame = CFrame.lookAt(brain.pos, brain.pos + brain.look)
+	if gardener:GetAttribute("Pose") ~= brain.pose then
+		gardener:SetAttribute("Pose", brain.pose)
+	end
 
 	-- открывает двери на своём пути и иногда прикрывает за собой
 	if brain.state ~= "Idle" then

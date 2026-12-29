@@ -2303,6 +2303,16 @@ local function heightAt(layer, x, z)
 	end
 	return F[layer]
 end
+-- Проходы у́же клетки: сетка их не видит, а игрок проходит. Ось по точкам x, y, z; концы рядом с клетками сетки.
+-- wide — Садовник идёт как обычно, иначе протискивается боком.
+local passages = {
+	{ 81, 0, -42.3, 103, 0, -42.3 }, -- между сараем и оградой
+	{ -91, 0, 18.2, -99.3, 0, 18.2, -99.3, 0, 29.8, -91, 0, 29.8 }, -- вокруг саркофага в склепе
+	{ wide = true, 10, F[2], -17, 10, F[2], 13 }, -- галереи второго этажа по бокам от лестницы
+	{ wide = true, -10, F[2], -17, -10, F[2], 13 },
+	{ wide = true, 21, F[3], -9, 23, F[3], -11 }, -- чердак: между ящиком и столбом
+	{ 31, F[3], 1, 31.8, F[3], -0.1, 33, F[3], -1 }, -- чердак: между шкафом и перилами
+}
 local grid, support = {}, {}
 for l = 1, 3 do
 	grid[l], support[l] = {}, {}
@@ -2325,7 +2335,7 @@ for _, e in all do
 					for i = i0, i1 do
 						local x, z = NX0 + (i + 0.5) * CELL, NZ0 + (j + 0.5) * CELL
 						local h, id = heightAt(l, x, z), j * NX + i
-						if math.abs(p.Y + ey - h) < 0.15 and math.abs(x - p.X) <= ex and math.abs(z - p.Z) <= ez then
+						if e.o.name ~= "Ramp" and math.abs(p.Y + ey - h) < 0.15 and math.abs(x - p.X) <= ex and math.abs(z - p.Z) <= ez then
 							support[l][id] = true
 						end
 						if not grid[l][id] then
@@ -2383,6 +2393,16 @@ do
 				end
 			end
 		end
+		for _, s in passages do
+			local l = s[2] == F[3] and 3 or s[2] == F[2] and 2 or 1
+			local a, b = V(s[1], 0, s[3]), V(s[#s - 2], 0, s[#s])
+			for _, e in { { a, b }, { b, a } } do
+				local i, j = cellOf(e[1])
+				if q[1] == l and math.abs(q[2] - i) <= 1 and math.abs(q[3] - j) <= 1 then
+					around(l, e[2])
+				end
+			end
+		end
 	end
 end
 local out = { "-- Сгенерировано tools/build_map.luau, вручную не править", "return {" }
@@ -2392,6 +2412,10 @@ table.insert(out, "\traised = { { -36, 36, -24, 24, 1 }, { -10, 10, 24, 31, 1 } 
 table.insert(out, "\tstairs = {")
 for _, s in stairs do
 	table.insert(out, `\t\t\{ a = {s.a}, b = {s.b}, foot = \{ {s.foot.X}, {s.foot.Y}, {s.foot.Z} }, top = \{ {s.top.X}, {s.top.Y}, {s.top.Z} } },`)
+end
+table.insert(out, "\t},\n\ttight = {")
+for _, s in passages do
+	table.insert(out, `\t\t\{ {s.wide and "wide = true, " or ""}{table.concat(s, ", ")} },`)
 end
 table.insert(out, "\t},\n\tlayers = {")
 for l = 1, 3 do
