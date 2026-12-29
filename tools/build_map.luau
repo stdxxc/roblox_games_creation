@@ -1046,9 +1046,11 @@ local function cz(r)
 	return MZ + (r - 0.5) * PITCH
 end
 local HH = 11
+local hedges = {}
 local function hedge(x0, z0, x1, z1)
 	local hx, hz = 1, 1
-	B(x0 - hx, x1 + hx, 0, HH + rr(-0.4, 0.4), z0 - hz, z1 + hz, vary(C.hedge, 0.12), M.LeafyGrass, { name = "Hedge" })
+	local wall = B(x0 - hx, x1 + hx, 0, HH + rr(-0.4, 0.4), z0 - hz, z1 + hz, vary(C.hedge, 0.12), M.LeafyGrass, { name = "Hedge" })
+	table.insert(hedges, { part = wall, long = x1 > x0 and "x" or "z", x0 = x0 - hx, x1 = x1 + hx, z0 = z0 - hz, z1 = z1 + hz })
 	local L = math.max(x1 - x0, z1 - z0)
 	for _ = 1, math.ceil(L / 3.5) do -- неровная листва
 		local t = rnd()
@@ -1096,13 +1098,38 @@ for i = 0, COLS do
 		end
 	end
 end
+-- Стена, упёршаяся в другую, кончается у её грани: заходя внутрь, она даёт две грани в одной плоскости, и они мерцают.
+-- Для уже сохранённого плейса то же делает tools/maze_fix.py, проверяет tools/zfight.py.
+do
+	local function cut(a, b, lo, hi): boolean
+		if a[lo] == b[lo] and b[hi] < a[hi] then
+			a[lo] = b[hi]
+		elseif a[hi] == b[hi] and b[lo] > a[lo] then
+			a[hi] = b[lo]
+		else
+			return false
+		end
+		return true
+	end
+	for _, a in hedges do
+		for _, b in hedges do
+			if a.long == "x" and b.long == "z" and a.x0 < b.x1 and b.x0 < a.x1 and a.z0 < b.z1 and b.z0 < a.z1 then
+				assert(cut(a, b, "x0", "x1") or cut(b, a, "z0", "z1"), "стены лабиринта пересеклись крестом")
+			end
+		end
+	end
+	for _, w in hedges do
+		w.part.Size = V(w.x1 - w.x0, w.part.Size.Y, w.z1 - w.z0)
+		w.part.CFrame = CFrame.new((w.x0 + w.x1) / 2, w.part.CFrame.Y, (w.z0 + w.z1) / 2)
+	end
+end
 -- арка у входа, фонари
 local function arch(x, z)
 	for _, s in { -1, 1 } do
 		B(x + s * 4.4 - 0.4, x + s * 4.4 + 0.4, 0, 11, z - 1.4, z - 0.6, C.iron, M.CorrodedMetal, { nc = true })
 		lantern(CFrame.new(x + s * 5.4, 11.1, z - 1))
 	end
-	B(x - 4.8, x + 4.8, 10.6, 11.4, z - 1.3, z - 0.7, C.iron, M.CorrodedMetal, { nc = true })
+	B(x - 4.9, x + 4.9, 10.6, 11.4, z - 1.3, z - 0.7, C.iron, M.CorrodedMetal, { nc = true })
 end
 arch(0, 43)
 -- центр: сухой фонтан и плачущая статуя
