@@ -11,12 +11,12 @@ local Config = require(Shared.Config) :: any
 local Nav = require(Shared.Nav)
 local Acts = require(Shared.Acts)
 local Rules = require(Shared.Rules)
+local Errands = require(script.Errands)
+local Progress = require(script.Progress)
 local Sight = require(Shared.Sight)
 local Brain = require(script.MonsterBrain)
 local Analytics = require(script.Analytics)
 local Lobby = require(script.Lobby)
-local Errands = require(script.Errands)
-local Progress = require(script.Progress)
 local Props = ReplicatedStorage:WaitForChild("Props")
 local Map: any = workspace:WaitForChild("Map")
 local Hub: any = workspace:WaitForChild("Hub")
@@ -873,10 +873,10 @@ local function playedBefore(plr: Player): number
 end
 
 local function onPlayer(plr: Player)
+	task.spawn(Progress.load, plr)
 	Analytics.join(plr, playedBefore(plr))
 	plr:SetAttribute("Night", Rules.night(Config.DefaultNight))
 	arrive(plr)
-	task.spawn(Progress.load, plr)
 	plr.CharacterAdded:Connect(function(ch)
 		local hum = ch:WaitForChild("Humanoid") :: Humanoid
 		hum.Died:Connect(function() -- упал под карту и т. п.: просто возвращаем
@@ -898,10 +898,10 @@ end
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(plr)
 	Analytics.leave(plr, whereabouts(plr), departing[plr] == true)
-	Errands.leave(plr)
 	freeSpot(plr)
 	immuneUntil[plr], ready[plr], departing[plr] = nil, nil, nil
 	Lobby.gone(plr)
+	Errands.leave(plr)
 	plr:SetAttribute("InRun", nil)
 	checkEnd()
 end)

@@ -4818,12 +4818,12 @@ local Config = require(Shared.Config) :: any
 local Nav = require(Shared.Nav)
 local Acts = require(Shared.Acts)
 local Rules = require(Shared.Rules)
+local Errands = require(script.Errands)
+local Progress = require(script.Progress)
 local Sight = require(Shared.Sight)
 local Brain = require(script.MonsterBrain)
 local Analytics = require(script.Analytics)
 local Lobby = require(script.Lobby)
-local Errands = require(script.Errands)
-local Progress = require(script.Progress)
 local Props = ReplicatedStorage:WaitForChild("Props")
 local Map: any = workspace:WaitForChild("Map")
 local Hub: any = workspace:WaitForChild("Hub")
@@ -5680,10 +5680,10 @@ local function playedBefore(plr: Player): number
 end
 
 local function onPlayer(plr: Player)
+	task.spawn(Progress.load, plr)
 	Analytics.join(plr, playedBefore(plr))
 	plr:SetAttribute("Night", Rules.night(Config.DefaultNight))
 	arrive(plr)
-	task.spawn(Progress.load, plr)
 	plr.CharacterAdded:Connect(function(ch)
 		local hum = ch:WaitForChild("Humanoid") :: Humanoid
 		hum.Died:Connect(function() -- упал под карту и т. п.: просто возвращаем
@@ -5705,10 +5705,10 @@ end
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(plr)
 	Analytics.leave(plr, whereabouts(plr), departing[plr] == true)
-	Errands.leave(plr)
 	freeSpot(plr)
 	immuneUntil[plr], ready[plr], departing[plr] = nil, nil, nil
 	Lobby.gone(plr)
+	Errands.leave(plr)
 	plr:SetAttribute("InRun", nil)
 	checkEnd()
 end)
@@ -7816,14 +7816,14 @@ local Hands = require(script.Hands)
 local Gardener = require(script:WaitForChild("GardenerView"))
 local World = require(script:WaitForChild("World"))
 local Pull = require(script:WaitForChild("Pull"))
-local Decor = require(script:WaitForChild("Decor"))
-local Steps = require(script:WaitForChild("Steps"))
-local HubView = require(script:WaitForChild("HubView"))
 local Journal = require(script:WaitForChild("Journal"))
 local Garden = require(script:WaitForChild("Garden"))
 for en, ru in require(ReplicatedStorage.Shared:WaitForChild("Words")) :: any do -- словарь заданий и дневника
 	Lang.RU[en] = ru
 end
+local Decor = require(script:WaitForChild("Decor"))
+local Steps = require(script:WaitForChild("Steps"))
+local HubView = require(script:WaitForChild("HubView"))
 if not game:IsLoaded() then
 	game.Loaded:Wait() -- карта должна прийти целиком
 end
