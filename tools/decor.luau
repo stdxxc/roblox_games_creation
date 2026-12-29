@@ -268,10 +268,13 @@ return function(g)
 		if w.floor < 27 then
 			for _, s in { -1, 1 } do
 				if rnd() < 0.82 then
-					local open = rad(180 - rr(4, rnd() < 0.3 and 60 or 14))
-					local hinge = w.cf * CFrame.new(s * (w.w / 2 + 0.12), -w.h / 2 - 0.1, w.side * 0.75)
-					-- ставня растёт от петли вдоль стены наружу от окна
-					local dir = CFrame.new(hinge.Position) * (w.cf - w.cf.Position) * CFrame.Angles(0, (s == 1 and 0 or math.pi) + (s * w.side) * (math.pi - open), 0)
+					local ajar = rad(rnd() < 0.3 and rr(20, 60) or rr(4, 14)) -- насколько отошла от стены
+					local hinge = w.cf * V(s * (w.w / 2 + 0.12), -w.h / 2 - 0.1, w.side * 0.75)
+					local out = w.cf:VectorToWorldSpace(V(s * math.cos(ajar), 0, w.side * math.sin(ajar))) -- от петли вдоль стены и наружу
+					local dir = CFrame.fromMatrix(hinge, out, V(0, 1, 0), out:Cross(V(0, 1, 0)))
+					for _, far in { 0, 1 } do -- край не должен уйти в стену
+						assert((w.cf:Inverse() * (dir * V(far * w.w / 2, 0, 0))).Z * w.side > 0.7, "ставня в стене")
+					end
 					put("Shutter", dir, vary(Color3.fromRGB(52, 58, 56), 0.12), M.Wood, w.w / 2 / 1.75, (w.h + 0.2) / 6, 1, { shadow = false })
 				end
 			end
