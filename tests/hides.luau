@@ -7,7 +7,7 @@ local map = game:GetService("Workspace"):FindFirstChild("Map")
 local parts, spots = {}, {}
 for _, d in map:GetDescendants() do
 	if d:IsA("BasePart") then table.insert(parts, d) end
-	if d:HasTag("HideSpot") then table.insert(spots, d) end
+	if d.Name == "HideSpot" then table.insert(spots, d) end
 end
 local want, sum, bad = { Closet = { left = 8, right = 8 }, Barrel = { gone = 3 }, Tomb = { lid = 1 }, Bed = {}, Bush = {} }, {}, 0
 for _, m in spots do
