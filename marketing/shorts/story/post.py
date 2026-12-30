@@ -12,6 +12,7 @@ WHITE, RED, YEL = P0.WHITE, P0.RED, P0.YEL
 cv2.setNumThreads(1)
 DUR = {"ep1": 21.9, "ep2": 17.9, "ep3": 20.5, "ep4": 23.4, "ep5": 25.6}
 EXPO = (2.8, 2.3)
+GAIN = {"ep1": {0: 1.7, 5: 1.15}, "ep3": {0: 1.35, 4: 1.35, 6: 1.35}, "ep4": {0: 1.6, 2: 1.4, 4: 1.25}, "ep5": {0: 1.3}}  # светлее отдельные планы
 CAP = []
 font = lambda n, s: ImageFont.truetype(f"{HERE}/../fonts/{n}", int(s))
 
@@ -23,13 +24,17 @@ def caption(t):
     else: return None
     size = 104; words = [(w.upper(), s, r) for w, s, r in L]
     k = 1 + .16 * max(0, 1 - (t - a) / .11) ** 2
-    f = font("oswald.ttf", size * k); sp = f.getlength(" ")
+    f = font("oswald.ttf", size); sp = f.getlength(" ")
     rows, cur, cw = [], [], 0
     for w in words:
         l = f.getlength(w[0])
         if cur and cw + sp + l > W * .84: rows.append((cur, cw)); cur, cw = [], 0
         cw += (sp if cur else 0) + l; cur.append(w)
     rows.append((cur, cw))
+    if len(rows) == 2 and len(rows[1][0]) == 1 and len(rows[0][0]) > 2:  # последнее слово не остаётся одно
+        rows[1][0].insert(0, rows[0][0].pop())
+    f = font("oswald.ttf", size * k); sp = f.getlength(" ")
+    rows = [(row, sum(f.getlength(w[0]) for w in row) + sp * (len(row) - 1)) for row, _ in rows]
     im = Image.new("RGBA", (W, H)); d = ImageDraw.Draw(im); y = H * .70 - (len(rows) - 1) * size * .6
     now = max([s for _, s, _ in words if s <= t + .04], default=words[0][1])
     r = random.Random(int(t * 12))
@@ -94,6 +99,7 @@ def frame(a):
     name, d, i, card = a; t = i / FPS
     if t >= DUR[name] - 1e-6: return (np.clip(card_frame(card, t - DUR[name], i, name[2]), 0, 1) * 255).astype("u1").tobytes()
     img, m = base(d, i)
+    img = img * GAIN.get(name, {}).get(m["shot"], 1)
     x = P0.finish(grade(img, m, i, t), i)
     x = P0.over(x, P0.text_layer([(0, 2.6, HOOK[name], .14, 150, RED, "o"), (0, 2.6, f"ЧАСТЬ {name[2]} ИЗ 5", .215, 62, WHITE, "o")], t + .2))
     if not m.get("scare") or name != "ep4": x = P0.over(x, caption(t))
