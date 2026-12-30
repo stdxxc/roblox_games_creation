@@ -558,7 +558,7 @@ def e4_7(X):
         q = max(0, 1 - (t - 16.72) / 1.) if t >= 16.72 else 0
         if t < 15.9:
             X.G.pose((e.x + .2 * sin(t * 9), 0, e.z + d), 0, "chase", (t - 14.9), gaze=.7)
-            X.eye(e, (-50, 5.8, 70), t, .02, torch=6000)
+            X.eye(e, (-50, 5.8, 70), t, .02, torch=6000 * min(1, (d / 22) ** 2))
         elif t < 16.72:
             X.G.pose((e.x, 0, e.z + 3.4), 0, "scare", t, gaze=0)
             X.facecam(2.7, r.uniform(-.14, .14), r.uniform(-.14, .14), t, .03, .35); X.G.lit(X.e, 1.2)
@@ -578,7 +578,7 @@ def e4_8(X):
         look_back = ease(t, 18.7, 18.95) - ease(t, 19.35, 19.6)
         yaw = .06 * noise(t * 2) + look_back * 3.1
         e = V3(-31 + .25 * cos(p), 5 + .3 * abs(sin(p)), 88 - d)
-        X.eye(e, e + V3(-sin(yaw), -.07, -cos(yaw)) * 9, t, .02, roll=.04 * cos(p), torch=6500)
+        X.eye(e, e + V3(-sin(yaw), -.07, -cos(yaw)) * 9, t, .02, roll=.04 * cos(p), torch=6500 * (1 - .93 * min(1, 5 * look_back * (1 - look_back))) * (1 - .6 * ease(t, 19.6, 20.1)))
         X.G.pose((-31, 0, 90.5), .1, "stun", t, gaze=0, glow=0)
         return dict(run=1)
     return f
@@ -600,7 +600,7 @@ def e4_10(X):
         u = t - 21.95
         if u < .55:
             X.G.pose((e.x, 0, e.z + 26 - 34 * u), 0, "chase", u, gaze=1)
-            X.eye(e, (-50, 5.8, 70), t, .03, torch=6000)
+            X.eye(e, (-50, 5.8, 70), t, .03, torch=6000 * min(1, ((26 - 34 * u) / 22) ** 2))
             return dict(gaze=1)
         return lunge(X, e, 0, PI, u - .55, i)
     return f

@@ -97,7 +97,7 @@ def card_frame(card, u, i, part):
 
 def frame(a):
     name, d, i, card = a; t = i / FPS
-    if t >= DUR[name] - 1e-6: return (np.clip(card_frame(card, t - DUR[name], i, name[2]), 0, 1) * 255).astype("u1").tobytes()
+    if i >= round(DUR[name] * FPS): return (np.clip(card_frame(card, max(0, t - DUR[name]), i, name[2]), 0, 1) * 255).astype("u1").tobytes()
     img, m = base(d, i)
     img = img * GAIN.get(name, {}).get(m["shot"], 1)
     x = P0.finish(grade(img, m, i, t), i)
