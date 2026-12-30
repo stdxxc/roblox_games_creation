@@ -124,9 +124,6 @@ function handlers.Flashed(who, at)
 	if who == plr or d < 40 then
 		UI.flash(who == plr and 1 or 0.4)
 	end
-	if who == plr then
-		UI.toast(T("The flash blinded him. Run!"), 4)
-	end
 end
 function handlers.Mark(id)
 	for _, m in Config.Marks do

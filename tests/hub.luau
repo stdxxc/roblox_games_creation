@@ -59,9 +59,9 @@ local time_, loops = 1000, {}
 ws.p.GetServerTimeNow = function() return time_ end
 
 local full = new("ScreenGui", { Name = "full", AbsoluteSize = roblox.Vector2.new(844, 390) })
-local FACES = { Scrawl = "Scrawl", Italic = "Italic", Slant = "Slant", Typed = "Typed", Label = "Label" }
+local FACES = { Scrawl = "Scrawl", Slant = "Slant", Typed = "Typed", Label = "Label" }
 local function make(class, props, parent)
-	local o = new(class, { BackgroundTransparency = (class == "TextLabel" or class == "TextButton") and 1 or 0, BackgroundColor3 = roblox.Color3.new(), TextColor3 = roblox.Color3.fromRGB(222, 214, 196), Visible = true, ZIndex = 1, Text = "", FontFace = "Italic0" })
+	local o = new(class, { BackgroundTransparency = (class == "TextLabel" or class == "TextButton") and 1 or 0, BackgroundColor3 = roblox.Color3.new(), TextColor3 = roblox.Color3.fromRGB(222, 214, 196), Visible = true, ZIndex = 1, Text = "", FontFace = "Plain" })
 	for k, v in props do o[k] = v end
 	o.Parent = parent or full
 	return o
@@ -98,7 +98,7 @@ end
 ---------------------------------------------------------------- раскладка: где что на экране
 local function rects() return Fake.rects(full) end
 local menu = rawget(full, "kids")[1]
-local WIDE = { Scrawl = 0.36, Label = 0.47, Typed = 0.6, Italic = 0.56, Italic0 = 0.56 } -- ширина буквы в долях размера
+local WIDE = { Scrawl = 0.36, Label = 0.57, Typed = 0.6, Plain = 0.55 } -- ширина буквы в долях размера
 local dir = process.args[1]
 local function hex(c) return string.format("#%02x%02x%02x", c.R * 255, c.G * 255, c.B * 255) end
 local function audit(name)
@@ -207,6 +207,8 @@ mods.Places = module("src/shared/Places.luau", { Vector3 = roblox.Vector3 })
 local shownNote, bookName, beat
 mods.UI.note = function(title) shownNote = title end
 mods.UI.closeNote = function() shownNote = nil end
+local pings = 0
+mods.UI.journalPing = function() pings += 1 end
 mods.UI.journal = function(label) bookName = label end
 local filled = false
 mods.Guide = { fill = function() filled = true end }
@@ -230,6 +232,7 @@ check(Journal.isOpen() and find("Побочные дела") == nil, "дневн
 audit("journal_hub")
 me:SetAttribute("InRun", true)
 for k, v in { Keys = 2, KeysTotal = 6, KeysHouse = 2, KeysYard = 1, KeysMaze = 1, Done = "Bell,Flowers", Scraps = 2, Burrows = 9, Marked = "50,4,-13;-130,3,-90;25,1,109" } do st:SetAttribute(k, v) end
+check(pings == 1, "ключи отметились на плане, а значок дневника не загорелся")
 beat()
 check(find("Вы здесь: Лабиринт") ~= nil, "дневник не знает, где игрок")
 audit("journal_garden")
@@ -286,7 +289,7 @@ do
 	end
 	local music = false
 	mods.Sounds.play, mods.Sounds.at, mods.Sounds.has = sound, sound, function(n) return music and Config.Sounds[n] ~= nil end
-	for _, f in { "toast", "place", "items", "flash", "mark" } do mods.UI[f] = function(...) seen[f] = { ... } end end
+	for _, f in { "event", "place", "items", "flash", "mark" } do mods.UI[f] = function(...) seen[f] = { ... } end end
 	services.Debris = { AddItem = function() end }
 	services.RunService = { Heartbeat = { Connect = function(_, f)
 		beat = f
@@ -318,7 +321,7 @@ do
 	st2:SetAttribute("Night", 1)
 	later(0, function() st2:SetAttribute("Phase", "Playing") end) -- в Roblox событие идёт своей нитью
 	go(2) check(seen.place and seen.place[1] == "Лабиринт", "название места не показано")
-	go(30) check(seen.toast == nil, "подсказка вылезла посреди игры")
+	go(30) check(seen.event == nil, "подсказка вылезла посреди игры")
 	G.handlers.Bell(V.new(-136, 4, -74)) G.handlers.Box(V.new(-26, 16, -9)) go(16)
 	check(heard.Key >= 30 and not heard.Toll, "колокол или шкатулка молчат без музыкального набора")
 	music, heard.Key = true, nil

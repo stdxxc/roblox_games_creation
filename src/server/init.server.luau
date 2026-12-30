@@ -695,7 +695,7 @@ function onCatch(plr: Player)
 	Net:FireClient(plr, "Caught", out, math.max(0, lives - 1), hid)
 	for _, other in inRun() do
 		if other ~= plr then
-			Net:FireClient(other, "Toast", out and "{name} stays in the garden" or "The Gardener caught {name}", { name = plr.DisplayName })
+			Net:FireClient(other, "Toast", out and "{name} stays in the garden" or "{name} was caught", { name = plr.DisplayName }, nil, "HeartGone")
 		end
 	end
 	local id = runId
@@ -729,7 +729,7 @@ local function escaped(plr: Player)
 	Net:FireClient(plr, "Escaped")
 	checkEnd()
 	if playing() then
-		tellRun("Toast", "{name} made it out. {n} seconds left.", { name = plr.DisplayName, n = Config.LastChance })
+		tellRun("Toast", "{name} made it out: {n} sec", { name = plr.DisplayName, n = Config.LastChance }, 6, "Gate")
 		local id = runId
 		task.delay(Config.LastChance, function()
 			if id == runId then
@@ -744,7 +744,7 @@ end
 local departing: { [Player]: boolean } = {}
 local function depart(list: { Player }, night: number, mode: string)
 	if RunService:IsStudio() then
-		Net:FireClient(list[1], "Toast", "The garden is taken. Wait until the run ends.")
+		Net:FireClient(list[1], "Toast", "The garden is busy")
 		return
 	end
 	local played = {}
@@ -752,7 +752,7 @@ local function depart(list: { Player }, night: number, mode: string)
 		departing[p] = true
 		played[tostring(p.UserId)] = Analytics.played(p)
 		Analytics.leftHub(p)
-		Net:FireClient(p, "Toast", "This garden is taken. Finding you another…", {}, 12)
+		Net:FireClient(p, "Toast", "Finding another garden…", {}, 12)
 	end
 	local opt = Instance.new("TeleportOptions")
 	opt.ShouldReserveServer = true
@@ -768,7 +768,7 @@ local function depart(list: { Player }, night: number, mode: string)
 			if departing[p] then
 				departing[p] = nil
 				if p.Parent == Players then
-					Net:FireClient(p, "Toast", "That didn't work. Please try again.")
+					Net:FireClient(p, "Toast", "That didn't work")
 				end
 			end
 		end

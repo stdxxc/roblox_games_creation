@@ -86,7 +86,7 @@ local function send(what: string, value: any?)
 	end
 end
 
-local title = text(20, 0, 400, 62, 58, "", { FontFace = FACES.Scrawl })
+local title = text(20, 0, 400, 62, 44, "", { FontFace = FACES.Label })
 -- своя пати: сколько мест и кого пускать
 local size = 0
 local less = button(430, 8, 54, 50, 34, "–", function()
@@ -107,7 +107,7 @@ local cards = {}
 for n = 0, 5 do
 	local x = 20 + n * (CW + GAP)
 	local b, edge = button(x, 74, CW, 168, 20, "", send("Night", n))
-	text(0, 6, CW, 78, 78, tostring(n), { TextXAlignment = "Center", FontFace = FACES.Scrawl }, b)
+	text(0, 6, CW, 78, 58, tostring(n), { TextXAlignment = "Center", FontFace = FACES.Label }, b)
 	local name = text(8, 84, CW - 16, 48, 19, Lang.of(Config.Nights[n].Name), { TextXAlignment = "Center" }, b)
 	local pips = {}
 	for i = 1, 5 do -- сложность ночи
@@ -115,9 +115,9 @@ for n = 0, 5 do
 	end
 	cards[n] = { b = b, edge = edge, name = name }
 end
-local about = text(22, 252, 640, 66, 20, "", { FontFace = FACES.Italic, TextYAlignment = "Top", LineHeight = 1.15 })
-local keysLine = text(690, 252, 290, 30, 21, "", { FontFace = FACES.Typed, TextXAlignment = "Right" })
-local livesLine = text(690, 284, 290, 30, 21, "", { FontFace = FACES.Typed, TextXAlignment = "Right" })
+local about = text(22, 252, 640, 66, 20, "", { TextYAlignment = "Top", LineHeight = 1.15 })
+local keysLine = text(690, 252, 290, 30, 21, "", { TextXAlignment = "Right" })
+local livesLine = text(690, 284, 290, 30, 21, "", { TextXAlignment = "Right" })
 -- места в отряде
 local slots = {}
 for i = 1, Config.Party.Max do
@@ -275,9 +275,7 @@ function HubView.start(state: Instance, act: RemoteEvent, touch: boolean)
 		canInvite = ok and can and State:GetAttribute("CanInvite") == true
 		refresh()
 	end)
-	help.Text = T(touch and "On-screen buttons: run, crouch, light."
-		or "Shift: run      C: crouch\nF: flashlight      E: interact"):gsub("\n", "      ")
-		.. "\n" .. T("To return to the gatehouse mid-run: Roblox menu, Reset Character.")
+	help.Text = T("To return to the gatehouse mid-run: Roblox menu, Reset Character.")
 	for _, s in (workspace :: any):WaitForChild("Map"):WaitForChild("KeySpots"):GetChildren() do
 		local z = s:GetAttribute("Zone")
 		room[z] = (room[z] or 0) + 1

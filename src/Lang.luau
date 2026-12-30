@@ -12,11 +12,9 @@ local Lang = {}
 local RU: { [string]: string } = {
 	-- экран загрузки
 	["LATE GATE"] = "ПОСЛЕДНЯЯ КАЛИТКА",
-	["He hears running anywhere, walking only up close."] = "Бег он слышит через весь сад. Шаг — только рядом.",
-	["Candles go out when he is near."] = "Свечи гаснут, когда он близко.",
-	["Turn a corner first. Then hide."] = "Сначала сверните за угол. Потом прячьтесь.",
-	["Gate past the maze. Keys everywhere."] = "Калитка за лабиринтом. Ключи — везде.",
-	["On the harder nights he looks inside wardrobes."] = "В трудные ночи он заглядывает в шкафы.",
+	["He hears you run"] = "Он слышит бег",
+	["Candles go out near him"] = "Рядом с ним гаснут свечи",
+	["Sometimes he checks the wardrobes"] = "Иногда он заглядывает в шкафы",
 
 	-- подсказки у предметов: сервер ставит английский текст, клиент переводит
 	["Open"] = "Открыть",
@@ -37,8 +35,6 @@ local RU: { [string]: string } = {
 	["Rusty Key"] = "Ржавый ключ",
 
 	-- игровая панель
-	["Run through the gate!"] = "Бегите через калитку!",
-	["Unlock the old gate behind the maze"] = "Откройте старую калитку за лабиринтом",
 	["No respawns left"] = "Возрождений не осталось",
 	["Shared respawns: {n}"] = "Возрождений на всех: {n}",
 	["Respawns: {n}"] = "Возрождений: {n}",
@@ -50,14 +46,14 @@ local RU: { [string]: string } = {
 	["Light"] = "Свет",
 
 	-- сообщения в забеге
-	["Watching through the eyes of {name}"] = "Вы смотрите глазами: {name}",
-	["Watching through the eyes of {name}. E to switch"] = "Вы смотрите глазами: {name}. E — другой",
-	["{name} found a key: {n} of {total}"] = "{name} находит ключ — {n} из {total}",
+	["Watching: {name}"] = "Глазами: {name}",
+	["Watching: {name}   [E]"] = "Глазами: {name}   [E]",
+	["{name} found a key"] = "{name} находит ключ",
 	["Keys still missing: {n}"] = "Не хватает ключей: {n}",
-	["The gate is open. He knows."] = "Калитка открыта. Он знает.",
+	["The gate is open"] = "Калитка открыта",
 	["{name} stays in the garden"] = "{name} остаётся в саду",
-	["The Gardener caught {name}"] = "Садовник поймал: {name}",
-	["{name} made it out. {n} seconds left."] = "{name} за калиткой. Осталось {n} секунд.",
+	["{name} was caught"] = "Пойман: {name}",
+	["{name} made it out: {n} sec"] = "{name} за калиткой: {n} с",
 
 	-- титры
 	["Night {n}. {night}"] = "Ночь {n}. {night}",
@@ -91,14 +87,12 @@ local RU: { [string]: string } = {
 	["Only friends of {name} can join this party."] = "В эту пати пускают только друзей игрока {name}.",
 	["Invite a Friend"] = "Позвать друга",
 	["Get out of the garden together"] = "Выберитесь из сада вместе",
-	["The garden is taken. Wait until the run ends."] = "Сад занят. Дождитесь, пока закончится забег.",
-	["This garden is taken. Finding you another…"] = "В этом саду уже кто-то есть. Ищем вам другой…",
-	["That didn't work. Please try again."] = "Не получилось. Попробуйте ещё раз.",
+	["The garden is busy"] = "Сад сейчас занят",
+	["Finding another garden…"] = "Ищем другой сад…",
+	["That didn't work"] = "Не получилось",
 	["Solo"] = "Соло",
 	["Party"] = "Пати",
 	["Waiting for the leader"] = "Ждём того, кто ведёт",
-	["On-screen buttons: run, crouch, light."] = "Кнопки на экране: бег, красться, свет.",
-	["Shift: run      C: crouch\nF: flashlight      E: interact"] = "Shift — бег      C — красться\nF — фонарик      E — взаимодействие",
 	["To return to the gatehouse mid-run: Roblox menu, Reset Character."] = "Вернуться в сторожку посреди забега: меню Roblox, кнопка Reset Character.",
 }
 Lang.RU = RU

@@ -31,6 +31,10 @@ ICONS = {
     "Check": '<path d="M11 34 L26 49 L53 16"/>',
     "Circle": f'<circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="6" {F}/>',
     "Star": '<path d="M32 7 L39.5 24 L58 26 L44 38 L48 57 L32 47 L16 57 L20 38 L6 26 L24.500 24 Z"/>',
+    # события
+    "Bell": f'<path d="M12 45 C18 39 17 32 18 26 C20 10 44 10 46 26 C47 32 46 39 52 45 Z M32 14 V8"/><circle cx="32" cy="53" r="4.5" {F}/>',
+    "Music": f'<path d="M24 47 V14 L50 9 V42 M24 24 L50 19"/><ellipse cx="17.5" cy="48" rx="7.5" ry="6" {F}/><ellipse cx="43.5" cy="43" rx="7.5" ry="6" {F}/>',
+    "Scarecrow": f'<circle cx="32" cy="21" r="6.5" {F}/><path d="M18 15 H46 M25 14 L27 6 H37 L39 14 M32 28 V59 M8 35 H56 M22 35 V48 H42 V35"/>',
     # обучение
     "Ear": '<path d="M17 28 C15 4 49 4 48 27 C47 38 38 38 38 48 C38 59 23 60 22 48 M26 28 C26 17 39 17 39 27 C39 34 31 33 31 41"/>',
     "Hide": f'<path d="M13 7 H51 V52 H13 Z M32 7 V52 M17 52 V58 M47 52 V58"/><circle cx="27" cy="31" r="2.600" {F}/><circle cx="37" cy="31" r="2.600" {F}/>',

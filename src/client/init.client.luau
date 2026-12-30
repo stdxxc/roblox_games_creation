@@ -294,7 +294,7 @@ local function nextMate()
 	local i = watched and table.find(list, watched) or 0
 	watched = list[(i or 0) % #list + 1]
 	local args = { name = (watched :: Player).DisplayName }
-	UI.caption((#list == 1 or touch) and T("Watching through the eyes of {name}", args) or T("Watching through the eyes of {name}. E to switch", args))
+	UI.caption((#list == 1 or touch) and T("Watching: {name}", args) or T("Watching: {name}   [E]", args))
 end
 local function stopWatching()
 	ghost(watched, 0)
@@ -443,11 +443,11 @@ local handlers: { [string]: (...any) -> () } = {
 	Prepare = prepare,
 	Hide = enterHide,
 	Unhide = unhide,
-	Toast = function(text, args, time)
+	Toast = function(text, args, time, icon)
 		if args and args.place then
 			args.place = T(args.place)
 		end
-		UI.toast(T(text, args), time)
+		UI.event(icon, T(text, args), time)
 	end,
 	Note = function(id)
 		ProximityPromptService.Enabled = false
@@ -460,7 +460,7 @@ local handlers: { [string]: (...any) -> () } = {
 		Sounds.at("Key", pos)
 		Sounds.play("Key", nil, 0.4)
 		if name ~= plr.DisplayName then -- о своём ключе говорит список задач
-			UI.toast(T("{name} found a key: {n} of {total}", { name = name, n = n, total = total }))
+			UI.event("Key", T("{name} found a key", { name = name }))
 		end
 		if n >= 2 then
 			task.delay(1.5, function()
@@ -471,7 +471,6 @@ local handlers: { [string]: (...any) -> () } = {
 	GateOpened = function()
 		Sounds.at("Unlock", (workspace :: any).Map.Gate.PromptPart.Position, 1.5)
 		Sounds.play("Alert", nil, 1)
-		UI.toast(T("The gate is open. He knows."), 5)
 		task.spawn(Weather.strike, true)
 	end,
 	Caught = function(out, left, hid)

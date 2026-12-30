@@ -17,7 +17,7 @@ local run = 0 -- номер забега: отложенное из прошло
 local night, began = 0, 0
 local peace = true
 local ITEMS: Folder
-local waits: { [Player]: { at: number, shown: boolean? } } = {} -- когда игроку в последний раз помогли
+local waits: { [Player]: { at: number } } = {} -- когда игроку в последний раз помогли
 local tally: { [Player]: { caught: number, filled: number, thrown: number } } = {}
 
 type Prop = { model: any, prompt: any, pos: Vector3 }
@@ -67,10 +67,7 @@ end
 ---------------------------------------------------------------- записки
 function Errands.read(plr: Player, id: number)
 	d.net:FireClient(plr, "Note", id)
-	local fresh, n, secret = Progress.note(plr, id)
-	if fresh then
-		d.net:FireClient(plr, "Toast", "New note in the journal: {n} of {total}", { n = n, total = #Config.Notes })
-	end
+	local _, n, secret = Progress.note(plr, id)
 	if n >= 8 then
 		mark(plr, "Reader")
 	end
@@ -170,7 +167,7 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		tell("Bell", p.pos)
 		later(0.6, function()
 			if noise(Vector3.new(p.pos.X, 0, p.pos.Z), Config.Errands.BellHear) then
-				tell("Toast", "The bell rings. He heads for the chapel.")
+				tell("Toast", "The bell is ringing", nil, nil, "Bell")
 				mark(plr, "Bell")
 			end
 		end)
@@ -181,7 +178,7 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		tell("Box", p.pos)
 		later(2, function()
 			if noise(p.pos - Vector3.new(0, 2.6, 0), Config.Errands.BoxHear) then
-				tell("Toast", "The box is playing. He will come to it.")
+				tell("Toast", "A music box plays", nil, nil, "Music")
 			end
 		end)
 	end,
@@ -198,7 +195,7 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		later(20, function()
 			d.state:SetAttribute("Point", nil)
 		end)
-		tell("Toast", "The scarecrow points at: {place}", { place = Places.at(at) or "the garden" }, 6)
+		tell("Toast", "Scarecrow: {place}", { place = Places.at(at) or "the garden" }, 6, "Scarecrow")
 		noise(Vector3.new(p.pos.X, 0, p.pos.Z), Config.Errands.ScarecrowHear)
 	end,
 	Flowers = function(plr, p)
@@ -214,10 +211,8 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		markAll("Flowers")
 		if Config.Nights[night].Respawns > 0 then
 			d.state:SetAttribute("Lives", d.state:GetAttribute("Lives") + 1)
-			tell("Toast", "You laid the flowers. One more respawn.", nil, 5)
 		else -- в ночь без возрождений награда другая
 			give(plr, "Flashes", Config.Items.MaxFlashes)
-			d.net:FireClient(plr, "Toast", "You laid the flowers. Someone left a flash for you.", nil, 5)
 		end
 	end,
 	Frame = function(plr, p)
@@ -233,7 +228,6 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		markAll("Portrait")
 		marked = d.keys:GetChildren()
 		showMarked()
-		tell("Toast", "The portrait is whole. The journal marks all keys.", nil, 6)
 		for i, note in Config.Notes do
 			if note.Title.en == "Back of the Portrait" then
 				Errands.read(plr, i)
@@ -245,7 +239,9 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		done("Well")
 		paint(p.model, "Bucket", 0)
 		local got = night >= Config.Items.From and give(plr, "Flashes", Config.Items.MaxFlashes)
-		d.net:FireClient(plr, "Toast", got and "The bucket held a flash. It will save you once." or "The bucket is empty.", nil, 5)
+		if not got then
+			d.net:FireClient(plr, "Toast", "The bucket is empty")
+		end
 		for i, n in Config.Notes do
 			if n.Title.en == "Bottle from the Well" and night >= (n.Night or 0) then
 				Errands.read(plr, i)
@@ -311,14 +307,6 @@ local function shuffled(folder: any): { Vector3 }
 end
 local function layItems(count: number)
 	local I = Config.Items
-	local tips: { [Player]: { [string]: boolean } } = {}
-	local function tip(plr: Player, text: string)
-		tips[plr] = tips[plr] or {}
-		if not tips[plr][text] then
-			tips[plr][text] = true
-			d.net:FireClient(plr, "Toast", text, nil, 5)
-		end
-	end
 	if night >= I.From then
 		local spots = shuffled(Extras.ItemSpots)
 		local bottles = I.Bottles + I.PerFriend * math.max(0, count - 1)
@@ -329,10 +317,9 @@ local function layItems(count: number)
 			end
 			item(flash and "Flash" or "Bottle", at, "Take", flash and "Magnesium Flash" or "Bottle", function(plr)
 				if not give(plr, flash and "Flashes" or "Bottles", flash and I.MaxFlashes or I.MaxBottles) then
-					d.net:FireClient(plr, "Toast", "You can carry no more.")
+					d.net:FireClient(plr, "Toast", "Can't carry more")
 					return false
 				end
-				tip(plr, flash and "The flash will save you once if he grabs you." or "A bottle: throw it, he goes to the noise.")
 				return true
 			end)
 		end
@@ -425,7 +412,6 @@ local function fill(plr: Player, b: any)
 	local n = #Errands.burrows()
 	d.state:SetAttribute("Burrows", n)
 	tell("Filled", b.pos)
-	d.net:FireClient(plr, "Toast", "Burrow filled. He cannot come out here.")
 	local t = tally[plr]
 	if t then
 		t.filled += 1
@@ -455,10 +441,6 @@ local function moths(plr: Player, w: any)
 		end
 	end
 	d.net:FireClient(plr, "Moths", points)
-	if not w.shown then
-		w.shown = true
-		d.net:FireClient(plr, "Toast", k and "Follow the moths. They know where the keys are." or "Follow the moths to the old gate.", nil, 6)
-	end
 end
 
 ---------------------------------------------------------------- забег

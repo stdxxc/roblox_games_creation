@@ -104,11 +104,9 @@ local Lang = {}
 local RU: { [string]: string } = {
 	-- экран загрузки
 	["LATE GATE"] = "ПОСЛЕДНЯЯ КАЛИТКА",
-	["He hears running anywhere, walking only up close."] = "Бег он слышит через весь сад. Шаг — только рядом.",
-	["Candles go out when he is near."] = "Свечи гаснут, когда он близко.",
-	["Turn a corner first. Then hide."] = "Сначала сверните за угол. Потом прячьтесь.",
-	["Gate past the maze. Keys everywhere."] = "Калитка за лабиринтом. Ключи — везде.",
-	["On the harder nights he looks inside wardrobes."] = "В трудные ночи он заглядывает в шкафы.",
+	["He hears you run"] = "Он слышит бег",
+	["Candles go out near him"] = "Рядом с ним гаснут свечи",
+	["Sometimes he checks the wardrobes"] = "Иногда он заглядывает в шкафы",
 
 	-- подсказки у предметов: сервер ставит английский текст, клиент переводит
 	["Open"] = "Открыть",
@@ -129,8 +127,6 @@ local RU: { [string]: string } = {
 	["Rusty Key"] = "Ржавый ключ",
 
 	-- игровая панель
-	["Run through the gate!"] = "Бегите через калитку!",
-	["Unlock the old gate behind the maze"] = "Откройте старую калитку за лабиринтом",
 	["No respawns left"] = "Возрождений не осталось",
 	["Shared respawns: {n}"] = "Возрождений на всех: {n}",
 	["Respawns: {n}"] = "Возрождений: {n}",
@@ -142,14 +138,14 @@ local RU: { [string]: string } = {
 	["Light"] = "Свет",
 
 	-- сообщения в забеге
-	["Watching through the eyes of {name}"] = "Вы смотрите глазами: {name}",
-	["Watching through the eyes of {name}. E to switch"] = "Вы смотрите глазами: {name}. E — другой",
-	["{name} found a key: {n} of {total}"] = "{name} находит ключ — {n} из {total}",
+	["Watching: {name}"] = "Глазами: {name}",
+	["Watching: {name}   [E]"] = "Глазами: {name}   [E]",
+	["{name} found a key"] = "{name} находит ключ",
 	["Keys still missing: {n}"] = "Не хватает ключей: {n}",
-	["The gate is open. He knows."] = "Калитка открыта. Он знает.",
+	["The gate is open"] = "Калитка открыта",
 	["{name} stays in the garden"] = "{name} остаётся в саду",
-	["The Gardener caught {name}"] = "Садовник поймал: {name}",
-	["{name} made it out. {n} seconds left."] = "{name} за калиткой. Осталось {n} секунд.",
+	["{name} was caught"] = "Пойман: {name}",
+	["{name} made it out: {n} sec"] = "{name} за калиткой: {n} с",
 
 	-- титры
 	["Night {n}. {night}"] = "Ночь {n}. {night}",
@@ -183,14 +179,12 @@ local RU: { [string]: string } = {
 	["Only friends of {name} can join this party."] = "В эту пати пускают только друзей игрока {name}.",
 	["Invite a Friend"] = "Позвать друга",
 	["Get out of the garden together"] = "Выберитесь из сада вместе",
-	["The garden is taken. Wait until the run ends."] = "Сад занят. Дождитесь, пока закончится забег.",
-	["This garden is taken. Finding you another…"] = "В этом саду уже кто-то есть. Ищем вам другой…",
-	["That didn't work. Please try again."] = "Не получилось. Попробуйте ещё раз.",
+	["The garden is busy"] = "Сад сейчас занят",
+	["Finding another garden…"] = "Ищем другой сад…",
+	["That didn't work"] = "Не получилось",
 	["Solo"] = "Соло",
 	["Party"] = "Пати",
 	["Waiting for the leader"] = "Ждём того, кто ведёт",
-	["On-screen buttons: run, crouch, light."] = "Кнопки на экране: бег, красться, свет.",
-	["Shift: run      C: crouch\nF: flashlight      E: interact"] = "Shift — бег      C — красться\nF — фонарик      E — взаимодействие",
 	["To return to the gatehouse mid-run: Roblox menu, Reset Character."] = "Вернуться в сторожку посреди забега: меню Roblox, кнопка Reset Character.",
 }
 Lang.RU = RU
@@ -273,11 +267,9 @@ local T = Lang.t
 local plr = Players.LocalPlayer
 local PAPER, DIM = Color3.fromRGB(222, 214, 196), Color3.fromRGB(150, 144, 130)
 local TIPS = {
-	T("He hears running anywhere, walking only up close."),
-	T("Candles go out when he is near."),
-	T("Turn a corner first. Then hide."),
-	T("Gate past the maze. Keys everywhere."),
-	T("On the harder nights he looks inside wardrobes."),
+	T("He hears you run"),
+	T("Candles go out near him"),
+	T("Sometimes he checks the wardrobes"),
 }
 
 local gui = Instance.new("ScreenGui")
@@ -289,7 +281,7 @@ back.Parent = gui
 local function label(y: number, h: number, size: number, color: Color3, text: string): TextLabel
 	local l = Instance.new("TextLabel")
 	l.AnchorPoint, l.Position, l.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, y), UDim2.fromScale(0.9, h)
-	l.BackgroundTransparency, l.Font, l.TextColor3, l.TextSize, l.TextWrapped = 1, Enum.Font.Merriweather, color, size, true
+	l.BackgroundTransparency, l.Font, l.TextColor3, l.TextSize, l.TextWrapped = 1, Enum.Font.Ubuntu, color, size, true
 	l.Text = text
 	l.AutoLocalize = Lang.auto
 	l.Parent = back
@@ -300,8 +292,7 @@ title.TextScaled = true
 local limit = Instance.new("UITextSizeConstraint")
 limit.MaxTextSize = 54
 limit.Parent = title
-local tip = label(0.62, 0.08, 19, DIM, TIPS[math.random(#TIPS)])
-tip.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Regular, Enum.FontStyle.Italic)
+local tip = label(0.62, 0.08, 16, DIM, TIPS[math.random(#TIPS)])
 local line = Instance.new("Frame")
 line.AnchorPoint, line.Position, line.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.52), UDim2.new(0.5, 0, 0, 2)
 line.BackgroundColor3, line.BackgroundTransparency, line.BorderSizePixel = PAPER, 0.85, 0
@@ -3589,8 +3580,11 @@ return {
 		Check = { 256, 256 },
 		Circle = { 384, 256 },
 		Star = { 512, 256 },
-		Ear = { 640, 256 },
-		Hide = { 768, 256 },
+		Bell = { 640, 256 },
+		Music = { 768, 256 },
+		Scarecrow = { 896, 256 },
+		Ear = { 0, 384 },
+		Hide = { 128, 384 },
 	},
 }
 ]]></string>
@@ -4808,40 +4802,25 @@ return {
 	["Journal"] = "Дневник",
 
 	-- сообщения
-	["Follow the moths. They know where the keys are."] = "Идите за мотыльками. Они знают, где ключи.",
-	["Follow the moths to the old gate."] = "Идите за мотыльками к старой калитке.",
-	["The bell rings. He heads for the chapel."] = "Колокол звонит. Он идёт к часовне.",
-	["The box is playing. He will come to it."] = "Шкатулка играет. Он придёт послушать.",
-	["The scarecrow points at: {place}"] = "Пугало показывает: {place}",
-	["You laid the flowers. One more respawn."] = "Цветы лежат на могиле. Плюс одно возрождение.",
-	["You laid the flowers. Someone left a flash for you."] = "Цветы лежат на могиле. Кто-то оставил вам вспышку.",
-	["The portrait is whole. The journal marks all keys."] = "Портрет собран. Все ключи отмечены в дневнике.",
-	["The bucket held a flash. It will save you once."] = "В ведре была вспышка. Один раз она вас спасёт.",
-	["The bucket is empty."] = "Ведро пустое.",
-	["A bottle: throw it, he goes to the noise."] = "Бутылка: бросьте её, и он пойдёт на шум.",
-	["The flash will save you once if he grabs you."] = "Вспышка один раз спасёт, если он вас схватит.",
-	["You can carry no more."] = "Больше не унести.",
-	["The flash blinded him. Run!"] = "Вспышка его ослепила. Бегите!",
-	["Burrow filled. He cannot come out here."] = "Нора засыпана. Здесь он уже не вылезет.",
-	["New note in the journal: {n} of {total}"] = "Запись в дневнике: {n} из {total}",
+	["The bell is ringing"] = "Звонит колокол",
+	["A music box plays"] = "Играет шкатулка",
+	["Scarecrow: {place}"] = "Пугало: {place}",
+	["The bucket is empty"] = "Ведро пустое",
+	["Can't carry more"] = "Больше не унести",
 	["Achievement"] = "Достижение",
 
 	-- список задач
-	["Step into a circle to begin the night"] = "Встаньте в круг, чтобы начать ночь",
-	["Flowers for the fresh grave"] = "Цветы — на свежую могилу",
-	["Portrait scraps: {n} / {total}"] = "Обрывки портрета: {n} / {total}",
-	["Keys are marked in the journal"] = "Ключи отмечены в дневнике",
+	["Flowers"] = "Цветы",
+	["Scraps: {n} / {total}"] = "Обрывки: {n} / {total}",
 
 	-- обучение
-	["How to survive the night"] = "Как пережить ночь",
 	["How to Play"] = "Как играть",
 	["Got it"] = "Понятно",
 	["Interact"] = "Действие",
-	["Find the keys and unlock the old gate behind the maze."] = "Найдите ключи и откройте старую калитку за лабиринтом.",
-	["The Gardener hears running anywhere, walking only up close."] = "Садовник слышит бег через весь сад, а шаг — только рядом.",
-	["If he chases you, turn a corner and hide: a wardrobe, a barrel, a thick bush."] = "Погнался — сверните за угол и спрячьтесь: в шкаф, в бочку, в густой куст.",
-	["Hearts are respawns. A party shares them."] = "Сердечки — это возрождения. В пати они общие.",
-	["The journal has a garden plan and tasks. Read it in hiding too."] = "В дневнике — план сада и дела. Читать его можно и в укрытии.",
+	["The keys open the gate"] = "Ключи открывают калитку",
+	["You can hide from him"] = "От него можно спрятаться",
+	["Respawns, shared by a party"] = "Возрождения, в пати общие",
+	["Garden plan and notes"] = "План сада и записки",
 
 	-- дневник
 	["Garden"] = "Сад",
@@ -4850,16 +4829,9 @@ return {
 	["Close the journal"] = "Закрыть дневник",
 	["Keys"] = "Ключи",
 	["Things to do"] = "Дела в саду",
-	["Things to do appear once you are in the garden."] = "Дела появятся, когда вы окажетесь в саду.",
 	["You are here"] = "Вы здесь",
 	["Key"] = "Ключ",
-	["Lay white flowers from the greenhouse on the fresh grave: a respawn"] = "Отнести белые цветы из теплицы на свежую могилу: возрождение",
-	["Gather the torn portrait for the gallery: {n} of {total}. Shows every key"] = "Собрать порванный портрет для портретной: {n} из {total}. Покажет все ключи",
-	["Turn the scarecrow in the garden beds: points at a key"] = "Повернуть пугало в огороде: покажет, где ключ",
-	["Haul up the bucket from the well"] = "Поднять ведро из колодца",
-	["Ring the chapel bell: he will go there"] = "Позвонить в колокол часовни: он уйдёт туда",
-	["Wind up the nursery music box: he will go there"] = "Завести шкатулку в детской: он уйдёт туда",
-	["Fill in his burrows: {n}"] = "Засыпать его норы: {n}",
+	["Burrows: {n}"] = "Норы: {n}",
 	["Found: {n} of {total}"] = "Найдено: {n} из {total}",
 	["Not found yet"] = "Ещё не найдена",
 	["Hidden"] = "Спрятана",
@@ -5575,7 +5547,7 @@ function onCatch(plr: Player)
 	Net:FireClient(plr, "Caught", out, math.max(0, lives - 1), hid)
 	for _, other in inRun() do
 		if other ~= plr then
-			Net:FireClient(other, "Toast", out and "{name} stays in the garden" or "The Gardener caught {name}", { name = plr.DisplayName })
+			Net:FireClient(other, "Toast", out and "{name} stays in the garden" or "{name} was caught", { name = plr.DisplayName }, nil, "HeartGone")
 		end
 	end
 	local id = runId
@@ -5609,7 +5581,7 @@ local function escaped(plr: Player)
 	Net:FireClient(plr, "Escaped")
 	checkEnd()
 	if playing() then
-		tellRun("Toast", "{name} made it out. {n} seconds left.", { name = plr.DisplayName, n = Config.LastChance })
+		tellRun("Toast", "{name} made it out: {n} sec", { name = plr.DisplayName, n = Config.LastChance }, 6, "Gate")
 		local id = runId
 		task.delay(Config.LastChance, function()
 			if id == runId then
@@ -5624,7 +5596,7 @@ end
 local departing: { [Player]: boolean } = {}
 local function depart(list: { Player }, night: number, mode: string)
 	if RunService:IsStudio() then
-		Net:FireClient(list[1], "Toast", "The garden is taken. Wait until the run ends.")
+		Net:FireClient(list[1], "Toast", "The garden is busy")
 		return
 	end
 	local played = {}
@@ -5632,7 +5604,7 @@ local function depart(list: { Player }, night: number, mode: string)
 		departing[p] = true
 		played[tostring(p.UserId)] = Analytics.played(p)
 		Analytics.leftHub(p)
-		Net:FireClient(p, "Toast", "This garden is taken. Finding you another…", {}, 12)
+		Net:FireClient(p, "Toast", "Finding another garden…", {}, 12)
 	end
 	local opt = Instance.new("TeleportOptions")
 	opt.ShouldReserveServer = true
@@ -5648,7 +5620,7 @@ local function depart(list: { Player }, night: number, mode: string)
 			if departing[p] then
 				departing[p] = nil
 				if p.Parent == Players then
-					Net:FireClient(p, "Toast", "That didn't work. Please try again.")
+					Net:FireClient(p, "Toast", "That didn't work")
 				end
 			end
 		end
@@ -5999,7 +5971,7 @@ local run = 0 -- номер забега: отложенное из прошло
 local night, began = 0, 0
 local peace = true
 local ITEMS: Folder
-local waits: { [Player]: { at: number, shown: boolean? } } = {} -- когда игроку в последний раз помогли
+local waits: { [Player]: { at: number } } = {} -- когда игроку в последний раз помогли
 local tally: { [Player]: { caught: number, filled: number, thrown: number } } = {}
 
 type Prop = { model: any, prompt: any, pos: Vector3 }
@@ -6049,10 +6021,7 @@ end
 ---------------------------------------------------------------- записки
 function Errands.read(plr: Player, id: number)
 	d.net:FireClient(plr, "Note", id)
-	local fresh, n, secret = Progress.note(plr, id)
-	if fresh then
-		d.net:FireClient(plr, "Toast", "New note in the journal: {n} of {total}", { n = n, total = #Config.Notes })
-	end
+	local _, n, secret = Progress.note(plr, id)
 	if n >= 8 then
 		mark(plr, "Reader")
 	end
@@ -6152,7 +6121,7 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		tell("Bell", p.pos)
 		later(0.6, function()
 			if noise(Vector3.new(p.pos.X, 0, p.pos.Z), Config.Errands.BellHear) then
-				tell("Toast", "The bell rings. He heads for the chapel.")
+				tell("Toast", "The bell is ringing", nil, nil, "Bell")
 				mark(plr, "Bell")
 			end
 		end)
@@ -6163,7 +6132,7 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		tell("Box", p.pos)
 		later(2, function()
 			if noise(p.pos - Vector3.new(0, 2.6, 0), Config.Errands.BoxHear) then
-				tell("Toast", "The box is playing. He will come to it.")
+				tell("Toast", "A music box plays", nil, nil, "Music")
 			end
 		end)
 	end,
@@ -6180,7 +6149,7 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		later(20, function()
 			d.state:SetAttribute("Point", nil)
 		end)
-		tell("Toast", "The scarecrow points at: {place}", { place = Places.at(at) or "the garden" }, 6)
+		tell("Toast", "Scarecrow: {place}", { place = Places.at(at) or "the garden" }, 6, "Scarecrow")
 		noise(Vector3.new(p.pos.X, 0, p.pos.Z), Config.Errands.ScarecrowHear)
 	end,
 	Flowers = function(plr, p)
@@ -6196,10 +6165,8 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		markAll("Flowers")
 		if Config.Nights[night].Respawns > 0 then
 			d.state:SetAttribute("Lives", d.state:GetAttribute("Lives") + 1)
-			tell("Toast", "You laid the flowers. One more respawn.", nil, 5)
 		else -- в ночь без возрождений награда другая
 			give(plr, "Flashes", Config.Items.MaxFlashes)
-			d.net:FireClient(plr, "Toast", "You laid the flowers. Someone left a flash for you.", nil, 5)
 		end
 	end,
 	Frame = function(plr, p)
@@ -6215,7 +6182,6 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		markAll("Portrait")
 		marked = d.keys:GetChildren()
 		showMarked()
-		tell("Toast", "The portrait is whole. The journal marks all keys.", nil, 6)
 		for i, note in Config.Notes do
 			if note.Title.en == "Back of the Portrait" then
 				Errands.read(plr, i)
@@ -6227,7 +6193,9 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		done("Well")
 		paint(p.model, "Bucket", 0)
 		local got = night >= Config.Items.From and give(plr, "Flashes", Config.Items.MaxFlashes)
-		d.net:FireClient(plr, "Toast", got and "The bucket held a flash. It will save you once." or "The bucket is empty.", nil, 5)
+		if not got then
+			d.net:FireClient(plr, "Toast", "The bucket is empty")
+		end
 		for i, n in Config.Notes do
 			if n.Title.en == "Bottle from the Well" and night >= (n.Night or 0) then
 				Errands.read(plr, i)
@@ -6293,14 +6261,6 @@ local function shuffled(folder: any): { Vector3 }
 end
 local function layItems(count: number)
 	local I = Config.Items
-	local tips: { [Player]: { [string]: boolean } } = {}
-	local function tip(plr: Player, text: string)
-		tips[plr] = tips[plr] or {}
-		if not tips[plr][text] then
-			tips[plr][text] = true
-			d.net:FireClient(plr, "Toast", text, nil, 5)
-		end
-	end
 	if night >= I.From then
 		local spots = shuffled(Extras.ItemSpots)
 		local bottles = I.Bottles + I.PerFriend * math.max(0, count - 1)
@@ -6311,10 +6271,9 @@ local function layItems(count: number)
 			end
 			item(flash and "Flash" or "Bottle", at, "Take", flash and "Magnesium Flash" or "Bottle", function(plr)
 				if not give(plr, flash and "Flashes" or "Bottles", flash and I.MaxFlashes or I.MaxBottles) then
-					d.net:FireClient(plr, "Toast", "You can carry no more.")
+					d.net:FireClient(plr, "Toast", "Can't carry more")
 					return false
 				end
-				tip(plr, flash and "The flash will save you once if he grabs you." or "A bottle: throw it, he goes to the noise.")
 				return true
 			end)
 		end
@@ -6407,7 +6366,6 @@ local function fill(plr: Player, b: any)
 	local n = #Errands.burrows()
 	d.state:SetAttribute("Burrows", n)
 	tell("Filled", b.pos)
-	d.net:FireClient(plr, "Toast", "Burrow filled. He cannot come out here.")
 	local t = tally[plr]
 	if t then
 		t.filled += 1
@@ -6437,10 +6395,6 @@ local function moths(plr: Player, w: any)
 		end
 	end
 	d.net:FireClient(plr, "Moths", points)
-	if not w.shown then
-		w.shown = true
-		d.net:FireClient(plr, "Toast", k and "Follow the moths. They know where the keys are." or "Follow the moths to the old gate.", nil, 6)
-	end
 end
 
 ---------------------------------------------------------------- забег
@@ -8178,7 +8132,7 @@ local function nextMate()
 	local i = watched and table.find(list, watched) or 0
 	watched = list[(i or 0) % #list + 1]
 	local args = { name = (watched :: Player).DisplayName }
-	UI.caption((#list == 1 or touch) and T("Watching through the eyes of {name}", args) or T("Watching through the eyes of {name}. E to switch", args))
+	UI.caption((#list == 1 or touch) and T("Watching: {name}", args) or T("Watching: {name}   [E]", args))
 end
 local function stopWatching()
 	ghost(watched, 0)
@@ -8327,11 +8281,11 @@ local handlers: { [string]: (...any) -> () } = {
 	Prepare = prepare,
 	Hide = enterHide,
 	Unhide = unhide,
-	Toast = function(text, args, time)
+	Toast = function(text, args, time, icon)
 		if args and args.place then
 			args.place = T(args.place)
 		end
-		UI.toast(T(text, args), time)
+		UI.event(icon, T(text, args), time)
 	end,
 	Note = function(id)
 		ProximityPromptService.Enabled = false
@@ -8344,7 +8298,7 @@ local handlers: { [string]: (...any) -> () } = {
 		Sounds.at("Key", pos)
 		Sounds.play("Key", nil, 0.4)
 		if name ~= plr.DisplayName then -- о своём ключе говорит список задач
-			UI.toast(T("{name} found a key: {n} of {total}", { name = name, n = n, total = total }))
+			UI.event("Key", T("{name} found a key", { name = name }))
 		end
 		if n >= 2 then
 			task.delay(1.5, function()
@@ -8355,7 +8309,6 @@ local handlers: { [string]: (...any) -> () } = {
 	GateOpened = function()
 		Sounds.at("Unlock", (workspace :: any).Map.Gate.PromptPart.Position, 1.5)
 		Sounds.play("Alert", nil, 1)
-		UI.toast(T("The gate is open. He knows."), 5)
 		task.spawn(Weather.strike, true)
 	end,
 	Caught = function(out, left, hid)
@@ -9048,9 +9001,6 @@ function handlers.Flashed(who, at)
 	local d = (workspace.CurrentCamera.CFrame.Position - at).Magnitude
 	if who == plr or d < 40 then
 		UI.flash(who == plr and 1 or 0.4)
-	end
-	if who == plr then
-		UI.toast(T("The flash blinded him. Run!"), 4)
 	end
 end
 function handlers.Mark(id)
@@ -10134,33 +10084,34 @@ local T = Lang.t
 
 local Guide = {}
 local make = UI.make
-local W, H = 780, 440
+local W, H = 600, 370
 local LINES = {
-	{ "Key", "Find the keys and unlock the old gate behind the maze." },
-	{ "Ear", "The Gardener hears running anywhere, walking only up close." },
-	{ "Hide", "If he chases you, turn a corner and hide: a wardrobe, a barrel, a thick bush." },
-	{ "Heart", "Hearts are respawns. A party shares them." },
-	{ "Journal", "The journal has a garden plan and tasks. Read it in hiding too." },
+	{ "Key", "The keys open the gate" },
+	{ "Ear", "He hears you run" },
+	{ "Hide", "You can hide from him" },
+	{ "Heart", "Respawns, shared by a party" },
+	{ "Journal", "Garden plan and notes" },
 }
 local KEYS = { { "Run", "Shift" }, { "Crouch", "C" }, { "Light", "F" }, { "Throw", "Q" }, { "Journal", "J" }, { "Hand", "E" } }
+local STEP = 38 -- между строками
 local NAMES = { Run = "Run", Crouch = "Crouch", Light = "Light", Throw = "Throw", Journal = "Journal", Hand = "Interact" }
 
 -- строки и кнопки управления; w — ширина места под них
 function Guide.fill(parent: Instance, x: number, y: number, w: number, touch: boolean, z: number)
 	for i, q in LINES do
-		local at = y + (i - 1) * 46
-		UI.icon(q[1], { Position = UDim2.fromOffset(x, at + 5), Size = UDim2.fromOffset(32, 32), ImageColor3 = q[1] == "Heart" and Color3.fromRGB(190, 58, 48) or Color3.fromRGB(222, 214, 196), ImageTransparency = 0.1, ZIndex = z }, parent)
-		make("TextLabel", { Position = UDim2.fromOffset(x + 52, at), Size = UDim2.fromOffset(w - 52, 42), TextSize = 17, Text = T(q[2]), TextXAlignment = "Left", TextWrapped = true, TextStrokeTransparency = 1, ZIndex = z }, parent)
+		local at = y + (i - 1) * STEP
+		UI.icon(q[1], { Position = UDim2.fromOffset(x, at + 4), Size = UDim2.fromOffset(26, 26), ImageColor3 = q[1] == "Heart" and Color3.fromRGB(190, 58, 48) or Color3.fromRGB(222, 214, 196), ImageTransparency = 0.1, ZIndex = z }, parent)
+		make("TextLabel", { Position = UDim2.fromOffset(x + 44, at), Size = UDim2.fromOffset(w - 44, 34), TextSize = 16, Text = T(q[2]), TextXAlignment = "Left", TextWrapped = true, TextStrokeTransparency = 1, ZIndex = z }, parent)
 	end
 	local step = w / #KEYS
 	for i, q in KEYS do
-		local b = UI.round("Frame", 46, { Position = UDim2.fromOffset(x + (i - 0.5) * step, y + #LINES * 46 + 32), ZIndex = z }, parent)
+		local b = UI.round("Frame", 46, { Position = UDim2.fromOffset(x + (i - 0.5) * step, y + #LINES * STEP + 32), ZIndex = z }, parent)
 		if touch then
 			UI.icon(q[1], { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.58, 0.58), ImageTransparency = 0.15, ZIndex = z + 1 }, b)
 		else
 			make("TextLabel", { Size = UDim2.fromScale(1, 1), TextSize = q[2] == "Shift" and 15 or 20, FontFace = UI.FACES.Label, Text = q[2], TextStrokeTransparency = 1, ZIndex = z + 1 }, b)
 		end
-		make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x + (i - 0.5) * step, y + #LINES * 46 + 58), Size = UDim2.fromOffset(step, 22), TextSize = 16, TextColor3 = Color3.fromRGB(150, 144, 130), Text = T(NAMES[q[1]]), TextStrokeTransparency = 1, ZIndex = z }, parent)
+		make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x + (i - 0.5) * step, y + #LINES * STEP + 58), Size = UDim2.fromOffset(step, 22), TextSize = 14, TextColor3 = Color3.fromRGB(150, 144, 130), Text = T(NAMES[q[1]]), TextStrokeTransparency = 1, ZIndex = z }, parent)
 	end
 end
 
@@ -10177,14 +10128,14 @@ function Guide.open(touch: boolean, onClose: () -> ())
 	local scale = make("UIScale", {}, sheet)
 	local function fit()
 		local v = UI.full.AbsoluteSize
-		scale.Scale = math.clamp(math.min((v.X - 110) / W, (v.Y - 14) / H), 0.3, 1.3)
+		scale.Scale = math.clamp(math.min((v.X - 130) / W, (v.Y - 14) / H), 0.3, 1.3)
 	end
 	local c = UI.full:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
-	make("TextLabel", { Size = UDim2.fromOffset(W, 40), TextSize = 28, Text = T("How to survive the night"), TextStrokeTransparency = 1, ZIndex = 15 }, sheet)
-	Guide.fill(sheet, 0, 54, W, touch, 15)
+	make("TextLabel", { Size = UDim2.fromOffset(W, 40), TextSize = 22, FontFace = UI.FACES.Label, Text = T("How to Play"), TextStrokeTransparency = 1, ZIndex = 15 }, sheet)
+	Guide.fill(sheet, 0, 48, W, touch, 15)
 	local ok = make("TextButton", {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(W / 2, H), Size = UDim2.fromOffset(220, 46), TextSize = 20, FontFace = UI.FACES.Label, Text = T("Got it"), TextStrokeTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(W / 2, H), Size = UDim2.fromOffset(180, 40), TextSize = 17, FontFace = UI.FACES.Label, Text = T("Got it"), TextStrokeTransparency = 1,
 		BackgroundColor3 = UI.RED, BackgroundTransparency = 0.15, AutoButtonColor = false, ZIndex = 15,
 	}, sheet)
 	make("UICorner", { CornerRadius = UDim.new(1, 0) }, ok)
@@ -10405,7 +10356,7 @@ local function send(what: string, value: any?)
 	end
 end
 
-local title = text(20, 0, 400, 62, 58, "", { FontFace = FACES.Scrawl })
+local title = text(20, 0, 400, 62, 44, "", { FontFace = FACES.Label })
 -- своя пати: сколько мест и кого пускать
 local size = 0
 local less = button(430, 8, 54, 50, 34, "–", function()
@@ -10426,7 +10377,7 @@ local cards = {}
 for n = 0, 5 do
 	local x = 20 + n * (CW + GAP)
 	local b, edge = button(x, 74, CW, 168, 20, "", send("Night", n))
-	text(0, 6, CW, 78, 78, tostring(n), { TextXAlignment = "Center", FontFace = FACES.Scrawl }, b)
+	text(0, 6, CW, 78, 58, tostring(n), { TextXAlignment = "Center", FontFace = FACES.Label }, b)
 	local name = text(8, 84, CW - 16, 48, 19, Lang.of(Config.Nights[n].Name), { TextXAlignment = "Center" }, b)
 	local pips = {}
 	for i = 1, 5 do -- сложность ночи
@@ -10434,9 +10385,9 @@ for n = 0, 5 do
 	end
 	cards[n] = { b = b, edge = edge, name = name }
 end
-local about = text(22, 252, 640, 66, 20, "", { FontFace = FACES.Italic, TextYAlignment = "Top", LineHeight = 1.15 })
-local keysLine = text(690, 252, 290, 30, 21, "", { FontFace = FACES.Typed, TextXAlignment = "Right" })
-local livesLine = text(690, 284, 290, 30, 21, "", { FontFace = FACES.Typed, TextXAlignment = "Right" })
+local about = text(22, 252, 640, 66, 20, "", { TextYAlignment = "Top", LineHeight = 1.15 })
+local keysLine = text(690, 252, 290, 30, 21, "", { TextXAlignment = "Right" })
+local livesLine = text(690, 284, 290, 30, 21, "", { TextXAlignment = "Right" })
 -- места в отряде
 local slots = {}
 for i = 1, Config.Party.Max do
@@ -10594,9 +10545,7 @@ function HubView.start(state: Instance, act: RemoteEvent, touch: boolean)
 		canInvite = ok and can and State:GetAttribute("CanInvite") == true
 		refresh()
 	end)
-	help.Text = T(touch and "On-screen buttons: run, crouch, light."
-		or "Shift: run      C: crouch\nF: flashlight      E: interact"):gsub("\n", "      ")
-		.. "\n" .. T("To return to the gatehouse mid-run: Roblox menu, Reset Character.")
+	help.Text = T("To return to the gatehouse mid-run: Roblox menu, Reset Character.")
 	for _, s in (workspace :: any):WaitForChild("Map"):WaitForChild("KeySpots"):GetChildren() do
 		local z = s:GetAttribute("Zone")
 		room[z] = (room[z] or 0) + 1
@@ -10754,23 +10703,23 @@ local function room(a: any, name: boolean)
 end
 local rings = {}
 local here = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Color3.fromRGB(232, 190, 96), Rotation = 45, ZIndex = 9 }, plan)
-local floorText = text(550, 0, 430, 26, 17, "", { TextColor3 = DIM, FontFace = FACES.Italic }, plan)
-local keysText = text(550, 26, 430, 56, 17, "", { FontFace = FACES.Typed, TextYAlignment = "Top" }, plan)
-text(550, 84, 430, 34, 24, T("Things to do"), nil, plan)
+local floorText = text(550, 0, 430, 26, 17, "", { TextColor3 = DIM }, plan)
+local keysText = text(550, 26, 430, 56, 17, "", { TextYAlignment = "Top" }, plan)
+local errandsHead = text(550, 84, 430, 34, 22, T("Things to do"), nil, plan)
 local errands = {}
 for i = 1, 7 do
 	errands[i] = {
-		dot = make("Frame", { Position = UDim2.fromOffset(554, 134 + (i - 1) * 48), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = PAPER, Rotation = 45, ZIndex = 7 }, plan),
-		line = text(580, 118 + (i - 1) * 48, 410, 44, 17, "", nil, plan),
+		dot = make("Frame", { Position = UDim2.fromOffset(554, 136 + (i - 1) * 38), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = PAPER, Rotation = 45, ZIndex = 7 }, plan),
+		line = text(580, 124 + (i - 1) * 38, 410, 34, 17, "", nil, plan),
 	}
 end
 local LIST = {
-	{ "Flowers", "Lay white flowers from the greenhouse on the fresh grave: a respawn" },
-	{ "Portrait", "Gather the torn portrait for the gallery: {n} of {total}. Shows every key" },
-	{ "Scarecrow", "Turn the scarecrow in the garden beds: points at a key" },
-	{ "Well", "Haul up the bucket from the well" },
-	{ "Bell", "Ring the chapel bell: he will go there" },
-	{ "Box", "Wind up the nursery music box: he will go there" },
+	{ "Flowers", "White Flowers" },
+	{ "Portrait", "Scraps: {n} / {total}" },
+	{ "Scarecrow", "Scarecrow" },
+	{ "Well", "Old Well" },
+	{ "Bell", "Chapel Bell" },
+	{ "Box", "Music Box" },
 }
 local function drawGarden()
 	local on = plr:GetAttribute("InRun") == true
@@ -10780,16 +10729,17 @@ local function drawGarden()
 	end
 	keysText.Text = on and T("Keys: {n}", { n = `{State:GetAttribute("Keys")} / {State:GetAttribute("KeysTotal")}` }) .. "\n"
 		.. T("House: {house}   Grounds: {yard}   Maze: {maze}", { house = State:GetAttribute("KeysHouse") or 0, yard = State:GetAttribute("KeysYard") or 0, maze = State:GetAttribute("KeysMaze") or 0 }) or ""
+	errandsHead.Visible = on
 	for i, q in errands do
 		local e = LIST[i]
 		local burrows = State:GetAttribute("Burrows") or 0
 		q.dot.Visible, q.line.Visible = on and (e ~= nil or burrows > 0), true
 		if not on then
-			q.line.Text = i == 1 and T("Things to do appear once you are in the garden.") or ""
+			q.line.Text = ""
 		elseif e then
 			q.line.Text = T(e[2], { n = State:GetAttribute("Scraps") or 0, total = Config.Errands.Pieces })
 		else
-			q.line.Text = burrows > 0 and T("Fill in his burrows: {n}", { n = burrows }) or ""
+			q.line.Text = burrows > 0 and T("Burrows: {n}", { n = burrows }) or ""
 		end
 		local ready = on and e and done[e[1]]
 		q.line.TextTransparency, q.dot.BackgroundTransparency = ready and 0.6 or 0, ready and 0.6 or 0
@@ -10832,7 +10782,7 @@ local function track()
 end
 
 ---------------------------------------------------------------- записки
-local noteHead = text(12, 0, 700, 28, 19, "", { TextColor3 = DIM, FontFace = FACES.Italic }, pages.Notes)
+local noteHead = text(12, 0, 700, 28, 19, "", { TextColor3 = DIM }, pages.Notes)
 local noteButtons = {}
 for i, n in Config.Notes do
 	local col, row = (i - 1) % 3, (i - 1) // 3
@@ -10860,7 +10810,7 @@ local function drawNotes()
 end
 
 ---------------------------------------------------------------- достижения
-local markHead = text(12, 0, 700, 28, 19, "", { TextColor3 = DIM, FontFace = FACES.Italic }, pages.Achievements)
+local markHead = text(12, 0, 700, 28, 19, "", { TextColor3 = DIM }, pages.Achievements)
 local cards = {}
 for i, m in Config.Marks do
 	local col, row = (i - 1) % 3, (i - 1) // 3
@@ -10940,6 +10890,17 @@ function Journal.start(state: Instance, can: () -> boolean, touch: boolean)
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.J, Enum.KeyCode.DPadUp)
+	-- прибавилась записка или пометка на плане: загорается значок дневника
+	plr:GetAttributeChangedSignal("Found"):Connect(function()
+		if plr:GetAttribute("InRun") then
+			UI.journalPing()
+		end
+	end)
+	State:GetAttributeChangedSignal("Marked"):Connect(function()
+		if (State:GetAttribute("Marked") or "") ~= "" then
+			UI.journalPing()
+		end
+	end)
 	State.AttributeChanged:Connect(Journal.refresh)
 	plr.AttributeChanged:Connect(Journal.refresh)
 	UI.full:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -11611,7 +11572,7 @@ return Steps
         <Item class="ModuleScript" referent="131">
           <Properties>
             <string name="Name">Tasks</string>
-            <string name="Source"><![CDATA[-- Список задач справа вверху: главная цель и только те дела, которые уже начаты. Все дела разом — в дневнике.
+            <string name="Source"><![CDATA[-- Список справа вверху: ключи и только те дела, которые уже начаты. Одни названия и счёт: куда идти и зачем, игрок поймёт сам.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config")) :: any
@@ -11628,7 +11589,7 @@ local burrows = false -- норы попадают в список, когда �
 
 function Tasks.list(): { UI.Row }
 	if not plr:GetAttribute("InRun") then
-		return { { id = "Hub", icon = "Circle", text = T("Step into a circle to begin the night") } }
+		return {}
 	end
 	local get = function(k: string): any
 		return State:GetAttribute(k)
@@ -11640,9 +11601,7 @@ function Tasks.list(): { UI.Row }
 	local keys, total = get("Keys") or 0, get("KeysTotal") or 0
 	local out: { UI.Row } = {}
 	if get("GateOpen") then
-		table.insert(out, { id = "Main", icon = "Gate", text = T("Run through the gate!"), hot = true })
-	elseif total > 0 and keys >= total then
-		table.insert(out, { id = "Main", icon = "Gate", text = T("Unlock the old gate behind the maze") })
+		table.insert(out, { id = "Main", icon = "Gate", text = T("The gate is open"), hot = true })
 	else
 		table.insert(out, { id = "Main", icon = "Key", text = T("Keys: {n}", { n = `{keys} / {total}` }) })
 	end
@@ -11653,14 +11612,11 @@ function Tasks.list(): { UI.Row }
 		end
 	end
 	local scraps = get("Scraps") or 0
-	errand("Flowers", "Flower", get("Flowers") == true, T("Flowers for the fresh grave"))
-	errand("Portrait", "Frame", scraps > 0, T("Portrait scraps: {n} / {total}", { n = scraps, total = Config.Errands.Pieces }))
-	if (get("Marked") or "") ~= "" and keys < total then
-		table.insert(out, { id = "Marked", icon = "Journal", text = T("Keys are marked in the journal") })
-	end
+	errand("Flowers", "Flower", get("Flowers") == true, T("Flowers"))
+	errand("Portrait", "Frame", scraps > 0, T("Scraps: {n} / {total}", { n = scraps, total = Config.Errands.Pieces }))
 	local open = get("Burrows") or 0
 	if burrows and open > 0 then
-		table.insert(out, { id = "Burrows", icon = "Burrow", text = T("Fill in his burrows: {n}", { n = open }) })
+		table.insert(out, { id = "Burrows", icon = "Burrow", text = T("Burrows: {n}", { n = open }) })
 	end
 	return out
 end
@@ -11852,17 +11808,17 @@ local Icons = require(Shared:WaitForChild("Icons")) :: any
 local T = Lang.t
 
 local UI = {}
-local FONT = Enum.Font.Merriweather
+local FONT = Enum.Font.Ubuntu -- ближе всего к Verdana из тех, что есть в Roblox; Verdana в нём нет
 -- Берём только шрифты, в которых есть русские буквы; остальные Roblox молча подменяет.
 local function face(name: string, weight: Enum.FontWeight?, italic: boolean?): Font
 	return Font.new(`rbxasset://fonts/families/{name}.json`, weight or Enum.FontWeight.Regular, italic and Enum.FontStyle.Italic or Enum.FontStyle.Normal)
 end
 local FACES = {
-	Scrawl = face("AmaticSC", Enum.FontWeight.Bold), -- от руки: мел, спешка, крупные титры
-	Italic = face("Merriweather", nil, true), -- дневник, пояснения
+	Scrawl = face("AmaticSC", Enum.FontWeight.Bold), -- от руки: мел на вывесках, записки впопыхах
+	Diary = face("Merriweather", nil, true), -- страница дневника
 	Slant = face("Ubuntu", nil, true), -- обрывок страницы
-	Typed = face("RobotoMono"), -- учёт: журнал Садовника, цифры
-	Label = face("Oswald"), -- кнопки
+	Typed = face("RobotoMono"), -- учёт: журнал Садовника
+	Label = face("Ubuntu", Enum.FontWeight.Medium), -- кнопки, цифры, титры; остальной текст — FONT
 }
 UI.FACES = FACES
 local PAPER, DIM, RED = Color3.fromRGB(222, 214, 196), Color3.fromRGB(150, 144, 130), Color3.fromRGB(150, 28, 24)
@@ -11929,6 +11885,8 @@ function UI.danger(k: number)
 end
 
 ---------------------------------------------------------------- значки и круглые кнопки: один вид у джойстика, кнопок и подсказок
+local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local SMALL = TOUCH and 12 or 14 -- кегль всех мелких подписей поверх игры
 local NIGHT, HEART, AMBER = Color3.fromRGB(16, 14, 13), Color3.fromRGB(172, 50, 42), Color3.fromRGB(232, 190, 96)
 function UI.icon(name: string, props: { [string]: any }, parent: Instance?): any
 	local i = make("ImageLabel", { BackgroundTransparency = 1, Image = Config.Icons, ImageRectSize = Vector2.new(Icons.Cell, Icons.Cell), ImageColor3 = PAPER }, parent)
@@ -12036,7 +11994,7 @@ function UI.stamina(k: number)
 end
 -- название места: мелко, у нижнего края; появляется и тает
 local place = make("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(0.34, 0, 0, 20), TextSize = 16, FontFace = FACES.Italic, Text = "",
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(0.34, 0, 0, 18), TextSize = SMALL + 1, Text = "",
 	TextTransparency = 1, TextStrokeTransparency = 1, ZIndex = 2,
 }, hud)
 local placeId = 0
@@ -12053,47 +12011,31 @@ function UI.place(name: string)
 end
 -- строка у нижнего края, пока смотрите глазами напарника; nil — убрать
 local caption = make("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(0.66, 0, 0, 20), TextSize = 15, FontFace = FACES.Italic, TextTransparency = 0.15, Text = "", ZIndex = 2,
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(0.66, 0, 0, 18), TextSize = SMALL + 1, TextTransparency = 0.15, Text = "", ZIndex = 2,
 })
 function UI.caption(text: string?)
 	caption.Text = text or ""
 end
 
----------------------------------------------------------------- справа вверху: задачи, под ними события
-local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local SIDE, SMALL, ROWS = TOUCH and 244 or 300, TOUCH and 13 or 16, TOUCH and 3 or 6 -- на телефоне ниже начинаются кнопки
-local side = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, SIDE, 1, -14), BackgroundTransparency = 1, ZIndex = 2 })
-local function linesOf(text: string, size: number, width: number): number
-	return math.max(1, math.ceil((utf8.len(text) or #text) * size * 0.56 / width))
-end
+---------------------------------------------------------------- справа вверху: что сейчас в деле. Только название и счёт, без пояснений
+local SIDE = TOUCH and 180 or 220
+local side = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.fromOffset(SIDE, 120), BackgroundTransparency = 1, ZIndex = 2 })
 export type Row = { id: string, icon: string, text: string, hot: boolean?, done: boolean? }
 local rows, was = {}, {} :: { [string]: string }
-for i = 1, ROWS do
+for i = 1, 4 do -- первая строка — главная, чуть крупнее
+	local size = i == 1 and SMALL + 3 or SMALL
+	local y = i == 1 and 0 or SMALL + 14 + (i - 2) * (SMALL + 8)
 	rows[i] = {
-		icon = UI.icon("Key", { AnchorPoint = Vector2.new(1, 0), Visible = false, ZIndex = 2 }, side),
-		line = make("TextLabel", { TextXAlignment = "Right", TextYAlignment = "Top", TextWrapped = true, Text = "", ZIndex = 2 }, side),
+		icon = UI.icon("Key", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, y), Size = UDim2.fromOffset(size + 4, size + 4), Visible = false, ZIndex = 2 }, side),
+		line = make("TextLabel", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(SIDE - 27, size + 4), TextSize = size, TextXAlignment = "Right", Text = "", ZIndex = 2 }, side),
 	}
 end
-local feed: { any } = {}
-local feedTop = 0
-local function drawFeed()
-	local y = feedTop
-	for _, q in feed do
-		q.Position = UDim2.fromOffset(0, y)
-		y += q.Size.Y.Offset + 4
-	end
-end
--- первая строка — главная цель, крупнее; остальные помельче
 function UI.tasks(list: { Row })
-	local y, now = 0, {}
+	local now = {}
 	for i, r in rows do
 		local q = list[i]
 		r.icon.Visible, r.line.Visible = q ~= nil, q ~= nil
 		if q then
-			local size = i == 1 and SMALL + 4 or SMALL
-			local h = linesOf(q.text, size, SIDE - 28) * (size + 4)
-			r.icon.Position, r.icon.Size = UDim2.new(1, 0, 0, y), UDim2.fromOffset(size + 4, size + 4)
-			r.line.Position, r.line.Size, r.line.TextSize = UDim2.fromOffset(0, y), UDim2.fromOffset(SIDE - 28, h), size
 			r.line.Text = q.text
 			UI.setIcon(r.icon, q.done and "Check" or q.icon)
 			local color = q.hot and Color3.fromRGB(226, 92, 70) or (i == 1 and PAPER or Color3.fromRGB(196, 188, 170))
@@ -12107,63 +12049,83 @@ function UI.tasks(list: { Row })
 				r.line.TextColor3, r.icon.ImageColor3 = color, color
 			end
 			now[q.id] = q.text .. tostring(q.done)
-			y += h + (i == 1 and 7 or 4)
 		end
 	end
 	was = now
-	feedTop = y + 8
-	drawFeed()
 end
--- событие: строка под задачами, сама гаснет; больше двух сразу не бывает
-function UI.toast(text: string, time: number?)
-	for i, q in feed do
-		if q.Text == text then
-			table.remove(feed, i)
-			q:Destroy()
+
+---------------------------------------------------------------- у верхнего края: события. Говорим, что случилось, а не что с этим делать
+local says: { any } = {}
+local prizeShown = false -- карточка достижения занимает то же место, события тогда встают под неё
+local function drawSays()
+	for i, q in says do
+		q.f.Position = UDim2.new(0.5, 0, 0, (prizeShown and 48 or 10) + (i - 1) * (SMALL + 6))
+	end
+end
+local function unsay(q: any)
+	local i = table.find(says, q)
+	if i then
+		table.remove(says, i)
+		q.f:Destroy()
+		drawSays()
+	end
+end
+function UI.event(icon: string?, text: string, time: number?)
+	for _, q in says do
+		if q.text == text then
+			unsay(q)
 			break
 		end
 	end
-	if #feed >= 2 then
-		(table.remove(feed, 1) :: any):Destroy()
+	if #says >= 2 then
+		unsay(says[1])
 	end
-	local q = make("TextLabel", {
-		Size = UDim2.fromOffset(SIDE, linesOf(text, SMALL, SIDE) * (SMALL + 4)), TextSize = SMALL, FontFace = FACES.Italic, TextXAlignment = "Right", TextYAlignment = "Top", TextWrapped = true,
-		TextTransparency = 1, TextStrokeTransparency = 1, Text = text, ZIndex = 2,
-	}, side)
-	table.insert(feed, q)
-	drawFeed()
-	tween(q, 0.3, { TextTransparency = 0, TextStrokeTransparency = 0.6 })
-	task.delay(math.max(time or 0, 5), function()
-		tween(q, 0.8, { TextTransparency = 1, TextStrokeTransparency = 1 })
-		task.wait(0.8)
-		local i = table.find(feed, q)
+	local from = icon and SMALL + 9 or 0
+	local w = from + math.ceil((utf8.len(text) or #text) * SMALL * 0.6)
+	local f = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(w, SMALL + 4), BackgroundTransparency = 1, ZIndex = 2 })
+	local l = make("TextLabel", { Position = UDim2.fromOffset(from, 0), Size = UDim2.fromOffset(w - from, SMALL + 4), TextSize = SMALL, TextXAlignment = icon and "Left" or "Center", TextTransparency = 1, TextStrokeTransparency = 1, Text = text, ZIndex = 2 }, f)
+	local i = icon and UI.icon(icon, { Size = UDim2.fromOffset(SMALL + 4, SMALL + 4), ImageColor3 = AMBER, ImageTransparency = 1, ZIndex = 2 }, f)
+	local function fade(t: number, to: number)
+		tween(l, t, { TextTransparency = to, TextStrokeTransparency = math.max(to, 0.65) })
 		if i then
-			table.remove(feed, i)
-			q:Destroy()
-			drawFeed()
+			tween(i, t, { ImageTransparency = to })
 		end
+	end
+	local q = { f = f, text = text }
+	table.insert(says, q)
+	drawSays()
+	fade(0.3, 0.05)
+	task.delay(time or 4, function()
+		fade(0.8, 1)
+		task.wait(0.8)
+		unsay(q)
 	end)
 end
 
 ---------------------------------------------------------------- дневник: круглая кнопка слева вверху, под значками Roblox
 local book = UI.round("TextButton", 48, { Position = UDim2.fromOffset(38, 84), Visible = false, ZIndex = 5 })
-UI.icon("Journal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.56, 0.56), ImageTransparency = 0.25, ZIndex = 6 }, book)
+local bookIcon = UI.icon("Journal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.56, 0.56), ImageTransparency = 0.25, ZIndex = 6 }, book)
 local bookKey = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(30, 16), TextSize = 13, FontFace = FACES.Label, TextColor3 = DIM, Text = "", ZIndex = 5 }, book)
 function UI.journal(key: string, act: () -> ())
 	bookKey.Text, book.Visible = key, true
 	book.Activated:Connect(act)
 end
+-- в дневнике прибавилось: значок ненадолго загорается, слов не нужно
+function UI.journalPing()
+	bookIcon.ImageColor3, bookIcon.ImageTransparency = AMBER, 0
+	tween(bookIcon, 3, { ImageColor3 = PAPER, ImageTransparency = 0.25 })
+end
 -- достижение: узкая карточка у верхнего края; несколько подряд показываются по очереди
 local prize = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -70), Size = UDim2.fromOffset(250, 46), BackgroundColor3 = NIGHT, BackgroundTransparency = 0.25, Visible = false, ZIndex = 6,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -70), Size = UDim2.fromOffset(230, 38), BackgroundColor3 = NIGHT, BackgroundTransparency = 0.25, Visible = false, ZIndex = 6,
 })
-make("UICorner", { CornerRadius = UDim.new(0, 23) }, prize)
+make("UICorner", { CornerRadius = UDim.new(0, 19) }, prize)
 make("UIStroke", { Color = PAPER, Transparency = 0.7, Thickness = 1.5 }, prize)
-UI.icon("Star", { Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(24, 24), ImageColor3 = AMBER, ZIndex = 7 }, prize)
+UI.icon("Star", { Position = UDim2.fromOffset(12, 9), Size = UDim2.fromOffset(20, 20), ImageColor3 = AMBER, ZIndex = 7 }, prize)
 local function prizeLine(y: number, h: number, size: number, color: Color3): any
-	return make("TextLabel", { Position = UDim2.fromOffset(46, y), Size = UDim2.new(1, -58, 0, h), TextSize = size, TextColor3 = color, TextXAlignment = "Left", TextStrokeTransparency = 1, Text = "", ZIndex = 7 }, prize)
+	return make("TextLabel", { Position = UDim2.fromOffset(42, y), Size = UDim2.new(1, -54, 0, h), TextSize = size, TextColor3 = color, TextXAlignment = "Left", TextStrokeTransparency = 1, Text = "", ZIndex = 7 }, prize)
 end
-local prizeTop, prizeName = prizeLine(5, 14, 12, DIM), prizeLine(19, 21, 16, PAPER)
+local prizeTop, prizeName = prizeLine(4, 13, 10, DIM), prizeLine(17, 17, 13, PAPER)
 local prizes, showing = {}, false
 function UI.mark(top: string, name: string)
 	table.insert(prizes, { top, name })
@@ -12175,13 +12137,15 @@ function UI.mark(top: string, name: string)
 		while #prizes > 0 do
 			local q = table.remove(prizes, 1) :: { string }
 			prizeTop.Text, prizeName.Text = q[1], q[2]
-			prize.Visible = true
-			tween(prize, 0.5, { Position = UDim2.new(0.5, 0, 0, 8) })
+			prize.Visible, prizeShown = true, true
+			drawSays()
+			tween(prize, 0.5, { Position = UDim2.new(0.5, 0, 0, 6) })
 			task.wait(4)
 			tween(prize, 0.5, { Position = UDim2.new(0.5, 0, 0, -70) })
 			task.wait(0.6)
 		end
-		showing, prize.Visible = false, false
+		showing, prizeShown, prize.Visible = false, false, false
+		drawSays()
 	end)
 end
 
@@ -12268,7 +12232,7 @@ local noteTitle = make("TextLabel", { Size = UDim2.new(1, 0, 0, 34), TextColor3 
 -- у каждой записки свой почерк, бумага и наклон
 local LOOKS: { [string]: any } = {
 	Hand = { face = FACES.Scrawl, size = 38, paper = Color3.fromRGB(186, 172, 136), ink = Color3.fromRGB(40, 30, 30), tilt = -1.6 },
-	Diary = { face = FACES.Italic, size = 24, paper = Color3.fromRGB(196, 178, 150), ink = Color3.fromRGB(58, 34, 44), tilt = 0.6 },
+	Diary = { face = FACES.Diary, size = 24, paper = Color3.fromRGB(196, 178, 150), ink = Color3.fromRGB(58, 34, 44), tilt = 0.6 },
 	Scrap = { face = FACES.Slant, size = 27, paper = Color3.fromRGB(168, 160, 138), ink = Color3.fromRGB(36, 40, 56), tilt = 2.4 },
 	Carved = { face = FACES.Scrawl, size = 64, paper = Color3.fromRGB(38, 27, 22), ink = Color3.fromRGB(150, 34, 26), tilt = -0.8 },
 	Log = { face = FACES.Typed, size = 21, paper = Color3.fromRGB(160, 158, 128), ink = Color3.fromRGB(34, 44, 34), tilt = 0 },
@@ -12309,7 +12273,7 @@ local title = make("TextLabel", {
 }, full)
 local titleSize = make("UITextSizeConstraint", { MaxTextSize = 58 }, title)
 local sub = make("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.86, 0.4), TextSize = 20, FontFace = FACES.Italic, TextColor3 = DIM, TextWrapped = true,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.86, 0.4), TextSize = 20, TextColor3 = DIM, TextWrapped = true,
 	TextYAlignment = "Top", LineHeight = 1.35, Text = "", ZIndex = 21,
 }, full)
 local cardLives = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 21 }, full)
@@ -12323,7 +12287,6 @@ end
 function UI.card(head: string, text: string, color: Color3?)
 	title.Text, sub.Text = head, text
 	title.TextColor3 = color or PAPER
-	title.FontFace = color == RED and FACES.Scrawl or Font.fromEnum(FONT) -- плохие вести нацарапаны
 	titleSize.MaxTextSize = color == RED and 92 or 58
 	title.TextTransparency, sub.TextTransparency = 1, 1
 	title.TextStrokeTransparency, sub.TextStrokeTransparency = 1, 1

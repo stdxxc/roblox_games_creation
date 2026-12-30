@@ -95,23 +95,23 @@ local function room(a: any, name: boolean)
 end
 local rings = {}
 local here = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Color3.fromRGB(232, 190, 96), Rotation = 45, ZIndex = 9 }, plan)
-local floorText = text(550, 0, 430, 26, 17, "", { TextColor3 = DIM, FontFace = FACES.Italic }, plan)
-local keysText = text(550, 26, 430, 56, 17, "", { FontFace = FACES.Typed, TextYAlignment = "Top" }, plan)
-text(550, 84, 430, 34, 24, T("Things to do"), nil, plan)
+local floorText = text(550, 0, 430, 26, 17, "", { TextColor3 = DIM }, plan)
+local keysText = text(550, 26, 430, 56, 17, "", { TextYAlignment = "Top" }, plan)
+local errandsHead = text(550, 84, 430, 34, 22, T("Things to do"), nil, plan)
 local errands = {}
 for i = 1, 7 do
 	errands[i] = {
-		dot = make("Frame", { Position = UDim2.fromOffset(554, 134 + (i - 1) * 48), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = PAPER, Rotation = 45, ZIndex = 7 }, plan),
-		line = text(580, 118 + (i - 1) * 48, 410, 44, 17, "", nil, plan),
+		dot = make("Frame", { Position = UDim2.fromOffset(554, 136 + (i - 1) * 38), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = PAPER, Rotation = 45, ZIndex = 7 }, plan),
+		line = text(580, 124 + (i - 1) * 38, 410, 34, 17, "", nil, plan),
 	}
 end
 local LIST = {
-	{ "Flowers", "Lay white flowers from the greenhouse on the fresh grave: a respawn" },
-	{ "Portrait", "Gather the torn portrait for the gallery: {n} of {total}. Shows every key" },
-	{ "Scarecrow", "Turn the scarecrow in the garden beds: points at a key" },
-	{ "Well", "Haul up the bucket from the well" },
-	{ "Bell", "Ring the chapel bell: he will go there" },
-	{ "Box", "Wind up the nursery music box: he will go there" },
+	{ "Flowers", "White Flowers" },
+	{ "Portrait", "Scraps: {n} / {total}" },
+	{ "Scarecrow", "Scarecrow" },
+	{ "Well", "Old Well" },
+	{ "Bell", "Chapel Bell" },
+	{ "Box", "Music Box" },
 }
 local function drawGarden()
 	local on = plr:GetAttribute("InRun") == true
@@ -121,16 +121,17 @@ local function drawGarden()
 	end
 	keysText.Text = on and T("Keys: {n}", { n = `{State:GetAttribute("Keys")} / {State:GetAttribute("KeysTotal")}` }) .. "\n"
 		.. T("House: {house}   Grounds: {yard}   Maze: {maze}", { house = State:GetAttribute("KeysHouse") or 0, yard = State:GetAttribute("KeysYard") or 0, maze = State:GetAttribute("KeysMaze") or 0 }) or ""
+	errandsHead.Visible = on
 	for i, q in errands do
 		local e = LIST[i]
 		local burrows = State:GetAttribute("Burrows") or 0
 		q.dot.Visible, q.line.Visible = on and (e ~= nil or burrows > 0), true
 		if not on then
-			q.line.Text = i == 1 and T("Things to do appear once you are in the garden.") or ""
+			q.line.Text = ""
 		elseif e then
 			q.line.Text = T(e[2], { n = State:GetAttribute("Scraps") or 0, total = Config.Errands.Pieces })
 		else
-			q.line.Text = burrows > 0 and T("Fill in his burrows: {n}", { n = burrows }) or ""
+			q.line.Text = burrows > 0 and T("Burrows: {n}", { n = burrows }) or ""
 		end
 		local ready = on and e and done[e[1]]
 		q.line.TextTransparency, q.dot.BackgroundTransparency = ready and 0.6 or 0, ready and 0.6 or 0
@@ -173,7 +174,7 @@ local function track()
 end
 
 ---------------------------------------------------------------- записки
-local noteHead = text(12, 0, 700, 28, 19, "", { TextColor3 = DIM, FontFace = FACES.Italic }, pages.Notes)
+local noteHead = text(12, 0, 700, 28, 19, "", { TextColor3 = DIM }, pages.Notes)
 local noteButtons = {}
 for i, n in Config.Notes do
 	local col, row = (i - 1) % 3, (i - 1) // 3
@@ -201,7 +202,7 @@ local function drawNotes()
 end
 
 ---------------------------------------------------------------- достижения
-local markHead = text(12, 0, 700, 28, 19, "", { TextColor3 = DIM, FontFace = FACES.Italic }, pages.Achievements)
+local markHead = text(12, 0, 700, 28, 19, "", { TextColor3 = DIM }, pages.Achievements)
 local cards = {}
 for i, m in Config.Marks do
 	local col, row = (i - 1) % 3, (i - 1) // 3
@@ -281,6 +282,17 @@ function Journal.start(state: Instance, can: () -> boolean, touch: boolean)
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.J, Enum.KeyCode.DPadUp)
+	-- прибавилась записка или пометка на плане: загорается значок дневника
+	plr:GetAttributeChangedSignal("Found"):Connect(function()
+		if plr:GetAttribute("InRun") then
+			UI.journalPing()
+		end
+	end)
+	State:GetAttributeChangedSignal("Marked"):Connect(function()
+		if (State:GetAttribute("Marked") or "") ~= "" then
+			UI.journalPing()
+		end
+	end)
 	State.AttributeChanged:Connect(Journal.refresh)
 	plr.AttributeChanged:Connect(Journal.refresh)
 	UI.full:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)

@@ -66,7 +66,7 @@ end
 
 -- экраны: размер, отступы под вырез слева-справа и снизу
 local SCREENS = { phone = { 844, 390, 59, 21 }, small = { 667, 375, 0, 0 }, tablet = { 1024, 768, 0, 0 }, pc = { 1920, 1080, 0, 0 } }
-local WIDE = { AmaticSC = 0.36, Oswald = 0.47, RobotoMono = 0.6, Merriweather = 0.56, Ubuntu = 0.5 }
+local WIDE = { AmaticSC = 0.36, RobotoMono = 0.6, Merriweather = 0.6, Ubuntu = 0.55 }
 local dir = process.args[1]
 local function hex(c) return string.format("#%02x%02x%02x", math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255)) end
 local function measure(w, screen, name)
@@ -81,7 +81,7 @@ local function measure(w, screen, name)
 			if safe then r.x += s[3] end
 			r.layer = layer
 			table.insert(all, r)
-			table.insert(dump, { layer = layer, x = r.x, y = r.y, w = r.w, h = r.h, bg = hex(o.BackgroundColor3), bt = o.BackgroundTransparency, text = o.Text, size = (o.TextSize or 0) * r.k, font = o.FontFace or "Merriweather", color = hex(o.TextColor3), tt = o.TextTransparency or 0,
+			table.insert(dump, { layer = layer, x = r.x, y = r.y, w = r.w, h = r.h, bg = hex(o.BackgroundColor3), bt = o.BackgroundTransparency, text = o.Text, size = (o.TextSize or 0) * r.k, font = o.FontFace or "Ubuntu", color = hex(o.TextColor3), tt = o.TextTransparency or 0,
 				ax = o.TextXAlignment or "Center", ay = o.TextYAlignment or "Center", z = o.ZIndex, round = r.round, edge = r.edge and { hex(r.edge[1]), r.edge[2] or 0, r.edge[3] * r.k } or nil,
 				icon = o.ImageRectOffset and { o.ImageRectOffset.X, o.ImageRectOffset.Y, hex(o.ImageColor3), o.ImageTransparency or 0 } or nil })
 		end
@@ -96,7 +96,7 @@ end
 local function tight(r) -- у надписи место занимает текст, а не вся рамка
 	local o = r.o
 	if not (o.Text and o.Text ~= "" and o.TextSize) then return r.x, r.y, r.w, r.h end
-	local tw = math.min(r.w, utf8.len(o.Text) * o.TextSize * r.k * (WIDE[o.FontFace] or 0.56))
+	local tw = math.min(r.w, utf8.len(o.Text) * o.TextSize * r.k * (WIDE[o.FontFace] or 0.55))
 	return o.TextXAlignment == "Left" and r.x or o.TextXAlignment == "Right" and r.x + r.w - tw or r.x + (r.w - tw) / 2, r.y, tw, r.h
 end
 local function audit(w, screen, name, open)
@@ -109,7 +109,7 @@ local function audit(w, screen, name, open)
 		check(x >= -1 and y >= -1 and x + a <= s[1] + 1 and y + b <= s[2] + 1, what .. " вылез за экран")
 		check(open or not (x < s[1] * 0.61 and x + a > s[1] * 0.39 and y < s[2] * 0.82 and y + b > s[2] * 0.22), what .. " закрывает середину")
 		if r.o.Text and r.o.Text ~= "" then
-			local lines = math.ceil(utf8.len(r.o.Text) * r.o.TextSize * (WIDE[r.o.FontFace] or 0.56) / r.w)
+			local lines = math.ceil(utf8.len(r.o.Text) * r.o.TextSize * (WIDE[r.o.FontFace] or 0.55) / r.w)
 			check(lines * r.o.TextSize * 1.15 <= r.h * 1.1, what .. " не помещается")
 		end
 		for j = i + 1, #list do
@@ -143,31 +143,32 @@ for _, k in KINDS do for _, locale in { "ru-ru", "en-us" } do
 	if touch then w.Touch.start(acts, function() table.insert(sent, "stop") end) end
 	local function show(mode, on) if touch then w.Touch.show(mode, on or {}) end end
 	show("walk", {})
-	local hub = audit(w, screen, tag .. "hub")
-	local seen = false
-	for _, r in hub do seen = seen or r.o.Visible and r.o.Text == T("Step into a circle to begin the night") end
-	check(seen, "в сторожке нет задачи")
+	audit(w, screen, tag .. "hub")
+	check(#w.Tasks.list() == 0, "в сторожке список должен быть пуст")
 	-- забег: худший случай, всё сразу
 	w.me:SetAttribute("InRun", true)
 	for a, v in { Keys = 2, KeysTotal = 10, Lives = 3, Scraps = 2, Flowers = true, Burrows = 9, Marked = "1,2,3", Done = "" } do st:SetAttribute(a, v) end
 	w.Tasks.burrow()
 	UI.newRun() UI.lives(3, false) UI.lives(2, false) UI.showHud(true)
 	UI.items(3, true, touch) UI.stamina(0.6)
-	UI.toast(T("New note in the journal: {n} of {total}", { n = 7, total = 21 })) UI.toast(T("The box is playing. He will come to it."))
+	UI.event("Music", T("A music box plays")) UI.event("Gate", T("{name} made it out: {n} sec", { name = "xX_DarkGardener_Xx", n = 45 }))
 	UI.place(T("Upstairs Hall"))
 	go(1)
 	show("walk", { run = true, garden = true, light = true, bottles = 3 })
 	audit(w, screen, tag .. "run_full")
-	UI.toast(T("The bell rings. He heads for the chapel."))
-	local n = 0
-	for _, r in measure(w, screen) do if r.layer == "Horror" and r.o.Text and (r.o.Text == T("The bell rings. He heads for the chapel.") or r.o.Text == T("The box is playing. He will come to it.") or string.find(r.o.Text, "21")) then n += 1 end end
-	check(n == 2, `событий сразу на экране: {n}`)
+	UI.event("Bell", T("The bell is ringing")) UI.event("Bell", T("The bell is ringing"))
+	local n, bells = 0, 0
+	for _, r in measure(w, screen) do
+		local s = r.layer == "Horror" and r.o.Text
+		if s == T("The bell is ringing") then bells += 1 elseif s == T("A music box plays") or s and string.find(s, "xX_") then n += 1 end
+	end
+	check(n == 1 and bells == 1, `событий на экране: колоколов {bells}, старых {n}`)
 	st:SetAttribute("Done", "Flowers") go(1)
 	local ticks = 0
 	for _, q in w.Tasks.list() do if q.done then ticks += 1 end end
 	check(ticks == 1, "сделанное дело не отмечено галочкой")
 	go(8)
-	check(#w.Tasks.list() == 4, `сделанное дело осталось в списке: {#w.Tasks.list()}`)
+	check(#w.Tasks.list() == 3, `сделанное дело осталось в списке: {#w.Tasks.list()}`)
 	-- обычный случай: начало ночи, отряд
 	for a, v in { Scraps = 0, Flowers = false, Burrows = 0, Marked = "", Done = "", Keys = 0 } do st:SetAttribute(a, v) end
 	UI.newRun() UI.lives(6, true) UI.lives(5, true) UI.items(0, false, touch) UI.stamina(1)
@@ -175,15 +176,16 @@ for _, k in KINDS do for _, locale in { "ru-ru", "en-us" } do
 	check(#w.Tasks.list() == 1, "в начале ночи в списке должна быть только главная цель")
 	show("walk", { garden = true, bottles = 0 })
 	audit(w, screen, tag .. "run_start")
-	UI.mark(T("Achievement"), "Своих не бросаем") go(1)
+	UI.event("Key", T("{name} found a key", { name = "xX_DarkGardener_Xx" })) UI.mark(T("Achievement"), "Своих не бросаем") go(1)
 	audit(w, screen, tag .. "prize") go(6)
 	UI.newRun() UI.lives(12, true) audit(w, screen) -- больше восьми: одно сердечко и число
-	st:SetAttribute("Keys", 10) check(w.Tasks.list()[1].icon == "Gate", "после последнего ключа цель не сменилась")
+	go(6)
+	for _, r in measure(w, screen) do check(r.o.Text ~= T("The bell is ringing"), "событие не погасло") end
 	st:SetAttribute("GateOpen", true) check(w.Tasks.list()[1].hot, "открытая калитка не выделена")
 	-- укрытие и напарник
 	UI.newRun() UI.lives(2, false) UI.hide("Closet", touch) show("hide")
 	audit(w, screen, tag .. "hide")
-	UI.hide(nil) UI.showHud(false) UI.caption(T(touch and "Watching through the eyes of {name}" or "Watching through the eyes of {name}. E to switch", { name = "xX_DarkGardener_Xx" })) show("watch", { many = true })
+	UI.hide(nil) UI.showHud(false) UI.caption(T(touch and "Watching: {name}" or "Watching: {name}   [E]", { name = "xX_DarkGardener_Xx" })) show("watch", { many = true })
 	audit(w, screen, tag .. "watch") UI.caption(nil)
 	-- обучение
 	show("none")
@@ -195,7 +197,7 @@ for _, k in KINDS do for _, locale in { "ru-ru", "en-us" } do
 		if r.layer == "HorrorFull" and o.ZIndex >= 14 and o.Text and o.Text ~= "" and o.TextSize then
 			if o.Text == T("Got it") then ok = o end
 			check(r.y >= 0 and r.y + r.h <= s[2] and r.x >= s[3] * 0.8 and r.x + r.w <= s[1] - s[3] * 0.8, `обучение {screen}: «{o.Text}» вылезло`)
-			local lines = math.ceil(utf8.len(o.Text) * o.TextSize * r.k * (WIDE[o.FontFace] or 0.56) / r.w)
+			local lines = math.ceil(utf8.len(o.Text) * o.TextSize * r.k * (WIDE[o.FontFace] or 0.55) / r.w)
 			check(lines * o.TextSize * r.k * 1.15 <= r.h * 1.1, `обучение {screen}: «{o.Text}» не помещается`)
 			check(o.TextSize * r.k >= 10.5, `обучение {screen}: «{o.Text}» слишком мелко`)
 		end

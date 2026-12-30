@@ -1,4 +1,4 @@
--- Список задач справа вверху: главная цель и только те дела, которые уже начаты. Все дела разом — в дневнике.
+-- Список справа вверху: ключи и только те дела, которые уже начаты. Одни названия и счёт: куда идти и зачем, игрок поймёт сам.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config")) :: any
@@ -15,7 +15,7 @@ local burrows = false -- норы попадают в список, когда �
 
 function Tasks.list(): { UI.Row }
 	if not plr:GetAttribute("InRun") then
-		return { { id = "Hub", icon = "Circle", text = T("Step into a circle to begin the night") } }
+		return {}
 	end
 	local get = function(k: string): any
 		return State:GetAttribute(k)
@@ -27,9 +27,7 @@ function Tasks.list(): { UI.Row }
 	local keys, total = get("Keys") or 0, get("KeysTotal") or 0
 	local out: { UI.Row } = {}
 	if get("GateOpen") then
-		table.insert(out, { id = "Main", icon = "Gate", text = T("Run through the gate!"), hot = true })
-	elseif total > 0 and keys >= total then
-		table.insert(out, { id = "Main", icon = "Gate", text = T("Unlock the old gate behind the maze") })
+		table.insert(out, { id = "Main", icon = "Gate", text = T("The gate is open"), hot = true })
 	else
 		table.insert(out, { id = "Main", icon = "Key", text = T("Keys: {n}", { n = `{keys} / {total}` }) })
 	end
@@ -40,14 +38,11 @@ function Tasks.list(): { UI.Row }
 		end
 	end
 	local scraps = get("Scraps") or 0
-	errand("Flowers", "Flower", get("Flowers") == true, T("Flowers for the fresh grave"))
-	errand("Portrait", "Frame", scraps > 0, T("Portrait scraps: {n} / {total}", { n = scraps, total = Config.Errands.Pieces }))
-	if (get("Marked") or "") ~= "" and keys < total then
-		table.insert(out, { id = "Marked", icon = "Journal", text = T("Keys are marked in the journal") })
-	end
+	errand("Flowers", "Flower", get("Flowers") == true, T("Flowers"))
+	errand("Portrait", "Frame", scraps > 0, T("Scraps: {n} / {total}", { n = scraps, total = Config.Errands.Pieces }))
 	local open = get("Burrows") or 0
 	if burrows and open > 0 then
-		table.insert(out, { id = "Burrows", icon = "Burrow", text = T("Fill in his burrows: {n}", { n = open }) })
+		table.insert(out, { id = "Burrows", icon = "Burrow", text = T("Burrows: {n}", { n = open }) })
 	end
 	return out
 end

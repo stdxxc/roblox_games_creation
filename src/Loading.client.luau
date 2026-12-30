@@ -10,11 +10,9 @@ local T = Lang.t
 local plr = Players.LocalPlayer
 local PAPER, DIM = Color3.fromRGB(222, 214, 196), Color3.fromRGB(150, 144, 130)
 local TIPS = {
-	T("He hears running anywhere, walking only up close."),
-	T("Candles go out when he is near."),
-	T("Turn a corner first. Then hide."),
-	T("Gate past the maze. Keys everywhere."),
-	T("On the harder nights he looks inside wardrobes."),
+	T("He hears you run"),
+	T("Candles go out near him"),
+	T("Sometimes he checks the wardrobes"),
 }
 
 local gui = Instance.new("ScreenGui")
@@ -26,7 +24,7 @@ back.Parent = gui
 local function label(y: number, h: number, size: number, color: Color3, text: string): TextLabel
 	local l = Instance.new("TextLabel")
 	l.AnchorPoint, l.Position, l.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, y), UDim2.fromScale(0.9, h)
-	l.BackgroundTransparency, l.Font, l.TextColor3, l.TextSize, l.TextWrapped = 1, Enum.Font.Merriweather, color, size, true
+	l.BackgroundTransparency, l.Font, l.TextColor3, l.TextSize, l.TextWrapped = 1, Enum.Font.Ubuntu, color, size, true
 	l.Text = text
 	l.AutoLocalize = Lang.auto
 	l.Parent = back
@@ -37,8 +35,7 @@ title.TextScaled = true
 local limit = Instance.new("UITextSizeConstraint")
 limit.MaxTextSize = 54
 limit.Parent = title
-local tip = label(0.62, 0.08, 19, DIM, TIPS[math.random(#TIPS)])
-tip.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Regular, Enum.FontStyle.Italic)
+local tip = label(0.62, 0.08, 16, DIM, TIPS[math.random(#TIPS)])
 local line = Instance.new("Frame")
 line.AnchorPoint, line.Position, line.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.52), UDim2.new(0.5, 0, 0, 2)
 line.BackgroundColor3, line.BackgroundTransparency, line.BorderSizePixel = PAPER, 0.85, 0

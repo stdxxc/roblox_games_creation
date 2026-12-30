@@ -9,17 +9,17 @@ local Icons = require(Shared:WaitForChild("Icons")) :: any
 local T = Lang.t
 
 local UI = {}
-local FONT = Enum.Font.Merriweather
+local FONT = Enum.Font.Ubuntu -- ближе всего к Verdana из тех, что есть в Roblox; Verdana в нём нет
 -- Берём только шрифты, в которых есть русские буквы; остальные Roblox молча подменяет.
 local function face(name: string, weight: Enum.FontWeight?, italic: boolean?): Font
 	return Font.new(`rbxasset://fonts/families/{name}.json`, weight or Enum.FontWeight.Regular, italic and Enum.FontStyle.Italic or Enum.FontStyle.Normal)
 end
 local FACES = {
-	Scrawl = face("AmaticSC", Enum.FontWeight.Bold), -- от руки: мел, спешка, крупные титры
-	Italic = face("Merriweather", nil, true), -- дневник, пояснения
+	Scrawl = face("AmaticSC", Enum.FontWeight.Bold), -- от руки: мел на вывесках, записки впопыхах
+	Diary = face("Merriweather", nil, true), -- страница дневника
 	Slant = face("Ubuntu", nil, true), -- обрывок страницы
-	Typed = face("RobotoMono"), -- учёт: журнал Садовника, цифры
-	Label = face("Oswald"), -- кнопки
+	Typed = face("RobotoMono"), -- учёт: журнал Садовника
+	Label = face("Ubuntu", Enum.FontWeight.Medium), -- кнопки, цифры, титры; остальной текст — FONT
 }
 UI.FACES = FACES
 local PAPER, DIM, RED = Color3.fromRGB(222, 214, 196), Color3.fromRGB(150, 144, 130), Color3.fromRGB(150, 28, 24)
@@ -86,6 +86,8 @@ function UI.danger(k: number)
 end
 
 ---------------------------------------------------------------- значки и круглые кнопки: один вид у джойстика, кнопок и подсказок
+local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local SMALL = TOUCH and 12 or 14 -- кегль всех мелких подписей поверх игры
 local NIGHT, HEART, AMBER = Color3.fromRGB(16, 14, 13), Color3.fromRGB(172, 50, 42), Color3.fromRGB(232, 190, 96)
 function UI.icon(name: string, props: { [string]: any }, parent: Instance?): any
 	local i = make("ImageLabel", { BackgroundTransparency = 1, Image = Config.Icons, ImageRectSize = Vector2.new(Icons.Cell, Icons.Cell), ImageColor3 = PAPER }, parent)
@@ -193,7 +195,7 @@ function UI.stamina(k: number)
 end
 -- название места: мелко, у нижнего края; появляется и тает
 local place = make("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(0.34, 0, 0, 20), TextSize = 16, FontFace = FACES.Italic, Text = "",
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(0.34, 0, 0, 18), TextSize = SMALL + 1, Text = "",
 	TextTransparency = 1, TextStrokeTransparency = 1, ZIndex = 2,
 }, hud)
 local placeId = 0
@@ -210,47 +212,31 @@ function UI.place(name: string)
 end
 -- строка у нижнего края, пока смотрите глазами напарника; nil — убрать
 local caption = make("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(0.66, 0, 0, 20), TextSize = 15, FontFace = FACES.Italic, TextTransparency = 0.15, Text = "", ZIndex = 2,
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(0.66, 0, 0, 18), TextSize = SMALL + 1, TextTransparency = 0.15, Text = "", ZIndex = 2,
 })
 function UI.caption(text: string?)
 	caption.Text = text or ""
 end
 
----------------------------------------------------------------- справа вверху: задачи, под ними события
-local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local SIDE, SMALL, ROWS = TOUCH and 244 or 300, TOUCH and 13 or 16, TOUCH and 3 or 6 -- на телефоне ниже начинаются кнопки
-local side = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, SIDE, 1, -14), BackgroundTransparency = 1, ZIndex = 2 })
-local function linesOf(text: string, size: number, width: number): number
-	return math.max(1, math.ceil((utf8.len(text) or #text) * size * 0.56 / width))
-end
+---------------------------------------------------------------- справа вверху: что сейчас в деле. Только название и счёт, без пояснений
+local SIDE = TOUCH and 180 or 220
+local side = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.fromOffset(SIDE, 120), BackgroundTransparency = 1, ZIndex = 2 })
 export type Row = { id: string, icon: string, text: string, hot: boolean?, done: boolean? }
 local rows, was = {}, {} :: { [string]: string }
-for i = 1, ROWS do
+for i = 1, 4 do -- первая строка — главная, чуть крупнее
+	local size = i == 1 and SMALL + 3 or SMALL
+	local y = i == 1 and 0 or SMALL + 14 + (i - 2) * (SMALL + 8)
 	rows[i] = {
-		icon = UI.icon("Key", { AnchorPoint = Vector2.new(1, 0), Visible = false, ZIndex = 2 }, side),
-		line = make("TextLabel", { TextXAlignment = "Right", TextYAlignment = "Top", TextWrapped = true, Text = "", ZIndex = 2 }, side),
+		icon = UI.icon("Key", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, y), Size = UDim2.fromOffset(size + 4, size + 4), Visible = false, ZIndex = 2 }, side),
+		line = make("TextLabel", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(SIDE - 27, size + 4), TextSize = size, TextXAlignment = "Right", Text = "", ZIndex = 2 }, side),
 	}
 end
-local feed: { any } = {}
-local feedTop = 0
-local function drawFeed()
-	local y = feedTop
-	for _, q in feed do
-		q.Position = UDim2.fromOffset(0, y)
-		y += q.Size.Y.Offset + 4
-	end
-end
--- первая строка — главная цель, крупнее; остальные помельче
 function UI.tasks(list: { Row })
-	local y, now = 0, {}
+	local now = {}
 	for i, r in rows do
 		local q = list[i]
 		r.icon.Visible, r.line.Visible = q ~= nil, q ~= nil
 		if q then
-			local size = i == 1 and SMALL + 4 or SMALL
-			local h = linesOf(q.text, size, SIDE - 28) * (size + 4)
-			r.icon.Position, r.icon.Size = UDim2.new(1, 0, 0, y), UDim2.fromOffset(size + 4, size + 4)
-			r.line.Position, r.line.Size, r.line.TextSize = UDim2.fromOffset(0, y), UDim2.fromOffset(SIDE - 28, h), size
 			r.line.Text = q.text
 			UI.setIcon(r.icon, q.done and "Check" or q.icon)
 			local color = q.hot and Color3.fromRGB(226, 92, 70) or (i == 1 and PAPER or Color3.fromRGB(196, 188, 170))
@@ -264,63 +250,83 @@ function UI.tasks(list: { Row })
 				r.line.TextColor3, r.icon.ImageColor3 = color, color
 			end
 			now[q.id] = q.text .. tostring(q.done)
-			y += h + (i == 1 and 7 or 4)
 		end
 	end
 	was = now
-	feedTop = y + 8
-	drawFeed()
 end
--- событие: строка под задачами, сама гаснет; больше двух сразу не бывает
-function UI.toast(text: string, time: number?)
-	for i, q in feed do
-		if q.Text == text then
-			table.remove(feed, i)
-			q:Destroy()
+
+---------------------------------------------------------------- у верхнего края: события. Говорим, что случилось, а не что с этим делать
+local says: { any } = {}
+local prizeShown = false -- карточка достижения занимает то же место, события тогда встают под неё
+local function drawSays()
+	for i, q in says do
+		q.f.Position = UDim2.new(0.5, 0, 0, (prizeShown and 48 or 10) + (i - 1) * (SMALL + 6))
+	end
+end
+local function unsay(q: any)
+	local i = table.find(says, q)
+	if i then
+		table.remove(says, i)
+		q.f:Destroy()
+		drawSays()
+	end
+end
+function UI.event(icon: string?, text: string, time: number?)
+	for _, q in says do
+		if q.text == text then
+			unsay(q)
 			break
 		end
 	end
-	if #feed >= 2 then
-		(table.remove(feed, 1) :: any):Destroy()
+	if #says >= 2 then
+		unsay(says[1])
 	end
-	local q = make("TextLabel", {
-		Size = UDim2.fromOffset(SIDE, linesOf(text, SMALL, SIDE) * (SMALL + 4)), TextSize = SMALL, FontFace = FACES.Italic, TextXAlignment = "Right", TextYAlignment = "Top", TextWrapped = true,
-		TextTransparency = 1, TextStrokeTransparency = 1, Text = text, ZIndex = 2,
-	}, side)
-	table.insert(feed, q)
-	drawFeed()
-	tween(q, 0.3, { TextTransparency = 0, TextStrokeTransparency = 0.6 })
-	task.delay(math.max(time or 0, 5), function()
-		tween(q, 0.8, { TextTransparency = 1, TextStrokeTransparency = 1 })
-		task.wait(0.8)
-		local i = table.find(feed, q)
+	local from = icon and SMALL + 9 or 0
+	local w = from + math.ceil((utf8.len(text) or #text) * SMALL * 0.6)
+	local f = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(w, SMALL + 4), BackgroundTransparency = 1, ZIndex = 2 })
+	local l = make("TextLabel", { Position = UDim2.fromOffset(from, 0), Size = UDim2.fromOffset(w - from, SMALL + 4), TextSize = SMALL, TextXAlignment = icon and "Left" or "Center", TextTransparency = 1, TextStrokeTransparency = 1, Text = text, ZIndex = 2 }, f)
+	local i = icon and UI.icon(icon, { Size = UDim2.fromOffset(SMALL + 4, SMALL + 4), ImageColor3 = AMBER, ImageTransparency = 1, ZIndex = 2 }, f)
+	local function fade(t: number, to: number)
+		tween(l, t, { TextTransparency = to, TextStrokeTransparency = math.max(to, 0.65) })
 		if i then
-			table.remove(feed, i)
-			q:Destroy()
-			drawFeed()
+			tween(i, t, { ImageTransparency = to })
 		end
+	end
+	local q = { f = f, text = text }
+	table.insert(says, q)
+	drawSays()
+	fade(0.3, 0.05)
+	task.delay(time or 4, function()
+		fade(0.8, 1)
+		task.wait(0.8)
+		unsay(q)
 	end)
 end
 
 ---------------------------------------------------------------- дневник: круглая кнопка слева вверху, под значками Roblox
 local book = UI.round("TextButton", 48, { Position = UDim2.fromOffset(38, 84), Visible = false, ZIndex = 5 })
-UI.icon("Journal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.56, 0.56), ImageTransparency = 0.25, ZIndex = 6 }, book)
+local bookIcon = UI.icon("Journal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.56, 0.56), ImageTransparency = 0.25, ZIndex = 6 }, book)
 local bookKey = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(30, 16), TextSize = 13, FontFace = FACES.Label, TextColor3 = DIM, Text = "", ZIndex = 5 }, book)
 function UI.journal(key: string, act: () -> ())
 	bookKey.Text, book.Visible = key, true
 	book.Activated:Connect(act)
 end
+-- в дневнике прибавилось: значок ненадолго загорается, слов не нужно
+function UI.journalPing()
+	bookIcon.ImageColor3, bookIcon.ImageTransparency = AMBER, 0
+	tween(bookIcon, 3, { ImageColor3 = PAPER, ImageTransparency = 0.25 })
+end
 -- достижение: узкая карточка у верхнего края; несколько подряд показываются по очереди
 local prize = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -70), Size = UDim2.fromOffset(250, 46), BackgroundColor3 = NIGHT, BackgroundTransparency = 0.25, Visible = false, ZIndex = 6,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -70), Size = UDim2.fromOffset(230, 38), BackgroundColor3 = NIGHT, BackgroundTransparency = 0.25, Visible = false, ZIndex = 6,
 })
-make("UICorner", { CornerRadius = UDim.new(0, 23) }, prize)
+make("UICorner", { CornerRadius = UDim.new(0, 19) }, prize)
 make("UIStroke", { Color = PAPER, Transparency = 0.7, Thickness = 1.5 }, prize)
-UI.icon("Star", { Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(24, 24), ImageColor3 = AMBER, ZIndex = 7 }, prize)
+UI.icon("Star", { Position = UDim2.fromOffset(12, 9), Size = UDim2.fromOffset(20, 20), ImageColor3 = AMBER, ZIndex = 7 }, prize)
 local function prizeLine(y: number, h: number, size: number, color: Color3): any
-	return make("TextLabel", { Position = UDim2.fromOffset(46, y), Size = UDim2.new(1, -58, 0, h), TextSize = size, TextColor3 = color, TextXAlignment = "Left", TextStrokeTransparency = 1, Text = "", ZIndex = 7 }, prize)
+	return make("TextLabel", { Position = UDim2.fromOffset(42, y), Size = UDim2.new(1, -54, 0, h), TextSize = size, TextColor3 = color, TextXAlignment = "Left", TextStrokeTransparency = 1, Text = "", ZIndex = 7 }, prize)
 end
-local prizeTop, prizeName = prizeLine(5, 14, 12, DIM), prizeLine(19, 21, 16, PAPER)
+local prizeTop, prizeName = prizeLine(4, 13, 10, DIM), prizeLine(17, 17, 13, PAPER)
 local prizes, showing = {}, false
 function UI.mark(top: string, name: string)
 	table.insert(prizes, { top, name })
@@ -332,13 +338,15 @@ function UI.mark(top: string, name: string)
 		while #prizes > 0 do
 			local q = table.remove(prizes, 1) :: { string }
 			prizeTop.Text, prizeName.Text = q[1], q[2]
-			prize.Visible = true
-			tween(prize, 0.5, { Position = UDim2.new(0.5, 0, 0, 8) })
+			prize.Visible, prizeShown = true, true
+			drawSays()
+			tween(prize, 0.5, { Position = UDim2.new(0.5, 0, 0, 6) })
 			task.wait(4)
 			tween(prize, 0.5, { Position = UDim2.new(0.5, 0, 0, -70) })
 			task.wait(0.6)
 		end
-		showing, prize.Visible = false, false
+		showing, prizeShown, prize.Visible = false, false, false
+		drawSays()
 	end)
 end
 
@@ -425,7 +433,7 @@ local noteTitle = make("TextLabel", { Size = UDim2.new(1, 0, 0, 34), TextColor3 
 -- у каждой записки свой почерк, бумага и наклон
 local LOOKS: { [string]: any } = {
 	Hand = { face = FACES.Scrawl, size = 38, paper = Color3.fromRGB(186, 172, 136), ink = Color3.fromRGB(40, 30, 30), tilt = -1.6 },
-	Diary = { face = FACES.Italic, size = 24, paper = Color3.fromRGB(196, 178, 150), ink = Color3.fromRGB(58, 34, 44), tilt = 0.6 },
+	Diary = { face = FACES.Diary, size = 24, paper = Color3.fromRGB(196, 178, 150), ink = Color3.fromRGB(58, 34, 44), tilt = 0.6 },
 	Scrap = { face = FACES.Slant, size = 27, paper = Color3.fromRGB(168, 160, 138), ink = Color3.fromRGB(36, 40, 56), tilt = 2.4 },
 	Carved = { face = FACES.Scrawl, size = 64, paper = Color3.fromRGB(38, 27, 22), ink = Color3.fromRGB(150, 34, 26), tilt = -0.8 },
 	Log = { face = FACES.Typed, size = 21, paper = Color3.fromRGB(160, 158, 128), ink = Color3.fromRGB(34, 44, 34), tilt = 0 },
@@ -466,7 +474,7 @@ local title = make("TextLabel", {
 }, full)
 local titleSize = make("UITextSizeConstraint", { MaxTextSize = 58 }, title)
 local sub = make("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.86, 0.4), TextSize = 20, FontFace = FACES.Italic, TextColor3 = DIM, TextWrapped = true,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.86, 0.4), TextSize = 20, TextColor3 = DIM, TextWrapped = true,
 	TextYAlignment = "Top", LineHeight = 1.35, Text = "", ZIndex = 21,
 }, full)
 local cardLives = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 21 }, full)
@@ -480,7 +488,6 @@ end
 function UI.card(head: string, text: string, color: Color3?)
 	title.Text, sub.Text = head, text
 	title.TextColor3 = color or PAPER
-	title.FontFace = color == RED and FACES.Scrawl or Font.fromEnum(FONT) -- плохие вести нацарапаны
 	titleSize.MaxTextSize = color == RED and 92 or 58
 	title.TextTransparency, sub.TextTransparency = 1, 1
 	title.TextStrokeTransparency, sub.TextStrokeTransparency = 1, 1
