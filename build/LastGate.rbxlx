@@ -3118,8 +3118,8 @@ local Config = {
 	MusicPack = "rbxassetid://80866513775747",
 	Music = {
 		Volume = 1, -- общая громкость музыки: 0 — выключить, 0.5 — вдвое тише
-		FirstPause = 14, -- через сколько секунд после начала ночи вступает первая тема
-		Pause = { 25, 55 }, -- тишина между темами ночью, от и до, секунды
+		FirstPause = 3, -- через сколько секунд после начала ночи вступает первая тема
+		Pause = { 12, 28 }, -- тишина между темами ночью, от и до, секунды
 	},
 	-- Модель Садовника со скелетом (tools/blender), загруженная в Roblox. 0 — прежняя фигура из деталей.
 	GardenerModel = 80706190365837,
@@ -3152,14 +3152,14 @@ local Config = {
 		Alert = { Pack = 0.9, Fallback = "rbxasset://sounds/ouch.ogg", Volume = 0.8, Speed = 0.25 },
 		Key = { Pack = 0.6, Fallback = "rbxasset://sounds/volume_slider.ogg", Volume = 0.5, Speed = 0.8 },
 		Unlock = { Pack = 0.8, Fallback = "rbxasset://sounds/action_jump.mp3", Volume = 0.7, Speed = 0.6 },
-		Lodge = { Pack = 0.32, Loop = true }, -- темы: сторожка, две ночные, поиски, погоня, открытая калитка
-		NightA = { Pack = 0.42 },
-		NightB = { Pack = 0.42 },
-		Hunt = { Pack = 0.34, Loop = true },
-		Pursuit = { Pack = 0.5, Loop = true },
-		Escape = { Pack = 0.42, Loop = true },
-		Dawn = { Pack = 0.55 }, -- спасся
-		Lost = { Pack = 0.55 }, -- остался в саду
+		Lodge = { Pack = 0.75, Loop = true }, -- темы: сторожка, две ночные, поиски, погоня, открытая калитка
+		NightA = { Pack = 1.05 },
+		NightB = { Pack = 0.95 },
+		Hunt = { Pack = 0.8, Loop = true },
+		Pursuit = { Pack = 0.8, Loop = true },
+		Escape = { Pack = 0.75, Loop = true },
+		Dawn = { Pack = 0.8 }, -- спасся
+		Lost = { Pack = 0.8 }, -- остался в саду
 		BoxTune = { Pack = 1 }, -- шкатулка в детской
 		Toll = { Pack = 2.6 }, -- колокол часовни
 		Rustle = { Pack = 0.4, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Speed = 0.8 },
@@ -8461,6 +8461,9 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	while (Decor.busy or ContentProvider.RequestQueueSize > 0) and os.clock() - start < 25 do
 		task.wait(0.1)
 	end
+	while Sounds.musicPending() and os.clock() - start < 20 do -- сторожка должна встретить музыкой
+		task.wait(0.1)
+	end
 	if os.clock() - Decor.at < 4 then -- новая карта встала только что: дать движку пересчитать свет
 		settle(1.5, 90, 5)
 		calm(os.clock() + 5)
@@ -11198,30 +11201,41 @@ local Pack = require(ReplicatedStorage.Shared:WaitForChild("SoundPack")) :: any
 local MusicPack = require(ReplicatedStorage.Shared:WaitForChild("MusicPack")) :: any
 
 local Sounds = {}
-local packReady, musicReady = false, false
+local packReady, musicReady, musicPending = false, false, Config.MusicPack ~= ""
+
+local function probe(id: string): (boolean, any)
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	local ready = false
+	local ok, err = pcall(function()
+		ContentProvider:PreloadAsync({ s }, function(_, status)
+			ready = ready or status == Enum.AssetFetchStatus.Success
+		end)
+	end)
+	return ready, not ok and err or nil
+end
+-- Музыка — самый тяжёлый файл (5 МБ), поэтому качается первой, ещё пока приходит карта: иначе сторожка встречает тишиной
+if musicPending then
+	task.spawn(function()
+		for try = 1, 4 do
+			local ready, err = probe(Config.MusicPack)
+			musicReady = ready
+			musicPending = false
+			if ready then
+				return
+			end
+			warn("MusicPack недоступен, попытка " .. try, err or "")
+			task.wait(6 * try)
+		end
+	end)
+end
+-- ещё качается (после первого отказа ждать уже нечего)
+function Sounds.musicPending(): boolean
+	return musicPending
+end
 
 -- Проверяет, что набор доступен (прошёл модерацию, есть права). Иначе остаёмся на запасных звуках.
 function Sounds.prepare()
-	local function probe(id: string): (boolean, any)
-		local s = Instance.new("Sound")
-		s.SoundId = id
-		local ready = false
-		local ok, err = pcall(function()
-			ContentProvider:PreloadAsync({ s }, function(_, status)
-				ready = ready or status == Enum.AssetFetchStatus.Success
-			end)
-		end)
-		return ready, not ok and err or nil
-	end
-	if Config.MusicPack ~= "" then -- музыку не ждём: придёт — заиграет
-		task.spawn(function()
-			local ready, err = probe(Config.MusicPack)
-			musicReady = ready
-			if not ready then
-				warn("MusicPack недоступен, музыки не будет", err or "")
-			end
-		end)
-	end
 	if Config.SoundPack == "" then
 		return
 	end

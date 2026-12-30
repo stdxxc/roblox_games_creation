@@ -8,30 +8,41 @@ local Pack = require(ReplicatedStorage.Shared:WaitForChild("SoundPack")) :: any
 local MusicPack = require(ReplicatedStorage.Shared:WaitForChild("MusicPack")) :: any
 
 local Sounds = {}
-local packReady, musicReady = false, false
+local packReady, musicReady, musicPending = false, false, Config.MusicPack ~= ""
+
+local function probe(id: string): (boolean, any)
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	local ready = false
+	local ok, err = pcall(function()
+		ContentProvider:PreloadAsync({ s }, function(_, status)
+			ready = ready or status == Enum.AssetFetchStatus.Success
+		end)
+	end)
+	return ready, not ok and err or nil
+end
+-- Музыка — самый тяжёлый файл (5 МБ), поэтому качается первой, ещё пока приходит карта: иначе сторожка встречает тишиной
+if musicPending then
+	task.spawn(function()
+		for try = 1, 4 do
+			local ready, err = probe(Config.MusicPack)
+			musicReady = ready
+			musicPending = false
+			if ready then
+				return
+			end
+			warn("MusicPack недоступен, попытка " .. try, err or "")
+			task.wait(6 * try)
+		end
+	end)
+end
+-- ещё качается (после первого отказа ждать уже нечего)
+function Sounds.musicPending(): boolean
+	return musicPending
+end
 
 -- Проверяет, что набор доступен (прошёл модерацию, есть права). Иначе остаёмся на запасных звуках.
 function Sounds.prepare()
-	local function probe(id: string): (boolean, any)
-		local s = Instance.new("Sound")
-		s.SoundId = id
-		local ready = false
-		local ok, err = pcall(function()
-			ContentProvider:PreloadAsync({ s }, function(_, status)
-				ready = ready or status == Enum.AssetFetchStatus.Success
-			end)
-		end)
-		return ready, not ok and err or nil
-	end
-	if Config.MusicPack ~= "" then -- музыку не ждём: придёт — заиграет
-		task.spawn(function()
-			local ready, err = probe(Config.MusicPack)
-			musicReady = ready
-			if not ready then
-				warn("MusicPack недоступен, музыки не будет", err or "")
-			end
-		end)
-	end
 	if Config.SoundPack == "" then
 		return
 	end

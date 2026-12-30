@@ -18,4 +18,5 @@ lune run tests/decor.luau build/LastGate.rbxlx ) & pids+=($!)
 lune run tests/lang.luau & pids+=($!)
 lune run tests/hub.luau & pids+=($!)
 lune run tests/music.luau & pids+=($!)
+if command -v ffmpeg >/dev/null; then python3 -B tests/loud.py & pids+=($!); fi
 for p in "${pids[@]}"; do wait "$p"; done

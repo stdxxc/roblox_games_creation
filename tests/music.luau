@@ -67,10 +67,10 @@ run(1, "") only()
 run(10, "Lodge") only("Lodge")
 run(200, "Lodge") only("Lodge")
 run(4, "") only()
-local h, quiet = run(12, "Night")
-check(next(h) == nil, "ночь должна начинаться с тишины")
+local h, quiet = run(10, "Night")
+check((h.NightA or h.NightB or 0) > 4, "ночная тема должна вступать в первые секунды")
 h, quiet = run(400, "Night")
-check(h.NightA and h.NightB and quiet > 40 and quiet < 260, `ночные темы не чередуются с тишиной: тихо {quiet} с`)
+check(h.NightA and h.NightB and quiet > 20 and quiet < 200, `ночные темы не чередуются с тишиной: тихо {quiet} с`)
 run(1, "Pursuit")
 local loud = 0
 for s in alive do if s.Name == "Pursuit" then loud = s.Volume end end
@@ -88,6 +88,33 @@ run(25, "") only()
 run(6, "Lodge") only("Lodge")
 run(3, "") ready = false
 run(20, "Lodge") Music.sting("Dawn") only() -- набор не пришёл: тишина без ошибок
+-- загрузка набора: начинается сама при подключении Sounds, после отказа повторяется
+local function fetch(fails)
+	local now, asks, queue = 0, {}, {}
+	local function resume(co) local ok, d = coroutine.resume(co) assert(ok, d) if coroutine.status(co) ~= "dead" then table.insert(queue, { now + d, co }) end end
+	local shared = { WaitForChild = function(_, n) return n end }
+	local S = load("src/client/Sounds.luau", {
+		game = { GetService = function(_, n)
+			return n == "ContentProvider" and { PreloadAsync = function(_, list, f)
+				table.insert(asks, list[1].SoundId)
+				coroutine.yield(5)
+				f(nil, #asks > fails and "Success" or "Failure")
+			end } or { WaitForChild = function() return shared end, Shared = shared }
+		end },
+		Enum = { AssetFetchStatus = { Success = "Success" } }, Instance = { new = function() return {} end }, warn = function() end,
+		task = { spawn = function(f) resume(coroutine.create(f)) end, wait = function(d) coroutine.yield(d or 0.03) end },
+		require = function(n) return n == "Config" and Config or n == "MusicPack" and Marks or {} end,
+	})
+	return S, asks, function(till)
+		while queue[1] and queue[1][1] <= till do local q = table.remove(queue, 1) now = q[1] resume(q[2]) end
+	end
+end
+local S1, asks1, go1 = fetch(0)
+check(asks1[1] == Config.MusicPack and S1.musicPending() and not S1.has("Lodge"), "музыка не качается с самого начала")
+go1(6) check(S1.has("Lodge") and not S1.musicPending() and #asks1 == 1, "музыка пришла, а не играет")
+local S2, asks2, go2 = fetch(2)
+go2(6) check(not S2.musicPending() and not S2.has("Lodge"), "после отказа загрузочный экран ждёт зря")
+go2(60) check(S2.has("Lodge") and #asks2 == 3, "после отказа не попробовали ещё раз")
 print("Музыка")
 print(bad == 0 and "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" or `ОШИБОК: {bad}`)
 if bad > 0 then require("@lune/process").exit(1) end
