@@ -198,7 +198,8 @@ def main(old, lit, src0, src1, new, ready=None, build=None, roots="Hub"):
         for f in sorted(os.listdir(os.path.join(ready, folder))) if os.path.isdir(os.path.join(ready, folder)) else ():
             name = f.split(".")[0]
             root = {v: k for k, v in ROOTS.items()}.get(folder, "/ReplicatedFirst:ReplicatedFirst/")
-            a, b = mine[root[:-1] + "#0" if name == "init" else f"{root}{name}:ModuleScript#0"]
+            key = root[:-1] + "#0" if name == "init" else f"{root}{name}:ModuleScript#0"
+            a, b = mine[key if key in mine else key.replace(":ModuleScript", ":LocalScript")]  # экран загрузки — LocalScript
             m = props(raw[a:b])["Source"]
             edits.append((a + m.start(3), a + m.end(3), source(read(ready, f"{folder}/{f}"))))
             done.add(f"{folder}/{name}")
