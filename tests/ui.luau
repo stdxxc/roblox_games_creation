@@ -72,7 +72,7 @@ local function hex(c) return string.format("#%02x%02x%02x", math.round(c.R * 255
 local function measure(w, screen, name)
 	local s = SCREENS[screen]
 	local all, dump = {}, {}
-	for _, layer in { "HorrorUnder", "Horror", "HorrorFull" } do
+	for _, layer in { "HorrorUnder", "Horror", "HorrorFull", "HorrorTop" } do
 		local g, safe = w.pg:WaitForChild(layer), layer == "Horror"
 		g.AbsoluteSize = safe and V2.new(s[1] - 2 * s[3], s[2] - s[4]) or V2.new(s[1], s[2])
 		for _, r in Fake.rects(g) do if r.o.Active then r.o.AbsoluteSize = V2.new(r.w, r.h) end end -- джойстик расставляет себя сам
@@ -194,7 +194,7 @@ for _, k in KINDS do for _, locale in { "ru-ru", "en-us" } do
 	local ok, s = nil, SCREENS[screen]
 	for _, r in measure(w, screen, tag .. "guide") do
 		local o = r.o
-		if r.layer == "HorrorFull" and o.ZIndex >= 14 and o.Text and o.Text ~= "" and o.TextSize then
+		if r.layer == "HorrorTop" and o.Text and o.Text ~= "" and o.TextSize then
 			if o.Text == T("Got it") then ok = o end
 			check(r.y >= 0 and r.y + r.h <= s[2] and r.x >= s[3] * 0.8 and r.x + r.w <= s[1] - s[3] * 0.8, `обучение {screen}: «{o.Text}» вылезло`)
 			local lines = math.ceil(utf8.len(o.Text) * o.TextSize * r.k * (WIDE[o.FontFace] or 0.55) / r.w)

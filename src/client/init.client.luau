@@ -553,6 +553,26 @@ for _, n in { "LeafL", "LeafR" } do
 	table.insert(leaves, { hinge = hinge, list = list, sign = n == "LeafL" and -1 or 1, a = 0 })
 end
 
+---------------------------------------------------------------- обучение
+-- один раз на игрока; возвращается, когда он прочитал
+local function teach()
+	local since = os.clock()
+	while plr:GetAttribute("Taught") == nil and os.clock() - since < 6 do -- хранилище ещё не ответило, видел ли он его
+		task.wait(0.1)
+	end
+	if plr:GetAttribute("Taught") or plr:GetAttribute("Pad") then
+		return
+	end
+	local reading = true
+	Guide.open(touch, function()
+		reading = false
+		Act:FireServer("Taught")
+	end)
+	while reading do
+		task.wait(0.1)
+	end
+end
+
 ---------------------------------------------------------------- управление на телефоне
 Prompts.start()
 if touch then
@@ -646,14 +666,8 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	UI.black(1, 0)
 	plr:SetAttribute("BootDone", true)
 	Act:FireServer("Loaded")
-	local since = os.clock()
-	while plr:GetAttribute("Taught") == nil and os.clock() - since < 6 do -- хранилище ещё не ответило, видел ли он обучение
-		task.wait(0.1)
-	end
-	if not plr:GetAttribute("Taught") and not inRun() and not plr:GetAttribute("Pad") then
-		Guide.open(touch, function()
-			Act:FireServer("Taught")
-		end)
+	if not inRun() then
+		teach()
 	end
 end)
 

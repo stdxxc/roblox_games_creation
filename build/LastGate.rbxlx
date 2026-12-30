@@ -8391,6 +8391,26 @@ for _, n in { "LeafL", "LeafR" } do
 	table.insert(leaves, { hinge = hinge, list = list, sign = n == "LeafL" and -1 or 1, a = 0 })
 end
 
+---------------------------------------------------------------- обучение
+-- один раз на игрока; возвращается, когда он прочитал
+local function teach()
+	local since = os.clock()
+	while plr:GetAttribute("Taught") == nil and os.clock() - since < 6 do -- хранилище ещё не ответило, видел ли он его
+		task.wait(0.1)
+	end
+	if plr:GetAttribute("Taught") or plr:GetAttribute("Pad") then
+		return
+	end
+	local reading = true
+	Guide.open(touch, function()
+		reading = false
+		Act:FireServer("Taught")
+	end)
+	while reading do
+		task.wait(0.1)
+	end
+end
+
 ---------------------------------------------------------------- управление на телефоне
 Prompts.start()
 if touch then
@@ -8484,14 +8504,8 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	UI.black(1, 0)
 	plr:SetAttribute("BootDone", true)
 	Act:FireServer("Loaded")
-	local since = os.clock()
-	while plr:GetAttribute("Taught") == nil and os.clock() - since < 6 do -- хранилище ещё не ответило, видел ли он обучение
-		task.wait(0.1)
-	end
-	if not plr:GetAttribute("Taught") and not inRun() and not plr:GetAttribute("Pad") then
-		Guide.open(touch, function()
-			Act:FireServer("Taught")
-		end)
+	if not inRun() then
+		teach()
 	end
 end)
 
@@ -10123,14 +10137,14 @@ function Guide.open(touch: boolean, onClose: () -> ())
 	if back then
 		return
 	end
-	back = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.1, Text = "", AutoButtonColor = false, Modal = true, ZIndex = 14 }, UI.full)
+	back = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.05, Text = "", AutoButtonColor = false, Modal = true, ZIndex = 14 }, UI.top)
 	local sheet = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H), BackgroundTransparency = 1, ZIndex = 14 }, back)
 	local scale = make("UIScale", {}, sheet)
 	local function fit()
-		local v = UI.full.AbsoluteSize
+		local v = UI.top.AbsoluteSize
 		scale.Scale = math.clamp(math.min((v.X - 130) / W, (v.Y - 14) / H), 0.3, 1.3)
 	end
-	local c = UI.full:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	local c = UI.top:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 	make("TextLabel", { Size = UDim2.fromOffset(W, 40), TextSize = 22, FontFace = UI.FACES.Label, Text = T("How to Play"), TextStrokeTransparency = 1, ZIndex = 15 }, sheet)
 	Guide.fill(sheet, 0, 48, W, touch, 15)
@@ -11834,6 +11848,7 @@ end
 local under = layer("HorrorUnder", -10, Enum.ScreenInsets.None) -- виньетка и вид из укрытий
 local gui = layer("Horror", 5, Enum.ScreenInsets.DeviceSafeInsets) -- панель, сообщения, «Выйти»
 local full = layer("HorrorFull", 10, Enum.ScreenInsets.None) -- записка, журнал, чёрный экран
+UI.top = layer("HorrorTop", 110, Enum.ScreenInsets.None) -- обучение: оно бывает и поверх экрана загрузки (его слой 100)
 
 local function make(class: string, props: { [string]: any }, parent: Instance?): any
 	local i = Instance.new(class) :: any

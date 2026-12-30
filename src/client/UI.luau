@@ -35,6 +35,7 @@ end
 local under = layer("HorrorUnder", -10, Enum.ScreenInsets.None) -- виньетка и вид из укрытий
 local gui = layer("Horror", 5, Enum.ScreenInsets.DeviceSafeInsets) -- панель, сообщения, «Выйти»
 local full = layer("HorrorFull", 10, Enum.ScreenInsets.None) -- записка, журнал, чёрный экран
+UI.top = layer("HorrorTop", 110, Enum.ScreenInsets.None) -- обучение: оно бывает и поверх экрана загрузки (его слой 100)
 
 local function make(class: string, props: { [string]: any }, parent: Instance?): any
 	local i = Instance.new(class) :: any

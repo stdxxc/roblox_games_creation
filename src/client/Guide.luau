@@ -46,14 +46,14 @@ function Guide.open(touch: boolean, onClose: () -> ())
 	if back then
 		return
 	end
-	back = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.1, Text = "", AutoButtonColor = false, Modal = true, ZIndex = 14 }, UI.full)
+	back = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.05, Text = "", AutoButtonColor = false, Modal = true, ZIndex = 14 }, UI.top)
 	local sheet = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H), BackgroundTransparency = 1, ZIndex = 14 }, back)
 	local scale = make("UIScale", {}, sheet)
 	local function fit()
-		local v = UI.full.AbsoluteSize
+		local v = UI.top.AbsoluteSize
 		scale.Scale = math.clamp(math.min((v.X - 130) / W, (v.Y - 14) / H), 0.3, 1.3)
 	end
-	local c = UI.full:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	local c = UI.top:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 	make("TextLabel", { Size = UDim2.fromOffset(W, 40), TextSize = 22, FontFace = UI.FACES.Label, Text = T("How to Play"), TextStrokeTransparency = 1, ZIndex = 15 }, sheet)
 	Guide.fill(sheet, 0, 48, W, touch, 15)
