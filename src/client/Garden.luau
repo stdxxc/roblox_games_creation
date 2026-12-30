@@ -10,6 +10,7 @@ local Places = require(Shared:WaitForChild("Places")) :: any
 local Lang = require(game:GetService("ReplicatedFirst"):WaitForChild("Lang")) :: any
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
+local Tasks = require(script.Parent.Tasks)
 local T = Lang.t
 
 local Garden = {}
@@ -98,7 +99,6 @@ function handlers.Bottle(from, vel, time, at)
 		crumbs(at, Color3.fromRGB(78, 112, 72), Enum.Material.Glass, 9, 0.22, 10)
 	end)
 end
-local warned = false
 function handlers.Burrow(at)
 	local d = (workspace.CurrentCamera.CFrame.Position - at).Magnitude
 	loud("Groan", at, 2.2, 0.62, 150)
@@ -110,10 +110,7 @@ function handlers.Burrow(at)
 	end
 	if d < 90 then
 		Garden.shake = math.clamp(1 - d / 90, 0, 1)
-		if not warned then
-			warned = true
-			UI.toast(T("The earth is moving. He uses burrows, and you can fill them in."), 6)
-		end
+		Tasks.burrow()
 	end
 end
 function handlers.Filled(at)
@@ -135,7 +132,7 @@ function handlers.Mark(id)
 	for _, m in Config.Marks do
 		if m.Id == id then
 			Sounds.play("Key", nil, 0.5, 0.8)
-			UI.mark(T("Achievement"), Lang.of(m.Name), Lang.of(m.Text))
+			UI.mark(T("Achievement"), Lang.of(m.Name))
 		end
 	end
 end
@@ -209,7 +206,8 @@ local canThrow: () -> boolean = function()
 	return true
 end
 local bound = false
-local function bindThrow(touch: boolean, act: RemoteEvent, fitButton: (string, number, number) -> ())
+function Garden.throw() end -- кнопка на телефоне; до старта не делает ничего
+local function bindThrow(act: RemoteEvent)
 	local want = (plr:GetAttribute("Bottles") or 0) > 0 and plr:GetAttribute("InRun") == true
 	if want == bound then
 		return
@@ -224,9 +222,7 @@ local function bindThrow(touch: boolean, act: RemoteEvent, fitButton: (string, n
 			act:FireServer("Throw", workspace.CurrentCamera.CFrame.LookVector)
 		end
 		return Enum.ContextActionResult.Pass
-	end, touch, Enum.KeyCode.Q, Enum.KeyCode.ButtonR1)
-	ContextActionService:SetTitle("Throw", T("Throw"))
-	fitButton("Throw", -160, -150)
+	end, false, Enum.KeyCode.Q, Enum.KeyCode.ButtonR1)
 end
 
 ---------------------------------------------------------------- указатели
@@ -258,10 +254,15 @@ function Garden.update(dt: number, eye: Vector3)
 	flyMoths(dt, eye)
 end
 
-function Garden.start(state: any, act: RemoteEvent, touch: boolean, fitButton: (string, number, number) -> (), can: () -> boolean)
+function Garden.start(state: any, act: RemoteEvent, touch: boolean, can: () -> boolean)
 	canThrow = can
+	function Garden.throw()
+		if bound and canThrow() then
+			act:FireServer("Throw", workspace.CurrentCamera.CFrame.LookVector)
+		end
+	end
 	local function sync()
-		bindThrow(touch, act, fitButton)
+		bindThrow(act)
 		UI.items(plr:GetAttribute("Bottles") or 0, (plr:GetAttribute("Flashes") or 0) > 0, touch)
 	end
 	for _, a in { "Bottles", "Flashes", "InRun" } do
@@ -272,16 +273,6 @@ function Garden.start(state: any, act: RemoteEvent, touch: boolean, fitButton: (
 	if extras then
 		signs(extras)
 	end
-	local told = false
-	state:GetAttributeChangedSignal("Phase"):Connect(function() -- один раз за игру: где взять план и список дел
-		if not told and state:GetAttribute("Phase") == "Playing" and plr:GetAttribute("InRun") and state:GetAttribute("Night") <= 2 then
-			told = true
-			task.wait(30)
-			if plr:GetAttribute("InRun") and not plr:GetAttribute("Caught") then
-				UI.toast(T(touch and "The journal has a garden plan and tasks." or "J is the journal: garden plan and tasks."), 6)
-			end
-		end
-	end)
 	task.spawn(function() -- имя места, когда входишь
 		local last, shown = nil, {}
 		while true do

@@ -1,4 +1,4 @@
--- Дневник: план сада с делами на эту ночь, записки, достижения. Открывается кнопкой слева вверху или клавишей J.
+-- Дневник: план сада с делами на эту ночь, записки, достижения, обучение. Его можно читать и в укрытии. Открывается кнопкой слева вверху или клавишей J.
 -- Игра при этом не останавливается. Данные — атрибуты GameState (см. server/Errands) и игрока (Found, Marks).
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -11,6 +11,7 @@ local Places = require(Shared:WaitForChild("Places")) :: any
 local Lang = require(game:GetService("ReplicatedFirst"):WaitForChild("Lang")) :: any
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
+local Guide = require(script.Parent.Guide)
 local T = Lang.t
 
 local Journal = {}
@@ -59,9 +60,9 @@ local function set(name: string): { [string]: boolean }
 end
 
 local pages, tabs = {}, {}
-for i, n in { "Garden", "Notes", "Achievements" } do
+for i, n in { "Garden", "Notes", "Achievements", "How to Play" } do
 	pages[n] = make("Frame", { Position = UDim2.fromOffset(0, 66), Size = UDim2.fromOffset(W, H - 66), BackgroundTransparency = 1, Visible = false, ZIndex = 5 }, sheet)
-	tabs[n] = button(10 + (i - 1) * 212, 4, 200, 52, 24, T(n), function()
+	tabs[n] = button(10 + (i - 1) * 182, 4, 174, 52, 22, T(n), function()
 		tab = n
 		Journal.refresh()
 	end)
@@ -272,7 +273,8 @@ function Journal.start(state: Instance, can: () -> boolean, touch: boolean)
 	end
 	local x, y = spot(0, 0)
 	make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(120, 24), TextSize = 17, Text = T("House"), TextStrokeTransparency = 0.4, ZIndex = 7 }, plan)
-	UI.journal(T(touch and "Journal" or "[J] Journal"), Journal.toggle)
+	Guide.fill(pages["How to Play"], 60, 30, W - 120, touch, 6)
+	UI.journal(touch and "" or "J", Journal.toggle)
 	ContextActionService:BindAction("Journal", function(_, st)
 		if st == Enum.UserInputState.Begin then
 			Journal.toggle()

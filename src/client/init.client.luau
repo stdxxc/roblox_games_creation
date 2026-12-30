@@ -24,6 +24,10 @@ local Pull = require(script:WaitForChild("Pull"))
 local Journal = require(script:WaitForChild("Journal"))
 local Garden = require(script:WaitForChild("Garden"))
 local Music = require(script:WaitForChild("Music"))
+local Tasks = require(script:WaitForChild("Tasks"))
+local Touch = require(script:WaitForChild("Touch"))
+local Guide = require(script:WaitForChild("Guide"))
+local Prompts = require(script:WaitForChild("Prompts"))
 for en, ru in require(ReplicatedStorage.Shared:WaitForChild("Words")) :: any do -- словарь заданий и дневника
 	Lang.RU[en] = ru
 end
@@ -61,6 +65,7 @@ end)
 pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- на его месте список задач
 end)
 
 local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -71,6 +76,7 @@ local bobT, offY = 0, 0
 local lastStep = 0
 local view: CFrame? = nil -- камера в укрытии
 local yaw, pitch = 0, 0
+local canLeave = false -- из укрытия уже можно выйти
 local scareCam: CFrame? = nil
 local scareStart = 0
 local warm: CFrame? = nil -- камера, пока сад прогружается
@@ -190,52 +196,28 @@ ContextActionService:BindAction("Sprint", function(_, st)
 		setCrouch(false)
 	end
 	return Pass
-end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+end, false, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
 ContextActionService:BindAction("Crouch", function(_, st)
 	if st == Enum.UserInputState.Begin and not view then
 		setCrouch(not crouching)
 	end
 	return Pass
-end, true, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
+end, false, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
+local function switchTorch()
+	torchOn = not torchOn
+	Sounds.play("Unlock", nil, 0.3, 2.2)
+	Act:FireServer("Flash", torchOn)
+end
 ContextActionService:BindAction("Torch", function(_, st)
 	if st == Enum.UserInputState.Begin then
-		torchOn = not torchOn
-		Sounds.play("Unlock", nil, 0.3, 2.2)
-		Act:FireServer("Flash", torchOn)
+		switchTorch()
 	end
 	return Pass
-end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
-ContextActionService:SetTitle("Sprint", T("Run"))
-ContextActionService:SetTitle("Crouch", T("Crouch"))
-ContextActionService:SetTitle("Torch", T("Light"))
-ContextActionService:SetPosition("Sprint", UDim2.new(1, -80, 1, -90))
-ContextActionService:SetPosition("Crouch", UDim2.new(1, -150, 1, -80))
-ContextActionService:SetPosition("Torch", UDim2.new(1, -90, 1, -160))
--- Кнопки чуть крупнее обычных, слово помещается в одну строку. Место задаём самой кнопке: SetPosition,
--- вызванный до её появления, Roblox иногда теряет, и «Свет» уезжал за нижний край экрана.
-local function fitButton(action: string, x: number, y: number)
-	if not touch then
-		return -- без сенсорного экрана GetButton может ждать вечно
-	end
-	task.spawn(function()
-		local b = ContextActionService:GetButton(action)
-		if b then
-			b.Size, b.Position = UDim2.fromOffset(56, 56), UDim2.new(1, x, 1, y)
-			for _, l in b:GetDescendants() do
-				if l:IsA("TextLabel") then
-					l.TextScaled, l.TextWrapped, l.TextSize = false, false, 13
-				end
-			end
-		end
-	end)
-end
-fitButton("Sprint", -80, -90)
-fitButton("Crouch", -150, -80)
-fitButton("Torch", -90, -160)
+end, false, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
 
 ---------------------------------------------------------------- укрытие
 local function unhide()
-	view = nil
+	view, canLeave = nil, false
 	UI.hide(nil)
 	ContextActionService:UnbindAction("Leave")
 	ProximityPromptService.Enabled = true
@@ -243,8 +225,14 @@ local function unhide()
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 	end
 end
+local function leaveHide()
+	if view and canLeave then
+		Journal.close()
+		Act:FireServer("LeaveHide")
+	end
+end
 local function enterHide(cf: CFrame, kind: string)
-	view = cf
+	view, canLeave = cf, false
 	yaw, pitch = 0, 0
 	setCrouch(false)
 	UI.hide(kind, touch)
@@ -253,12 +241,10 @@ local function enterHide(cf: CFrame, kind: string)
 	Sounds.play("Rustle")
 	task.delay(0.5, function() -- чтобы то же нажатие E не выгнало сразу
 		if view == cf then
-			UI.onLeave(function()
-				Act:FireServer("LeaveHide")
-			end)
+			canLeave = true
 			ContextActionService:BindAction("Leave", function(_, st)
 				if st == Enum.UserInputState.Begin then
-					Act:FireServer("LeaveHide")
+					leaveHide()
 				end
 				return Sink
 			end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
@@ -307,14 +293,13 @@ local function nextMate()
 	end
 	local i = watched and table.find(list, watched) or 0
 	watched = list[(i or 0) % #list + 1]
-	local hint = #list == 1 and "Watching through the eyes of {name}"
-		or touch and "Watching through the eyes of {name}. “Next” to switch"
-		or "Watching through the eyes of {name}. E to switch"
-	UI.toast(T(hint, { name = (watched :: Player).DisplayName }), 4)
+	local args = { name = (watched :: Player).DisplayName }
+	UI.caption((#list == 1 or touch) and T("Watching through the eyes of {name}", args) or T("Watching through the eyes of {name}. E to switch", args))
 end
 local function stopWatching()
 	ghost(watched, 0)
 	watching, watched = false, nil
+	UI.caption(nil)
 	ContextActionService:UnbindAction("NextMate")
 end
 local function watchMates()
@@ -332,10 +317,7 @@ local function watchMates()
 			nextMate()
 		end
 		return Sink
-	end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
-	ContextActionService:SetTitle("NextMate", T("Next"))
-	ContextActionService:SetPosition("NextMate", UDim2.new(1, -200, 1, -150))
-	fitButton("NextMate", -200, -150)
+	end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
 end
 
 ---------------------------------------------------------------- персонаж
@@ -367,8 +349,7 @@ end
 
 ---------------------------------------------------------------- события сервера
 local function refresh()
-	UI.zones(State:GetAttribute("KeysHouse") or 0, State:GetAttribute("KeysYard") or 0, State:GetAttribute("KeysMaze") or 0)
-	UI.status(State:GetAttribute("Keys") :: number, State:GetAttribute("KeysTotal") :: number, State:GetAttribute("Lives") :: number, State:GetAttribute("GateOpen") == true, State:GetAttribute("Mode") == "Party")
+	UI.lives(State:GetAttribute("Lives") :: number, State:GetAttribute("Mode") == "Party")
 end
 State.AttributeChanged:Connect(refresh)
 refresh()
@@ -400,6 +381,8 @@ local function prepare()
 	Journal.close()
 	unhide()
 	UI.closeNote()
+	UI.newRun()
+	refresh()
 	UI.showHud(false)
 	UI.cutBlack()
 	local night = Config.Nights[State:GetAttribute("Night") :: number]
@@ -476,7 +459,9 @@ local handlers: { [string]: (...any) -> () } = {
 	KeyTaken = function(name, n, total, pos)
 		Sounds.at("Key", pos)
 		Sounds.play("Key", nil, 0.4)
-		UI.toast(T(n >= total and "The last key. To the gate!" or "{name} found a key: {n} of {total}", { name = name, n = n, total = total }))
+		if name ~= plr.DisplayName then -- о своём ключе говорит список задач
+			UI.toast(T("{name} found a key: {n} of {total}", { name = name, n = n, total = total }))
+		end
 		if n >= 2 then
 			task.delay(1.5, function()
 				Weather.strike(true)
@@ -512,7 +497,8 @@ local handlers: { [string]: (...any) -> () } = {
 			watchMates()
 		else
 			local party = State:GetAttribute("Mode") == "Party"
-			UI.card(T("HE FOUND YOU"), left == 0 and T("That was the last respawn.") or T(party and "Shared respawns: {n}" or "Respawns: {n}", { n = left }), UI.RED)
+			UI.card(T("HE FOUND YOU"), "", UI.RED)
+			UI.cardLives(left, party)
 		end
 	end,
 	Escaped = function()
@@ -568,6 +554,31 @@ for _, n in { "LeafL", "LeafR" } do
 	table.insert(leaves, { hinge = hinge, list = list, sign = n == "LeafL" and -1 or 1, a = 0 })
 end
 
+---------------------------------------------------------------- управление на телефоне
+Prompts.start()
+if touch then
+	Touch.start({
+		run = function()
+			sprinting = not sprinting and not winded
+			if sprinting then
+				setCrouch(false)
+			end
+		end,
+		crouch = function()
+			setCrouch(not crouching)
+			sprinting = false
+		end,
+		light = switchTorch,
+		throw = function()
+			Garden.throw()
+		end,
+		leave = leaveHide,
+		next = nextMate,
+	}, function() -- палец отпустил джойстик: бег сам не продолжится
+		sprinting = false
+	end)
+end
+
 ---------------------------------------------------------------- запуск мира
 Lighting.ExposureCompensation += Config.Brightness
 Sounds.prepare()
@@ -600,9 +611,10 @@ end)
 Steps.start()
 HubView.start(State, Act, touch)
 Journal.start(State, function()
-	return plr:GetAttribute("BootDone") == true and not warm and not scareCam and not view and not plr:GetAttribute("Pad") and State:GetAttribute("Phase") ~= "Starting"
+	return plr:GetAttribute("BootDone") == true and not warm and not scareCam and not Guide.isOpen() and not plr:GetAttribute("Pad") and State:GetAttribute("Phase") ~= "Starting"
 end, touch)
-Garden.start(State, Act, touch, fitButton, function()
+Tasks.start(State)
+Garden.start(State, Act, touch, function()
 	return not view and not scareCam and not watching and not Journal.isOpen()
 end)
 do -- заголовки записок стоят в подсказках
@@ -635,9 +647,14 @@ task.spawn(function() -- экран загрузки уходит, когда с
 	UI.black(1, 0)
 	plr:SetAttribute("BootDone", true)
 	Act:FireServer("Loaded")
-	task.wait(3)
-	if not inRun() then
-		UI.toast(T("Step into a circle, alone or with others. You pick the night there."), 7)
+	local since = os.clock()
+	while plr:GetAttribute("Taught") == nil and os.clock() - since < 6 do -- хранилище ещё не ответило, видел ли он обучение
+		task.wait(0.1)
+	end
+	if not plr:GetAttribute("Taught") and not inRun() and not plr:GetAttribute("Pad") then
+		Guide.open(touch, function()
+			Act:FireServer("Taught")
+		end)
 	end
 end)
 
@@ -675,10 +692,13 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 		cam.CFrame = scareCam * CFrame.Angles((math.random() - 0.5) * s, (math.random() - 0.5) * s, (math.random() - 0.5) * s)
 		cam.CFrame = CFrame.lookAt(cam.CFrame.Position, cam.CFrame.Position + Vector3.new(cam.CFrame.LookVector.X, (math.random() - 0.5) * s, cam.CFrame.LookVector.Z))
 	elseif view then
-		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-		local d = UserInputService:GetMouseDelta()
-		yaw = math.clamp(yaw - d.X * 0.003, -0.75, 0.75)
-		pitch = math.clamp(pitch - d.Y * 0.003, -0.3, 0.3)
+		local reading = Journal.isOpen() -- дневник можно читать и здесь: мышь тогда нужна ему
+		UserInputService.MouseBehavior = reading and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
+		if not reading then
+			local d = UserInputService:GetMouseDelta()
+			yaw = math.clamp(yaw - d.X * 0.003, -0.75, 0.75)
+			pitch = math.clamp(pitch - d.Y * 0.003, -0.3, 0.3)
+		end
 		cam.CFrame = view * CFrame.new(0, math.sin(os.clock() * 1.6) * 0.03, 0) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
 	end
 
@@ -692,6 +712,7 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 			stamina = math.max(0, stamina - dt)
 			if stamina <= 0 then
 				winded = true
+				sprinting = sprinting and not touch -- на телефоне бег включается касанием, а не удержанием
 			end
 		else
 			stamina = math.min(Config.StaminaMax, stamina + Config.StaminaRegen * dt)
@@ -713,6 +734,12 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 		end
 	end
 	UI.stamina(stamina / Config.StaminaMax)
+	if touch then
+		local quiet = not plr:GetAttribute("BootDone") or warm or scareCam or scene or Journal.isOpen() or Guide.isOpen() or plr:GetAttribute("Pad")
+		Touch.show(quiet and "none" or view and (canLeave and "hide" or "none") or watching and "watch" or "walk", {
+			run = sprinting, crouch = crouching, light = torchOn, garden = inRun(), bottles = plr:GetAttribute("Bottles") or 0, many = watching and #mates() > 1,
+		})
+	end
 
 	Garden.update(dt, cam.CFrame.Position)
 	if Garden.shake > 0.01 and not scareCam and not warm then

@@ -39,7 +39,6 @@ local RU: { [string]: string } = {
 	-- игровая панель
 	["Run through the gate!"] = "Бегите через калитку!",
 	["Unlock the old gate behind the maze"] = "Откройте старую калитку за лабиринтом",
-	["Find the keys: {n} / {total}"] = "Найдите ключи: {n} / {total}",
 	["No respawns left"] = "Возрождений не осталось",
 	["Shared respawns: {n}"] = "Возрождений на всех: {n}",
 	["Respawns: {n}"] = "Возрождений: {n}",
@@ -49,14 +48,10 @@ local RU: { [string]: string } = {
 	["Run"] = "Бег",
 	["Crouch"] = "Красться",
 	["Light"] = "Свет",
-	["Leave"] = "Выйти",
-	["Next"] = "Дальше",
 
 	-- сообщения в забеге
 	["Watching through the eyes of {name}"] = "Вы смотрите глазами: {name}",
-	["Watching through the eyes of {name}. “Next” to switch"] = "Вы смотрите глазами: {name}. «Дальше» — другой",
 	["Watching through the eyes of {name}. E to switch"] = "Вы смотрите глазами: {name}. E — другой",
-	["The last key. To the gate!"] = "Последний ключ. К калитке!",
 	["{name} found a key: {n} of {total}"] = "{name} находит ключ — {n} из {total}",
 	["Keys still missing: {n}"] = "Не хватает ключей: {n}",
 	["The gate is open. He knows."] = "Калитка открыта. Он знает.",
@@ -69,7 +64,6 @@ local RU: { [string]: string } = {
 	["YOU STAY IN THE GARDEN"] = "ВЫ ОСТАЛИСЬ В САДУ",
 	["There are no respawns left."] = "Возрождений больше нет.",
 	["HE FOUND YOU"] = "ОН НАШЁЛ ВАС",
-	["That was the last respawn."] = "Это было последнее возрождение.",
 	["YOU ESCAPED"] = "ВЫ СБЕЖАЛИ",
 	["The gate creaks shut behind you.\nIn the attic window, the light goes out."] = "Калитка скрипнула и закрылась за спиной.\nВ окне чердака погас свет.",
 	["THE GARDEN KEEPS YOU"] = "САД ОСТАВИЛ ВАС СЕБЕ",
@@ -80,7 +74,6 @@ local RU: { [string]: string } = {
 	["The gate is locked again. Until next time."] = "Калитка снова заперта. До следующего раза.",
 
 	-- сторожка
-	["Step into a circle, alone or with others. You pick the night there."] = "Встаньте в круг: одному или с кем-то. Там же выберете ночь.",
 	["Party of 2"] = "Пати на двоих",
 	["Custom Party"] = "Своя пати",
 	["Places: {n}"] = "Мест: {n}",

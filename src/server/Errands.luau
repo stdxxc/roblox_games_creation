@@ -206,7 +206,6 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 		paint(p.model, "Bloom", 1)
 		props.Grave.prompt.Enabled = true
 		d.state:SetAttribute("Flowers", true)
-		d.net:FireClient(plr, "Toast", "White flowers. There is a fresh grave in the graveyard.", nil, 6)
 	end,
 	Grave = function(plr, p)
 		p.prompt.Enabled = false
@@ -228,7 +227,6 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 			paint(p.model, "Scrap" .. PIECES[i], 0)
 		end
 		if n < total then
-			d.net:FireClient(plr, "Toast", "Scraps in the frame: {n} of {total}.", { n = n, total = total }, 4)
 			return
 		end
 		done("Portrait")
@@ -348,7 +346,6 @@ local function layItems(count: number)
 			item("Scrap", at, "Take", "Torn Portrait", function(plr)
 				local n = (d.state:GetAttribute("Scraps") or 0) + 1
 				d.state:SetAttribute("Scraps", n)
-				d.net:FireClient(plr, "Toast", "Portrait scraps: {n} of {total}. The frame is in the gallery.", { n = n, total = total }, 5)
 				props.Frame.prompt.Enabled = true -- вставлять можно по одному
 				return true
 			end)

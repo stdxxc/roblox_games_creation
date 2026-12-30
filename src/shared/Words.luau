@@ -59,12 +59,8 @@ return {
 
 	-- игровая панель и кнопки
 	["House: {house}   Grounds: {yard}   Maze: {maze}"] = "В доме: {house}   Во дворе: {yard}   В лабиринте: {maze}",
-	["Bottles: {n}"] = "Бутылки: {n}",
-	["Flash ready"] = "Вспышка наготове",
 	["Throw"] = "Бросить",
 	["Journal"] = "Дневник",
-	["[J] Journal"] = "[J] Дневник",
-	["[Q] Throw"] = "[Q] Бросить",
 
 	-- сообщения
 	["Follow the moths. They know where the keys are."] = "Идите за мотыльками. Они знают, где ключи.",
@@ -74,9 +70,6 @@ return {
 	["The scarecrow points at: {place}"] = "Пугало показывает: {place}",
 	["You laid the flowers. One more respawn."] = "Цветы лежат на могиле. Плюс одно возрождение.",
 	["You laid the flowers. Someone left a flash for you."] = "Цветы лежат на могиле. Кто-то оставил вам вспышку.",
-	["White flowers. There is a fresh grave in the graveyard."] = "Белые цветы. На кладбище есть свежая могила.",
-	["Portrait scraps: {n} of {total}. The frame is in the gallery."] = "Обрывки портрета: {n} из {total}. Рама — в портретной.",
-	["Scraps in the frame: {n} of {total}."] = "Обрывков в раме: {n} из {total}.",
 	["The portrait is whole. The journal marks all keys."] = "Портрет собран. Все ключи отмечены в дневнике.",
 	["The bucket held a flash. It will save you once."] = "В ведре была вспышка. Один раз она вас спасёт.",
 	["The bucket is empty."] = "Ведро пустое.",
@@ -85,11 +78,25 @@ return {
 	["You can carry no more."] = "Больше не унести.",
 	["The flash blinded him. Run!"] = "Вспышка его ослепила. Бегите!",
 	["Burrow filled. He cannot come out here."] = "Нора засыпана. Здесь он уже не вылезет.",
-	["The earth is moving. He uses burrows, and you can fill them in."] = "Земля шевелится. Он ходит по норам, но их можно засыпать.",
-	["New note in the journal: {n} of {total}"] = "Новая запись в дневнике: {n} из {total}",
-	["The journal has a garden plan and tasks."] = "В дневнике есть план сада и список дел.",
-	["J is the journal: garden plan and tasks."] = "J — дневник: план сада и список дел.",
+	["New note in the journal: {n} of {total}"] = "Запись в дневнике: {n} из {total}",
 	["Achievement"] = "Достижение",
+
+	-- список задач
+	["Step into a circle to begin the night"] = "Встаньте в круг, чтобы начать ночь",
+	["Flowers for the fresh grave"] = "Цветы — на свежую могилу",
+	["Portrait scraps: {n} / {total}"] = "Обрывки портрета: {n} / {total}",
+	["Keys are marked in the journal"] = "Ключи отмечены в дневнике",
+
+	-- обучение
+	["How to survive the night"] = "Как пережить ночь",
+	["How to Play"] = "Как играть",
+	["Got it"] = "Понятно",
+	["Interact"] = "Действие",
+	["Find the keys and unlock the old gate behind the maze."] = "Найдите ключи и откройте старую калитку за лабиринтом.",
+	["The Gardener hears running anywhere, walking only up close."] = "Садовник слышит бег через весь сад, а шаг — только рядом.",
+	["If he chases you, turn a corner and hide: a wardrobe, a barrel, a thick bush."] = "Погнался — сверните за угол и спрячьтесь: в шкаф, в бочку, в густой куст.",
+	["Hearts are respawns. A party shares them."] = "Сердечки — это возрождения. В пати они общие.",
+	["The journal has a garden plan and tasks. Read it in hiding too."] = "В дневнике — план сада и дела. Читать его можно и в укрытии.",
 
 	-- дневник
 	["Garden"] = "Сад",

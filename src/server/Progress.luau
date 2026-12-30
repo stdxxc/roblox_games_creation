@@ -1,6 +1,6 @@
 -- Дневник игрока: какие записки он прочитал и какие достижения получил. Хранится отдельно от остального,
 -- в DataStore «Journal»; списки только растут, поэтому при записи их достаточно сложить.
--- Клиент читает их из атрибутов игрока Found и Marks (через запятую).
+-- Клиент читает их из атрибутов игрока Found и Marks (через запятую). Taught — прошёл ли обучение.
 local BadgeService = game:GetService("BadgeService")
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -9,7 +9,7 @@ local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared
 
 local Progress = {}
 type Set = { [string]: boolean }
-type Data = { notes: Set, marks: Set, read: boolean, dirty: boolean } -- read: хранилище ответило, можно записывать
+type Data = { notes: Set, marks: Set, read: boolean, taught: boolean, dirty: boolean } -- read: хранилище ответило, можно записывать
 local cache: { [Player]: Data } = {}
 local writing = 0
 
@@ -46,12 +46,13 @@ local function write(plr: Player, d: Data)
 		for try = 1, 3 do
 			local ok, err = pcall(function()
 				store():UpdateAsync("j" .. plr.UserId, function(old: any)
-					local notes, marks = table.clone(d.notes), table.clone(d.marks)
+					local notes, marks, taught = table.clone(d.notes), table.clone(d.marks), d.taught
 					if type(old) == "table" then
 						add(notes, old.notes)
 						add(marks, old.marks)
+						taught = taught or old.taught == true
 					end
-					return { notes = list(notes), marks = list(marks) }
+					return { notes = list(notes), marks = list(marks), taught = taught }
 				end)
 			end)
 			if ok or RunService:IsStudio() then
@@ -81,7 +82,7 @@ end
 
 -- ждёт ответа хранилища; найденное, пока оно молчало, не теряется
 function Progress.load(plr: Player)
-	local d: Data = { notes = {}, marks = {}, read = false, dirty = false }
+	local d: Data = { notes = {}, marks = {}, read = false, taught = false, dirty = false }
 	cache[plr] = d
 	show(plr, d)
 	for try = 1, 3 do
@@ -92,6 +93,7 @@ function Progress.load(plr: Player)
 			if type(data) == "table" then
 				add(d.notes, data.notes)
 				add(d.marks, data.marks)
+				d.taught = d.taught or data.taught == true
 			end
 			d.read = true
 			break
@@ -102,6 +104,7 @@ function Progress.load(plr: Player)
 	end
 	if cache[plr] == d then
 		show(plr, d)
+		plr:SetAttribute("Taught", d.taught) -- пока атрибута нет, клиент ждёт
 		for id in d.marks do -- значок могли завести позже, чем игрок получил достижение
 			award(plr, id)
 		end
@@ -118,6 +121,15 @@ function Progress.mark(plr: Player, id: string): boolean
 	show(plr, d)
 	award(plr, id)
 	return true
+end
+
+-- прочитал обучение: больше само не откроется
+function Progress.taught(plr: Player)
+	local d = cache[plr]
+	if d and not d.taught then
+		d.taught, d.dirty = true, true
+		plr:SetAttribute("Taught", true)
+	end
 end
 
 -- прочитана записка: новая ли она, сколько прочитано всего, все ли спрятанные

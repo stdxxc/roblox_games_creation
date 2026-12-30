@@ -14,50 +14,8 @@ local function module(path, env)
 end
 
 ---------------------------------------------------------------- подделка объектов
-local function signal()
-	local s = { list = {} }
-	function s:Connect(f) table.insert(self.list, f) end
-	function s:Fire(...) for _, f in table.clone(self.list) do f(...) end end
-	return s
-end
-local order = 0
-local Obj = {}
-Obj.__index = function(t, k)
-	local p = rawget(t, "p")
-	if p[k] ~= nil then return p[k] end
-	if Obj[k] then return Obj[k] end
-	if k == "Activated" or k == "AttributeChanged" or k == "PlayerAdded" or k == "PlayerRemoving" then p[k] = signal() return p[k] end
-	return nil
-end
-Obj.__newindex = function(t, k, v)
-	rawget(t, "p")[k] = v
-	local ch = rawget(t, "ch")[k]
-	if ch then ch:Fire() end
-	if k == "Parent" and v then table.insert(rawget(v, "kids"), t) end
-end
-local function new(class, props)
-	order += 1
-	local o = setmetatable({ p = { ClassName = class, order = order }, a = {}, ch = {}, ach = {}, kids = {} }, Obj)
-	for k, v in props or {} do o[k] = v end
-	return o
-end
-function Obj:GetAttribute(k) return rawget(self, "a")[k] end
-function Obj:SetAttribute(k, v)
-	local a = rawget(self, "a")
-	if a[k] ~= v then
-		a[k] = v
-		if rawget(self, "ach")[k] then rawget(self, "ach")[k]:Fire() end
-		self.AttributeChanged:Fire(k)
-	end
-end
-function Obj:GetAttributeChangedSignal(k) local c = rawget(self, "ach") c[k] = c[k] or signal() return c[k] end
-function Obj:GetPropertyChangedSignal(k) local c = rawget(self, "ch") c[k] = c[k] or signal() return c[k] end
-function Obj:GetChildren() return table.clone(rawget(self, "kids")) end
-function Obj:WaitForChild(n)
-	for _, c in rawget(self, "kids") do if c.Name == n then return c end end
-	error(`нет {n} в {self.Name}`)
-end
-function Obj:FindFirstChild(n) for _, c in rawget(self, "kids") do if c.Name == n then return c end end return nil end
+local Fake = require("./fake")
+local new, Obj, EnumFake = Fake.new, Fake.Obj, Fake.Enum
 
 ---------------------------------------------------------------- игра: круги берём из настоящего зала
 local ws = new("Workspace", { Name = "workspace" })
@@ -101,7 +59,6 @@ local time_, loops = 1000, {}
 ws.p.GetServerTimeNow = function() return time_ end
 
 local full = new("ScreenGui", { Name = "full", AbsoluteSize = roblox.Vector2.new(844, 390) })
-local EnumFake = setmetatable({}, { __index = function(_, k) return setmetatable({}, { __index = function(_, v) return v end }) end })
 local FACES = { Scrawl = "Scrawl", Italic = "Italic", Slant = "Slant", Typed = "Typed", Label = "Label" }
 local function make(class, props, parent)
 	local o = new(class, { BackgroundTransparency = (class == "TextLabel" or class == "TextButton") and 1 or 0, BackgroundColor3 = roblox.Color3.new(), TextColor3 = roblox.Color3.fromRGB(222, 214, 196), Visible = true, ZIndex = 1, Text = "", FontFace = "Italic0" })
@@ -122,7 +79,7 @@ local services = { Players = Players, ReplicatedStorage = storage, ReplicatedFir
 local Color, UDim2, UDim = roblox.Color3, roblox.UDim2, roblox.UDim
 local HubView = module("src/client/HubView.luau", {
 	game = { GetService = function(_, n) return services[n] end }, workspace = ws, Enum = EnumFake, Color3 = Color, UDim2 = UDim2, UDim = UDim, Vector2 = roblox.Vector2,
-	script = { Parent = { UI = { Name = "UI" }, Sounds = { Name = "Sounds" } } }, require = function(m) return mods[m.Name] end,
+	script = { Parent = { UI = { Name = "UI" }, Sounds = { Name = "Sounds" }, Guide = { Name = "Guide" }, Tasks = { Name = "Tasks" } } }, require = function(m) return mods[m.Name] end,
 	Instance = { new = function(c) return new(c) end },
 	task = { spawn = function(f) table.insert(loops, coroutine.create(f)) coroutine.resume(loops[#loops]) end, wait = function() coroutine.yield() end },
 })
@@ -139,27 +96,7 @@ local function tick(n)
 end
 
 ---------------------------------------------------------------- раскладка: где что на экране
-local function rects()
-	local out, view = {}, full.AbsoluteSize
-	local function walk(o, x, y, w, h, k)
-		if o.Visible == false then return end
-		local s, p, a = o.Size, o.Position or UDim2.new(), o.AnchorPoint or roblox.Vector2.new()
-		if s then
-			local W, H2 = s.X.Scale * w + s.X.Offset * k, s.Y.Scale * h + s.Y.Offset * k
-			for _, c in rawget(o, "kids") do if c.ClassName == "UIScale" then k *= c.Scale W *= c.Scale H2 *= c.Scale end end
-			x, y = x + p.X.Scale * w + p.X.Offset * k - a.X * W, y + p.Y.Scale * h + p.Y.Offset * k - a.Y * H2
-			w, h = W, H2
-			local edge, round
-			for _, c in rawget(o, "kids") do
-				if c.ClassName == "UIStroke" then edge = { c.Color, c.Transparency, c.Thickness } elseif c.ClassName == "UICorner" then round = true end
-			end
-			table.insert(out, { o = o, x = x, y = y, w = w, h = h, k = k, edge = edge, round = round })
-		end
-		for _, c in rawget(o, "kids") do walk(c, x, y, w, h, k) end
-	end
-	for _, c in rawget(full, "kids") do walk(c, 0, 0, view.X, view.Y, 1) end
-	return out
-end
+local function rects() return Fake.rects(full) end
 local menu = rawget(full, "kids")[1]
 local WIDE = { Scrawl = 0.36, Label = 0.47, Typed = 0.6, Italic = 0.56, Italic0 = 0.56 } -- ширина буквы в долях размера
 local dir = process.args[1]
@@ -271,6 +208,9 @@ local shownNote, bookName, beat
 mods.UI.note = function(title) shownNote = title end
 mods.UI.closeNote = function() shownNote = nil end
 mods.UI.journal = function(label) bookName = label end
+local filled = false
+mods.Guide = { fill = function() filled = true end }
+mods.Tasks = { burrow = function() mods.Tasks.on = true end }
 services.ContextActionService = { BindAction = function() end }
 services.RunService = { Heartbeat = { Connect = function(_, f) beat = f end } }
 local body = new("Model", { Name = "Body" })
@@ -279,12 +219,12 @@ me.Character = body
 local may = true
 local Journal = module("src/client/Journal.luau", {
 	game = { GetService = function(_, n) return services[n] end }, Enum = EnumFake, Color3 = Color, UDim2 = UDim2, UDim = UDim, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
-	script = { Parent = { UI = { Name = "UI" }, Sounds = { Name = "Sounds" } } }, require = function(m) return mods[m.Name] end,
+	script = { Parent = { UI = { Name = "UI" }, Sounds = { Name = "Sounds" }, Guide = { Name = "Guide" }, Tasks = { Name = "Tasks" } } }, require = function(m) return mods[m.Name] end,
 })
 for _, k in { "Destroy" } do Obj[k] = function(o) o.Visible = false end end
 local st = new("Folder")
 Journal.start(st, function() return may end, true)
-check(bookName == "Дневник", "кнопка дневника подписана не так")
+check(bookName == "" and filled, "на телефоне у дневника нет подписи клавиши, а обучение есть")
 Journal.toggle()
 check(Journal.isOpen() and find("Побочные дела") == nil, "дневник не открылся")
 audit("journal_hub")
@@ -353,16 +293,16 @@ do
 		return { Disconnect = function() beat = nil end }
 	end } }
 	local actions, sentT = {}, nil
-	services.ContextActionService = { BindAction = function(_, n, f) actions[n] = f end, UnbindAction = function(_, n) actions[n] = nil end, SetTitle = function() end }
+	services.ContextActionService = { BindAction = function(_, n, f) actions[n] = f end, UnbindAction = function(_, n) actions[n] = nil end, }
 	me:SetAttribute("InRun", nil)
 	local G = module("src/client/Garden.luau", {
 		game = { GetService = function(_, n) return services[n] end }, workspace = ws2, Enum = EnumFake, Color3 = Color, UDim2 = UDim2, UDim = UDim, Vector2 = roblox.Vector2, Vector3 = V, CFrame = C,
-		script = { Parent = { UI = { Name = "UI" }, Sounds = { Name = "Sounds" } } }, require = function(m) return mods[m.Name] end,
+		script = { Parent = { UI = { Name = "UI" }, Sounds = { Name = "Sounds" }, Guide = { Name = "Guide" }, Tasks = { Name = "Tasks" } } }, require = function(m) return mods[m.Name] end,
 		Instance = { new = function(c) if c == "Part" then alive += 1 end return new(c) end }, os = { clock = function() return clock end },
 		task = { spawn = function(f) later(0, f) end, delay = later, wait = coroutine.yield },
 	})
 	local st2 = new("Folder")
-	G.start(st2, { FireServer = function(_, ...) sentT = { ... } end }, true, function() end, function() return true end)
+	G.start(st2, { FireServer = function(_, ...) sentT = { ... } end }, true, function() return true end)
 	local texts = {}
 	for _, g in rawget(me:WaitForChild("PlayerGui"):WaitForChild("Signs"), "kids") do table.insert(texts, rawget(g, "kids")[1] and rawget(g, "kids")[1].Text or "") end
 	check(#texts == 32, `на указателях надписей {#texts}`)
@@ -370,13 +310,15 @@ do
 	me:SetAttribute("InRun", true) me:SetAttribute("Bottles", 2)
 	check(actions.Throw ~= nil and seen.items[1] == 2, "нет кнопки броска")
 	actions.Throw(nil, "Begin")
+	check(sentT and sentT[1] == "Throw", "клавиша броска молчит")
+	sentT = nil G.throw()
 	check(sentT and sentT[1] == "Throw", "кнопка броска молчит")
 	me:SetAttribute("Bottles", 0)
 	check(actions.Throw == nil, "кнопка броска осталась")
 	st2:SetAttribute("Night", 1)
 	later(0, function() st2:SetAttribute("Phase", "Playing") end) -- в Roblox событие идёт своей нитью
 	go(2) check(seen.place and seen.place[1] == "Лабиринт", "название места не показано")
-	go(30) check(seen.toast and string.find(seen.toast[1], "дневник", 1, true), "о дневнике не сказали")
+	go(30) check(seen.toast == nil, "подсказка вылезла посреди игры")
 	G.handlers.Bell(V.new(-136, 4, -74)) G.handlers.Box(V.new(-26, 16, -9)) go(16)
 	check(heard.Key >= 30 and not heard.Toll, "колокол или шкатулка молчат без музыкального набора")
 	music, heard.Key = true, nil
@@ -386,6 +328,7 @@ do
 	G.handlers.Bottle(V.new(0, 5, 20), V.new(0, 12, 48), 0.6, V.new(0, 0.3, 48)) go(1)
 	check(beat == nil and alive == before + 9, "брошенная бутылка не разбилась") -- осколки убирает Debris
 	G.handlers.Burrow(V.new(10, 0, 30)) go(3)
+	check(mods.Tasks.on, "нора не попала в список задач")
 	check(G.shake > 0.5, "рядом с норой земля не дрожит")
 	G.handlers.Filled(V.new(10, 0, 30)) G.handlers.Flashed(me, V.new(0, 0, 0)) G.handlers.Took("Scrap")
 	check(seen.flash[1] == 1, "вспышки не видно")

@@ -28,7 +28,7 @@ local function world(o) -- o: swap — когда встают модели, que
 		ContentProvider = setmetatable({}, { __index = function() return now < o.queue and 3 or 0 end }),
 		HubView = nop, Journal = nop, UI = nop, Sounds = nop, Act = { FireServer = function(_, w) if w == "Ready" then sent = now end end },
 		T = function() return "" end, Lang = { of = function() return "" end },
-		unhide = function() end, workspace = { CurrentCamera = {} }, Enum = { CameraType = {} }, ProximityPromptService = {},
+		unhide = function() end, refresh = function() end, workspace = { CurrentCamera = {} }, Enum = { CameraType = {} }, ProximityPromptService = {},
 		State = { GetAttribute = function(_, k) return k == "FirstRun" and o.first or k ~= "FirstRun" and 1 or nil end },
 		Config = { Nights = { { Name = "", Text = "" } } }, Vector3 = { new = function() return 1 end }, CFrame = { lookAt = function() return {} end },
 	}

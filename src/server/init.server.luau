@@ -74,6 +74,7 @@ local function prompt(parent: Instance, action: string, object: string, dist: nu
 		p:AddTag(Sight.TAG)
 	end
 	p.KeyboardKeyCode = Enum.KeyCode.E
+	p.Style = Enum.ProximityPromptStyle.Custom -- вид рисует client/Prompts
 	p.Parent = parent
 	return p
 end
@@ -808,6 +809,8 @@ Act.OnServerEvent:Connect(function(plr, what, value)
 		end
 	elseif what == "Ready" then
 		ready[plr] = true
+	elseif what == "Taught" then
+		Progress.taught(plr)
 	elseif what == "Throw" then
 		Errands.throw(plr, value)
 	elseif what == "Quit" then -- вернуться в сторожку посреди забега
