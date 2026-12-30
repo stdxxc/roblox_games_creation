@@ -4,7 +4,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Places = require("../src/shared/Places")
-local PORTRAIT = { "", "", "", "" } -- картинки assets/portrait/Portrait1..4.png, загруженные в Roblox (тип Image)
+local PORTRAIT = { "rbxassetid://117490865840448", "rbxassetid://71364112621608", "rbxassetid://115280198761445", "rbxassetid://81780189421725" } -- картинки assets/portrait/Portrait1..4.png, загруженные в Roblox (тип Image)
 
 return function(g)
 	local Vector3, CFrame, Enum = roblox.Vector3, roblox.CFrame, roblox.Enum
@@ -166,7 +166,7 @@ return function(g)
 		for _, y in { -2.35, 2.35 } do
 			b(4, 0.34, 0.3, 0, 4.8 + y, 0.24 + y * 0.14, rgb(132, 104, 56), M.Wood, nil, tilt)
 		end
-		for i, q in { { -0.85, 1.05 }, { 0.85, 1.05 }, { -0.85, -1.05 }, { 0.85, -1.05 } } do
+		for i, q in { { 0.85, 1.05 }, { -0.85, 1.05 }, { 0.85, -1.05 }, { -0.85, -1.05 } } do -- зритель стоит со стороны -Z: для него +X слева
 			local function z(y) return 0.32 + (y - 4.8) * 0.14 end -- рама наклонена
 			-- следы клея: видно, что здесь чего-то не хватает
 			b(1.42, 1.84, 0.02, q[1], 4.8 + q[2], z(4.8 + q[2]) - 0.075, vary(rgb(84, 74, 60), 0.12), M.Fabric, { name = "Glue" }, tilt * CFrame.Angles(0, 0, rad(rr(-2, 2))))

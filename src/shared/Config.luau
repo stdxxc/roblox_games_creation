@@ -188,7 +188,7 @@ local Config = {
 	-- Pack — громкость записи из набора, Volume и Speed — громкость и высота запасного звука.
 	SoundPack = "rbxassetid://79534322188614",
 	-- Музыка: файл assets/sounds/MusicPack.ogg, сочинён в tools/make_music.py. Пусто — без музыки.
-	MusicPack = "",
+	MusicPack = "rbxassetid://80866513775747",
 	Music = {
 		Volume = 1, -- общая громкость музыки: 0 — выключить, 0.5 — вдвое тише
 		FirstPause = 14, -- через сколько секунд после начала ночи вступает первая тема
