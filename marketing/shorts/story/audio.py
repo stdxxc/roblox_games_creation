@@ -83,7 +83,7 @@ def ep3(m):
     m.heart(10.4, 17.2, .7, .55, .55); m.ev("Breath", 12.3, .4, 0, .7, cut=2.4, fade=.6)
     m.boom(17.1, .5); m.ev("Creak", 17.8, 1.0, -.2, .8, v=2, cut=.8); m.ev("Step", 18.2, 1.3)
     m.heart(17.4, 19.4, .42, .3, 1.); m.ev("Rustle", 18.75, 1.1); m.ev("Knock", 18.95, .9, cut=.3); m.ev("Alert", 19.0, .5, cut=.5)
-    m.riser(18.4, 19.44, .2); m.scare(19.48, 1.0)
+    m.boom(19.45, .9); m.ev("Rustle", 19.5, 1.2, cut=.4); m.riser(18.6, 19.87, .28); m.scare(19.9, .62)
 
 
 def ep4(m):
