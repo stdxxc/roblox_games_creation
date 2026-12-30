@@ -614,8 +614,15 @@ do
 	takeKeys(p) goFree(p)
 	check(have(p, "Clean") and have(p, "Fast") and have(p, "Out3"), "побег без поимок не отмечен")
 	run(0.1)
-	-- вспышка получена раньше: значок выдаётся при входе; побег — новое достижение
-	check(table.concat(awarded, " ") == `{p.UserId}:{flash} {p.UserId}:77`, "значок не выдан: " .. table.concat(awarded, " "))
+	-- полученное раньше выдаётся при входе, новое — сразу; каждый значок ровно один раз и ничего лишнего
+	local due = 0
+	for _, m in Config.Marks do
+		if m.Badge ~= 0 and have(p, m.Id) then
+			due += 1
+			check(table.find(awarded, `{p.UserId}:{m.Badge}`), "значок не выдан: " .. m.Id)
+		end
+	end
+	check(have(p, "Out1") and have(p, "Flash") and due == #awarded, `значков выдано {#awarded}, а положено {due}`)
 	run(Config.ReturnDelay + 1)
 	saved = serde.decode("json", journals["j" .. p.UserId])
 	check(table.find(saved.notes, "1") and table.find(saved.notes, "13") and table.find(saved.marks, "Out5"), "запись стёрла прежний дневник")
