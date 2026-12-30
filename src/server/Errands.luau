@@ -162,6 +162,7 @@ local function give(plr: Player, what: string, max: number): boolean
 	return true
 end
 
+local PIECES = { 1, 3, 4, 2 } -- в каком порядке заполняется рама: Садовник появляется последним
 local WORK: { [string]: (Player, Prop) -> () } = {
 	Bell = function(plr, p)
 		rest("Bell")
@@ -222,16 +223,21 @@ local WORK: { [string]: (Player, Prop) -> () } = {
 	end,
 	Frame = function(plr, p)
 		p.prompt.Enabled = false
-		for i = 1, 4 do
-			paint(p.model, "Scrap" .. i, 0)
+		local n, total = d.state:GetAttribute("Scraps") or 0, Config.Errands.Pieces
+		for i = 1, math.floor(n / total * #PIECES) do
+			paint(p.model, "Scrap" .. PIECES[i], 0)
+		end
+		if n < total then
+			d.net:FireClient(plr, "Toast", "Scraps in the frame: {n} of {total}.", { n = n, total = total }, 4)
+			return
 		end
 		done("Portrait")
 		markAll("Portrait")
 		marked = d.keys:GetChildren()
 		showMarked()
 		tell("Toast", "The portrait is whole. The journal marks all keys.", nil, 6)
-		for i, n in Config.Notes do
-			if n.Title.en == "Back of the Portrait" then
+		for i, note in Config.Notes do
+			if note.Title.en == "Back of the Portrait" then
 				Errands.read(plr, i)
 			end
 		end
@@ -343,9 +349,7 @@ local function layItems(count: number)
 				local n = (d.state:GetAttribute("Scraps") or 0) + 1
 				d.state:SetAttribute("Scraps", n)
 				d.net:FireClient(plr, "Toast", "Portrait scraps: {n} of {total}. The frame is in the gallery.", { n = n, total = total }, 5)
-				if n >= total then
-					props.Frame.prompt.Enabled = true
-				end
+				props.Frame.prompt.Enabled = true -- вставлять можно по одному
 				return true
 			end)
 		end

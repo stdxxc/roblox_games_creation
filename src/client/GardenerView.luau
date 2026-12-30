@@ -366,7 +366,7 @@ function View.update(dt: number)
 
 	breath.PlaybackSpeed = breathSpeed * (act == "Loom" and 0.86 or 1) -- у шкафа дышит медленно и тяжело
 	local d = (pos - cam).Magnitude
-	local wantV = chasing and d < 80 and Sounds and 0.5 or 0
+	local wantV = chasing and d < 80 and Sounds and not Sounds.has("Pursuit") and 0.5 or 0 -- с музыкой погоню играет Music
 	chase.Volume += (wantV - chase.Volume) * math.min(1, dt * 1.5)
 end
 

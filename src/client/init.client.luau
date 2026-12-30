@@ -23,6 +23,7 @@ local World = require(script:WaitForChild("World"))
 local Pull = require(script:WaitForChild("Pull"))
 local Journal = require(script:WaitForChild("Journal"))
 local Garden = require(script:WaitForChild("Garden"))
+local Music = require(script:WaitForChild("Music"))
 for en, ru in require(ReplicatedStorage.Shared:WaitForChild("Words")) :: any do -- словарь заданий и дневника
 	Lang.RU[en] = ru
 end
@@ -503,6 +504,7 @@ local handlers: { [string]: (...any) -> () } = {
 		end
 		UI.cutBlack()
 		if out then
+			Music.sting("Lost")
 			UI.card(T("YOU STAY IN THE GARDEN"), T("There are no respawns left."), UI.RED)
 			task.wait(3)
 			scareCam = nil
@@ -516,6 +518,7 @@ local handlers: { [string]: (...any) -> () } = {
 	Escaped = function()
 		UI.showHud(false)
 		UI.black(0, 1.5)
+		Music.sting("Dawn")
 		UI.card(T("YOU ESCAPED"), T("The gate creaks shut behind you.\nIn the attic window, the light goes out."))
 		task.wait(5)
 		watchMates()
@@ -543,6 +546,7 @@ State:GetAttributeChangedSignal("Phase"):Connect(function()
 	elseif p == "Won" and not plr:GetAttribute("Escaped") then
 		UI.showHud(false)
 		UI.black(0, 1)
+		Music.sting("Lost")
 		UI.card(T("TOO LATE"), T("Someone got out, but the gate is locked again."), UI.RED)
 	elseif p == "Won" then
 		UI.black(0, 1)
@@ -575,6 +579,24 @@ Decor.start(map, hub, touch, function() -- менять карту можно т
 end)
 Gardener.start()
 World.start()
+Music.start(function(): string
+	if not plr:GetAttribute("BootDone") or warm or scareCam then
+		return "" -- загрузка и скример: музыка не мешает
+	elseif not inRun() then
+		return "Lodge"
+	elseif State:GetAttribute("Phase") ~= "Playing" or plr:GetAttribute("Escaped") and not watching then
+		return ""
+	end
+	local d = (Gardener.position - workspace.CurrentCamera.CFrame.Position).Magnitude
+	if Gardener.state == "Chase" and d < 80 then
+		return "Pursuit"
+	elseif State:GetAttribute("GateOpen") then
+		return "Escape"
+	elseif Gardener.state == "Search" and d < 65 then
+		return "Hunt"
+	end
+	return "Night"
+end)
 Steps.start()
 HubView.start(State, Act, touch)
 Journal.start(State, function()

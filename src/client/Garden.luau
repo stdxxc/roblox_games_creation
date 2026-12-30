@@ -30,7 +30,7 @@ local function loud(name: string, pos: Vector3, volume: number, pitch: number, f
 	a.Parent = workspace.Terrain
 	local s = Sounds.play(name, a, volume, pitch)
 	s.RollOffMinDistance, s.RollOffMaxDistance = far * 0.12, far
-	Debris:AddItem(a, 16)
+	Debris:AddItem(a, name == "BoxTune" and 38 or 16)
 end
 local function crumbs(pos: Vector3, color: Color3, material: Enum.Material, count: number, size: number, up: number)
 	for _ = 1, count do
@@ -48,6 +48,14 @@ end
 local handlers: { [string]: (...any) -> () } = {}
 Garden.handlers = handlers
 function handlers.Bell(pos)
+	if Sounds.has("Toll") then
+		for i = 0, 4 do
+			task.delay(i * 2.6, function()
+				loud("Toll", pos + Vector3.new(0, 14, 0), 1, 1 - (i % 2) * 0.004, 460)
+			end)
+		end
+		return
+	end
 	for i = 0, 5 do
 		task.delay(i * 1.35, function()
 			loud("Key", pos + Vector3.new(0, 14, 0), 3.4, 0.24 + (i % 2) * 0.02, 420)
@@ -57,6 +65,10 @@ function handlers.Bell(pos)
 end
 local TUNE = { 0, 4, 7, 12, 11, 7, 4, 2, 0, 4, 7, 9, 7, 4, 2, -5, 0, 4, 7, 12, 11, 7, 4, 0 }
 function handlers.Box(pos)
+	if Sounds.has("BoxTune") then
+		loud("BoxTune", pos, 1, 1, 150)
+		return
+	end
 	for i, n in TUNE do
 		task.delay(i * 0.42 * (1 + i * 0.012), function() -- завод кончается, мелодия замедляется
 			loud("Key", pos, 0.8, 1.9 * 2 ^ (n / 12), 130)

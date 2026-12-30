@@ -5,26 +5,40 @@ local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local Pack = require(ReplicatedStorage.Shared:WaitForChild("SoundPack")) :: any
+local MusicPack = require(ReplicatedStorage.Shared:WaitForChild("MusicPack")) :: any
 
 local Sounds = {}
-local packReady = false
+local packReady, musicReady = false, false
 
 -- Проверяет, что набор доступен (прошёл модерацию, есть права). Иначе остаёмся на запасных звуках.
 function Sounds.prepare()
+	local function probe(id: string): (boolean, any)
+		local s = Instance.new("Sound")
+		s.SoundId = id
+		local ready = false
+		local ok, err = pcall(function()
+			ContentProvider:PreloadAsync({ s }, function(_, status)
+				ready = ready or status == Enum.AssetFetchStatus.Success
+			end)
+		end)
+		return ready, not ok and err or nil
+	end
+	if Config.MusicPack ~= "" then -- музыку не ждём: придёт — заиграет
+		task.spawn(function()
+			local ready, err = probe(Config.MusicPack)
+			musicReady = ready
+			if not ready then
+				warn("MusicPack недоступен, музыки не будет", err or "")
+			end
+		end)
+	end
 	if Config.SoundPack == "" then
 		return
 	end
 	local finished = false
 	task.spawn(function()
-		local probe = Instance.new("Sound")
-		probe.SoundId = Config.SoundPack
-		local ok, err = pcall(function()
-			ContentProvider:PreloadAsync({ probe }, function(_, status)
-				if status == Enum.AssetFetchStatus.Success then
-					packReady = true
-				end
-			end)
-		end)
+		local ok, err = probe(Config.SoundPack)
+		packReady = ok
 		if not ok or not packReady then
 			warn("SoundPack недоступен, играют запасные звуки", err or "")
 		end
@@ -36,13 +50,19 @@ function Sounds.prepare()
 	end
 end
 
+-- есть ли такая запись в музыкальном наборе и пришёл ли он
+function Sounds.has(name: string): boolean
+	return musicReady and MusicPack[name] ~= nil
+end
+
 function Sounds.make(name: string, parent: Instance?): Sound
 	local def = Config.Sounds[name]
 	local s = Instance.new("Sound")
 	s.Name = name
-	local variants = Pack[name]
-	local own = packReady and variants ~= nil
-	s.SoundId = own and Config.SoundPack or def.Fallback
+	local music = Sounds.has(name)
+	local variants = music and MusicPack[name] or Pack[name]
+	local own = music or packReady and variants ~= nil
+	s.SoundId = music and Config.MusicPack or own and Config.SoundPack or def.Fallback or ""
 	if own then
 		local v = variants[math.random(#variants)]
 		local r = NumberRange.new(v[1], v[2])
@@ -50,8 +70,8 @@ function Sounds.make(name: string, parent: Instance?): Sound
 		s.PlaybackRegion = r
 		s.LoopRegion = r
 	end
-	s.Volume = own and def.Pack or def.Volume
-	s.PlaybackSpeed = own and 1 or def.Speed
+	s.Volume = own and def.Pack or def.Volume or 0
+	s.PlaybackSpeed = own and 1 or def.Speed or 1
 	s.Looped = def.Loop == true
 	s.RollOffMode = Enum.RollOffMode.InverseTapered
 	s.RollOffMinDistance = 8
@@ -68,7 +88,7 @@ function Sounds.play(name: string, parent: Instance?, volume: number?, pitch: nu
 	s.Volume *= volume or 1
 	s.PlaybackSpeed *= pitch or 1
 	s:Play()
-	Debris:AddItem(s, 14)
+	Debris:AddItem(s, name == "BoxTune" and 36 or 14)
 	return s
 end
 

@@ -532,9 +532,23 @@ do
 	check(S("Lives") == lives + 1 and have(p, "Flowers"), "цветы на могиле: награда не та")
 
 	check(not ask(Extras.Frame).Enabled, "портрет собирают без обрывков")
-	pick(p, "Scrap", 4)
+	local function shown() -- какие куски картины видны
+		local out = {}
+		for _, q in Extras.Frame:GetDescendants() do if string.find(q.Name, "^Scrap%d$") and q.Transparency == 0 then table.insert(out, string.sub(q.Name, 6)) end end
+		table.sort(out)
+		return table.concat(out)
+	end
+	check(shown() == "", "рама в начале ночи не пустая")
+	pick(p, "Scrap", 1)
+	use(p, Extras.Frame)
+	check(shown() == "1" and not ask(Extras.Frame).Enabled and not have(p, "Portrait"), "один обрывок не встал в раму")
+	pick(p, "Scrap", 2)
+	use(p, Extras.Frame)
+	check(shown() == "134" and not have(p, "Portrait"), "Садовник должен появляться на портрете последним: " .. shown())
+	pick(p, "Scrap", 1)
 	check(S("Scraps") == 4 and ask(Extras.Frame).Enabled, "обрывки не засчитались")
 	use(p, Extras.Frame)
+	check(shown() == "1234" and not ask(Extras.Frame).Enabled, "портрет собран не весь: " .. shown())
 	check(#string.split(S("Marked"), ";") == S("KeysTotal") and got(p, 19) and have(p, "Portrait"), "портрет не отметил ключи или не дал записку")
 	workspace_.Keys:GetChildren()[1].Shaft.ProximityPrompt.Triggered:Fire(p)
 	check(#string.split(S("Marked"), ";") == S("KeysTotal") - 1, "взятый ключ остался отмечен")

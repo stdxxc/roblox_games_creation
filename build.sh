@@ -17,4 +17,5 @@ lune run tests/reach.luau build/LastGate.rbxlx
 lune run tests/decor.luau build/LastGate.rbxlx ) & pids+=($!)
 lune run tests/lang.luau & pids+=($!)
 lune run tests/hub.luau & pids+=($!)
+lune run tests/music.luau & pids+=($!)
 for p in "${pids[@]}"; do wait "$p"; done

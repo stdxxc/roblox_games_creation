@@ -344,7 +344,8 @@ do
 		heard[name] = (heard[name] or 0) + 1
 		return {}
 	end
-	mods.Sounds.play, mods.Sounds.at = sound, sound
+	local music = false
+	mods.Sounds.play, mods.Sounds.at, mods.Sounds.has = sound, sound, function(n) return music and Config.Sounds[n] ~= nil end
 	for _, f in { "toast", "place", "items", "flash", "mark" } do mods.UI[f] = function(...) seen[f] = { ... } end end
 	services.Debris = { AddItem = function() end }
 	services.RunService = { Heartbeat = { Connect = function(_, f)
@@ -377,7 +378,10 @@ do
 	go(2) check(seen.place and seen.place[1] == "Лабиринт", "название места не показано")
 	go(30) check(seen.toast and string.find(seen.toast[1], "дневник", 1, true), "о дневнике не сказали")
 	G.handlers.Bell(V.new(-136, 4, -74)) G.handlers.Box(V.new(-26, 16, -9)) go(16)
-	check(heard.Key >= 30, "колокол или шкатулка молчат")
+	check(heard.Key >= 30 and not heard.Toll, "колокол или шкатулка молчат без музыкального набора")
+	music, heard.Key = true, nil
+	G.handlers.Bell(V.new(-136, 4, -74)) G.handlers.Box(V.new(-26, 16, -9)) go(16)
+	check(heard.Toll == 5 and heard.BoxTune == 1 and not heard.Key, "колокол или шкатулка звучат по-старому")
 	local before = alive
 	G.handlers.Bottle(V.new(0, 5, 20), V.new(0, 12, 48), 0.6, V.new(0, 0.3, 48)) go(1)
 	check(beat == nil and alive == before + 9, "брошенная бутылка не разбилась") -- осколки убирает Debris

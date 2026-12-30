@@ -187,6 +187,13 @@ local Config = {
 	-- Пока пусто, играют простые звуки самого движка (Fallback).
 	-- Pack — громкость записи из набора, Volume и Speed — громкость и высота запасного звука.
 	SoundPack = "rbxassetid://79534322188614",
+	-- Музыка: файл assets/sounds/MusicPack.ogg, сочинён в tools/make_music.py. Пусто — без музыки.
+	MusicPack = "",
+	Music = {
+		Volume = 1, -- общая громкость музыки: 0 — выключить, 0.5 — вдвое тише
+		FirstPause = 14, -- через сколько секунд после начала ночи вступает первая тема
+		Pause = { 25, 55 }, -- тишина между темами ночью, от и до, секунды
+	},
 	-- Модель Садовника со скелетом (tools/blender), загруженная в Roblox. 0 — прежняя фигура из деталей.
 	GardenerModel = 80706190365837,
 	KitModel = 102915643834139, -- набор моделей для карты (tools/blender/kit.py); 0 — карта из старых деталей
@@ -218,6 +225,16 @@ local Config = {
 		Alert = { Pack = 0.9, Fallback = "rbxasset://sounds/ouch.ogg", Volume = 0.8, Speed = 0.25 },
 		Key = { Pack = 0.6, Fallback = "rbxasset://sounds/volume_slider.ogg", Volume = 0.5, Speed = 0.8 },
 		Unlock = { Pack = 0.8, Fallback = "rbxasset://sounds/action_jump.mp3", Volume = 0.7, Speed = 0.6 },
+		Lodge = { Pack = 0.32, Loop = true }, -- темы: сторожка, две ночные, поиски, погоня, открытая калитка
+		NightA = { Pack = 0.42 },
+		NightB = { Pack = 0.42 },
+		Hunt = { Pack = 0.34, Loop = true },
+		Pursuit = { Pack = 0.5, Loop = true },
+		Escape = { Pack = 0.42, Loop = true },
+		Dawn = { Pack = 0.55 }, -- спасся
+		Lost = { Pack = 0.55 }, -- остался в саду
+		BoxTune = { Pack = 1 }, -- шкатулка в детской
+		Toll = { Pack = 2.6 }, -- колокол часовни
 		Rustle = { Pack = 0.4, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.4, Speed = 0.8 },
 	},
 

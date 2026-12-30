@@ -449,6 +449,61 @@ def Loom(m):  # он за щелями шкафа
 HEAD = V((0, 0, 0))
 
 
+def Canvas(m):  # групповой портрет для рамы в игре: по одному лицу в каждой четверти. Краску и разрывы добавляет tools/portrait.py
+    hair, grey, suit, wine, sky, linen, dim = (mat(*q) for q in (("c_hair", "4a3424", "2a1c14", .6, 0, 9, .8, 0, False, (1, 1, .2)), ("c_grey", "8a8076", "5c544c", .6, 0, 9, .8, 0, False, (1, 1, .2)),
+        ("c_suit", "4c505a", "33363e", .9), ("c_wine", "8a3a34", "5c2420", .85), ("c_sky", "8ea6b4", "66808e", .85), ("c_linen", "eee6d2", "cfc4aa", .9), ("c_dim", "3a2820", "281a16", .9)))
+    skin = mat("c_skin", "e2bd9a", "cc9f7c", .75, 0, 3, .08)
+    def blend(mt, objs, v=.035):  # сливает детали в одну гладкую форму
+        b = bmesh.new(); dg = bpy.context.evaluated_depsgraph_get()
+        for o in objs:
+            me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world); b.from_mesh(me); bpy.data.objects.remove(o)
+        me = bpy.data.meshes.new("b"); b.to_mesh(me); b.free(); o = obj(me, mt)
+        r = o.modifiers.new("r", "REMESH"); r.mode, r.voxel_size, r.use_smooth_shade = "VOXEL", v, True
+        s = o.modifiers.new("s", "SMOOTH"); s.factor, s.iterations = .5, 14
+        return o
+    def person(x, y, z, k, cloth, hr, kind):
+        def one():
+            w = 1.1 if kind == "man" else .94
+            h = [ball(skin, (0, 0, .06), (.47, .5, .56)), ball(skin, (0, -.07, -.27), (.35 * w, .4, .34)), rod(skin, [(0, .05, -1.1), (0, .02, -.3)], .2 * w), rod(skin, [(0, -.47, .1), (0, -.57, -.09)], .07), ball(skin, (0, -.55, -.12), (.1, .09, .075))]
+            bpy.context.view_layer.update(); blend(skin, h)
+            for s in (-1, 1):
+                ball(dim, (s * .185, -.43, .1), (.12, .07, .085)); ball(m["petal"], (s * .185, -.475, .1), (.075, .035, .045)); ball(m["black"], (s * .185, -.505, .1), (.036, .02, .042))
+                rod(hr, [(s * .09, -.5, .215), (s * .19, -.5, .25), (s * .29, -.44, .22)], .02); ball(skin, (s * .47, .02, 0), (.05, .09, .13))
+            rod(m["red"] if kind != "man" else dim, [(-.11, -.44, -.335), (0, -.475, -.33), (.11, -.44, -.335)], .022)
+            g = .92 if kind == "man" else .74 if kind == "lady" else .66
+            h = [ball(cloth, (0, .05, -1.62), (.78 * g, .45, .82)), ball(cloth, (0, .05, -2.7), (.86 * g, .5, 1.3))]
+            for s in (-1, 1): h += [ball(cloth, (s * .72 * g, .06, -1.2), (.34, .33, .33)), rod(cloth, [(s * .2 * g, .06, -.98), (s * .72 * g, .06, -1.14), (s * 1.02 * g, 0, -2), (s * 1.0 * g, -.1, -3)], .25)]
+            bpy.context.view_layer.update(); blend(cloth, h, .05)
+            if kind == "man":
+                ball(hr, (0, .1, .24), (.5, .5, .46)); ball(hr, (-.16, -.2, .5), (.3, .28, .16), (0, -14, 0))
+                for s in (-1, 1):
+                    ball(hr, (s * .1, -.52, -.24), (.13, .05, .05), (0, s * 16, 0)); box(linen, (s * .15, -.32, -.78), (.26, .06, .2), (0, s * 32, 0), .02)
+                    box(suit, (s * .2, -.4, -1.2), (.22, .05, .9), (-8, s * 17, 0), .02)
+                box(linen, (0, -.33, -1.15), (.34, .1, .8), (-8, 0, 0), .02); box(m["black"], (0, -.42, -.9), (.3, .08, .1), bevel=.03); ball(m["black"], (0, -.44, -.9), (.05, .05, .05))
+            elif kind == "lady":
+                ball(hr, (0, .12, .2), (.54, .5, .5)); ball(hr, (0, .1, .74), (.27, .27, .22))
+                for s in (-1, 1): ball(hr, (s * .24, -.3, .42), (.3, .2, .15), (0, s * 34, 0)); ball(hr, (s * .46, -.02, .1), (.1, .26, .3))
+                lathe(linen, [(.27, -.86), (.24, -.5)], n=32); ball(m["brass"], (0, -.34, -.86), (.09, .05, .11))
+                for i in range(9): ball(linen, (cos(pi + pi * i / 8) * .5, -.36, -.9 + sin(pi + pi * i / 8) * .36), (.1, .05, .08))
+            else:
+                ball(hr, (0, .12, .2), (.53, .5, .49)); box(hr, (0, -.4, .42), (.62, .16, .16), (24, 0, 0), .07)
+                for s in (-1, 1):
+                    for i in range(6): ball(hr, (s * (.5 + .03 * i), -.12 - .04 * i, -.16 - .19 * i), (.12 - .008 * i, .12, .13))
+                    ball(m["red"], (s * .66, -.36, -1.28), (.13, .07, .08)); ball(linen, (s * .24, -.3, -.78), (.3, .16, .12), (0, s * 24, 0))
+                flower(m, .1, -1.95, .85, -.75, .3)
+        group(new(one), (x, y, z), (0, 0, -9 if x < 0 else 7), k)
+    person(-1.17, .6, 1.42, 1.06, suit, grey, "man")
+    person(-1.13, -.9, -.95, 1.0, wine, hair, "lady")
+    person(1.13, -.9, -1.15, .9, sky, hair, "girl")
+    pose("stance", 0, dict(Head=(4, -6, 9)))
+    e = [bpy.data.objects[n].evaluated_get(bpy.context.evaluated_depsgraph_get()) for n in ("EyeL", "EyeR")]
+    at = sum((o.matrix_world @ V(o.bound_box[0]) for o in e), V()) / 2
+    for n in ("Body", "EyeL", "EyeR"):
+        me = frozen(n); me.transform(Matrix.Translation(V((1.14, .7, 1.42))) @ Matrix.Scale(.8, 4) @ Matrix.Translation(-at)); obj(me)
+    box(mat("c_back", "6e6248", "4c4634", .95, 0, .5, 0), (0, 3.4, 0), (14, .1, 14), bevel=0)
+    cam((0, -16, .2), (0, 0, 0), 2.72)
+
+
 def face(half, shift):
     """камера прямо в лицо; свет ставится вокруг головы"""
     global HEAD
@@ -480,17 +535,19 @@ for name in NEED if want == "all" else want.split(","):
     # тёплый ключевой слева сверху, холодный контровой справа сзади, слабое заполнение
     up = HEAD if name in ("Flash", "Loom") else V((0, 0, 0))
     k = 1.7 if name in ("Flash", "Loom") else 1
-    if name == "Flash":
+    if name == "Canvas":
+        light("AREA", V((-5, -8, 5)), 2100, "ffe2bc", 3, up); light("AREA", V((5, -9, 0)), 500, "c8d4e4", 5, up); light("SPOT", V((1.1, -6, -1.4)), 260, "ffdcae", .3, V((1.14, .5, 1.3))); light("AREA", V((0, 2.4, 0)), 160, "d8c49a", 3, V((0, 3.4, 0)))
+    elif name == "Flash":
         light("AREA", up + V((-1.4, -5, -1.2)), 420, "fff4e0", .4, up)
     elif name == "Loom":
         light("AREA", up + V((-3, -7, 1)), 330, "ffc68a", 2, up); light("AREA", up + V((1.2, -1.9, -1.2)), 40, "b8cbe6", .8, up)
     else:
         light("AREA", V((-3.4, -4.6, 4)), 430, "ffd0a0", 2, up)
-    light("AREA", up + V((3.6, 3, 2.6)) * k, 520 * k * k, "8fb4e6", 2, up); light("AREA", up + V((-4, 2.6, -.6)) * k, 150 * k * k, "7a9ccc", 2, up); light("AREA", up + V((2, -6, -1.5)), 45, "b8c4d8", 4, up)
+    name != "Canvas" and light("AREA", up + V((3.6, 3, 2.6)) * k, 520 * k * k, "8fb4e6", 2, up); light("AREA", up + V((-4, 2.6, -.6)) * k, 150 * k * k, "7a9ccc", 2, up); light("AREA", up + V((2, -6, -1.5)), 45, "b8c4d8", 4, up)
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
     w.node_tree.nodes["Background"].inputs[0].default_value, w.node_tree.nodes["Background"].inputs[1].default_value = lin("2c3646"), .35
     sc.render.engine = "CYCLES"; sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces = spp, True, 6
-    sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = px; sc.render.resolution_percentage = 100
+    sc.render.film_transparent = True; sc.render.resolution_y = px; sc.render.resolution_x = round(px * 3.36 / 4.36) if name == "Canvas" else px; sc.render.resolution_percentage = 100
     sc.view_settings.view_transform, sc.view_settings.look, sc.view_settings.exposure = "AgX", "AgX - Medium High Contrast", 0
     sc.render.image_settings.file_format, sc.render.image_settings.color_mode = "PNG", "RGBA"
     sc.render.filepath = os.path.join(os.path.abspath(out), name + ".png"); sc.render.use_compositing = False

@@ -4,6 +4,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Places = require("../src/shared/Places")
+local PORTRAIT = { "", "", "", "" } -- картинки assets/portrait/Portrait1..4.png, загруженные в Roblox (тип Image)
 
 return function(g)
 	local Vector3, CFrame, Enum = roblox.Vector3, roblox.CFrame, roblox.Enum
@@ -26,6 +27,12 @@ return function(g)
 			return ghost("PromptPart", cf * CFrame.new(x, y, z), m)
 		end
 	end
+	-- Roblox рисует деталь-шар по самой короткой стороне; сплющенный шар получается только сеткой
+	local function dome(p)
+		p.Shape = Enum.PartType.Block
+		local s = new("SpecialMesh", "Mesh", p)
+		s.MeshType = Enum.MeshType.Sphere
+	end
 	local CYL, BALL = { shape = "Cylinder" }, { shape = "Ball" }
 	local function with(t, more)
 		local o = table.clone(t)
@@ -44,7 +51,7 @@ return function(g)
 			local a, s = i / 8 * 2 * math.pi + rr(-0.2, 0.2), rr(1.1, 1.9)
 			b(s, s * 0.75, s, math.cos(a) * 2, 0.25, math.sin(a) * 2, vary(soil, 0.18), M.Mud, with(BALL, { name = "Rim" }))
 		end
-		b(4, 2, 4, 0, 0.3, 0, vary(soil, 0.1), M.Mud, with(BALL, { name = "Fill", t = 1 }))
+		dome(b(4, 2, 4, 0, 0.3, 0, vary(soil, 0.1), M.Mud, with(BALL, { name = "Fill", t = 1 })))
 		prompt(0, 1, 0)
 	end
 
@@ -128,7 +135,7 @@ return function(g)
 	do
 		local _, b, prompt = model("Grave", pose(-97, 0, -12, 180))
 		b(3, 0.6, 5.6, 0, 0.1, 0.6, rgb(84, 60, 44), M.Mud)
-		b(2.4, 0.5, 4.8, 0, 0.5, 0.6, rgb(92, 66, 48), M.Mud, BALL)
+		dome(b(2.6, 1, 5, 0, 0.42, 0.6, rgb(92, 66, 48), M.Mud, BALL))
 		b(0.4, 4.6, 0.3, 0, 2.1, 3.9, rgb(112, 86, 60), M.Wood, { shadow = true })
 		b(2.2, 0.4, 0.3, 0, 3.2, 3.88, rgb(112, 86, 60), M.Wood, { shadow = true })
 		b(0.9, 0.7, 0.7, 0, 0.9, 2.7, rgb(120, 134, 130), M.Glass, with(CYL, { t = 0.4 }), UP)
@@ -159,12 +166,16 @@ return function(g)
 		for _, y in { -2.35, 2.35 } do
 			b(4, 0.34, 0.3, 0, 4.8 + y, 0.24 + y * 0.14, rgb(132, 104, 56), M.Wood, nil, tilt)
 		end
-		-- семья: светлые овалы лиц на тёмном, в дальнем ряду справа — мешок вместо лица
 		for i, q in { { -0.85, 1.05 }, { 0.85, 1.05 }, { -0.85, -1.05 }, { 0.85, -1.05 } } do
 			local function z(y) return 0.32 + (y - 4.8) * 0.14 end -- рама наклонена
-			b(1.68, 2.1, 0.06, q[1], 4.8 + q[2], z(4.8 + q[2]) - 0.08, rgb(72, 58, 46), M.Fabric, { name = "Scrap" .. i, t = 1 }, tilt)
-			b(0.6, 0.78, 0.1, q[1], 5 + q[2], z(5 + q[2]) - 0.14, i == 2 and rgb(122, 102, 72) or rgb(186, 164, 140), M.SmoothPlastic, with(BALL, { name = "Scrap" .. i, t = 1 }), tilt)
-			b(0.95, 0.6, 0.06, q[1], 4.2 + q[2], z(4.2 + q[2]) - 0.13, i == 2 and rgb(38, 36, 34) or rgb(94 - i * 14, 44 + i * 6, 52), M.Fabric, { name = "Scrap" .. i, t = 1 }, tilt)
+			-- следы клея: видно, что здесь чего-то не хватает
+			b(1.42, 1.84, 0.02, q[1], 4.8 + q[2], z(4.8 + q[2]) - 0.075, vary(rgb(84, 74, 60), 0.12), M.Fabric, { name = "Glue" }, tilt * CFrame.Angles(0, 0, rad(rr(-2, 2))))
+			-- сам обрывок — картинка на прозрачной детали (tools/portrait.py), отец, Садовник, мать, девочка
+			local s = b(1.68, 2.18, 0.03, q[1], 4.8 + q[2], z(4.8 + q[2]) - 0.12, rgb(168, 160, 138), M.SmoothPlastic, { name = "Canvas", t = 1 }, tilt)
+			local pic = new("Decal", "Scrap" .. i, s)
+			pic.Face = Enum.NormalId.Front
+			pic.Texture = PORTRAIT[i]
+			pic.Transparency = 1
 		end
 		prompt(0, 4.6, -0.2)
 	end
