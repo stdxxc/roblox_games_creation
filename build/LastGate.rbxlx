@@ -3098,7 +3098,7 @@ local Config = {
 	-- Пока пусто, играют простые звуки самого движка (Fallback).
 	-- Pack — громкость записи из набора, Volume и Speed — громкость и высота запасного звука.
 	SoundPack = "rbxassetid://79534322188614",
-	Icons = "", -- значки интерфейса: assets/ui/Icons.png, рисует tools/icons.py
+	Icons = "rbxassetid://119953615422747", -- значки интерфейса: assets/ui/Icons.png, рисует tools/icons.py
 	-- Музыка: файл assets/sounds/MusicPack.ogg, сочинён в tools/make_music.py. Пусто — без музыки.
 	MusicPack = "rbxassetid://80866513775747",
 	Music = {
