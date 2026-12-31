@@ -8434,9 +8434,7 @@ if touch then
 		end,
 		leave = leaveHide,
 		next = nextMate,
-	}, function() -- палец отпустил джойстик: бег сам не продолжится
-		sprinting = false
-	end)
+	})
 end
 
 ---------------------------------------------------------------- запуск мира
@@ -8588,10 +8586,17 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 		end
 	end
 	UI.stamina(stamina / Config.StaminaMax)
+	-- стрелка мыши нужна только окнам; когда ходите, целит точка в середине экрана
+	local booted, window = plr:GetAttribute("BootDone") == true, UI.windowOpen()
+	UserInputService.MouseIconEnabled = window or not booted
+	UI.aim(not touch and booted and not inRun() and not warm and not window)
 	if touch then
+		if Touch.rested(dt, sprinting, h ~= nil and h.MoveDirection.Magnitude > 0.1) then
+			sprinting = false
+		end
 		local quiet = not plr:GetAttribute("BootDone") or warm or scareCam or scene or Journal.isOpen() or Guide.isOpen() or plr:GetAttribute("Pad")
 		Touch.show(quiet and "none" or view and (canLeave and "hide" or "none") or watching and "watch" or "walk", {
-			run = sprinting, crouch = crouching, light = torchOn, garden = inRun(), bottles = plr:GetAttribute("Bottles") or 0, many = watching and #mates() > 1,
+			run = sprinting, winded = winded, crouch = crouching, light = torchOn, garden = inRun(), bottles = plr:GetAttribute("Bottles") or 0, many = watching and #mates() > 1,
 		})
 	end
 
@@ -11689,6 +11694,7 @@ local UI = require(script.Parent.UI)
 local Touch = {}
 local plr = Players.LocalPlayer
 local R, DEAD = 56, 0.14 -- радиус круга джойстика; малые отклонения не считаются
+local REST = 1.5 -- сколько секунд постоять, чтобы бег выключился
 local HOME = Vector2.new(106, 104) -- где круг ждёт пальца: от левого нижнего угла
 
 -- где кнопка: x и y центра от правого нижнего угла, поперечник, когда видна
@@ -11705,20 +11711,21 @@ local mode, stamp = "none", ""
 local zone: any, ring: any, ringEdge: any, knob: any
 local held: InputObject? = nil
 local origin, push = Vector2.zero, Vector2.zero
-local onRelease: () -> () = function() end
+local running, still = false, 0
 
 -- именно нажали здесь: палец, который приехал сюда с другого места экрана, не считается
 local function pressed(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.Touch and input.UserInputState == Enum.UserInputState.Begin
 end
 
--- отклонение пальца в долях радиуса -> куда и насколько быстро идти
-function Touch.vector(d: Vector2): Vector2
+-- отклонение пальца в долях радиуса -> куда и насколько быстро идти. Бег всегда в полную силу:
+-- иначе при пальце на полпути он выходит не быстрее шага, и кажется, что кнопка не работает
+function Touch.vector(d: Vector2, run: boolean?): Vector2
 	local m = d.Magnitude
 	if m < DEAD then
 		return Vector2.zero
 	end
-	return d / m * math.min(1, (m - DEAD) / (0.85 - DEAD))
+	return d / m * (run and 1 or math.min(1, (m - DEAD) / (0.85 - DEAD)))
 end
 
 local function draw()
@@ -11734,7 +11741,6 @@ local function release()
 	if held then
 		held, push = nil, Vector2.zero
 		plr:Move(Vector3.zero, true)
-		onRelease()
 		draw()
 	end
 end
@@ -11744,12 +11750,19 @@ local function follow(input: InputObject)
 	draw()
 end
 
+-- Бег переживает короткую остановку: палец можно отпустить и поставить снова. true — стоит уже давно, пора выключать.
+function Touch.rested(dt: number, run: boolean, moving: boolean): boolean
+	still = run and not moving and still + dt or 0
+	return still > REST
+end
+
 -- каждый кадр: что сейчас показывать и что из этого включено
 function Touch.show(now: string, on: { [string]: any })
 	if now ~= "walk" then
 		release()
 	end
-	local key = `{now} {on.run} {on.crouch} {on.light} {on.garden} {on.bottles} {on.many}`
+	running = on.run == true
+	local key = `{now} {on.run} {on.winded} {on.crouch} {on.light} {on.garden} {on.bottles} {on.many}`
 	if key ~= stamp then
 		stamp, mode = key, now
 		zone.Visible = now == "walk"
@@ -11758,18 +11771,17 @@ function Touch.show(now: string, on: { [string]: any })
 			local id = s[1]
 			b.frame.Visible = s[6] == now and (id ~= "light" or on.garden == true) and (id ~= "throw" or (on.bottles or 0) > 0) and (id ~= "next" or on.many == true)
 			local lit = on[id :: string] == true
-			b.frame.BackgroundTransparency, b.edge.Transparency, b.icon.ImageTransparency = lit and 0.4 or 0.66, lit and 0.25 or 0.72, lit and 0.05 or 0.35
+			b.frame.BackgroundTransparency, b.edge.Transparency, b.icon.ImageTransparency = lit and 0.3 or 0.66, lit and 0.1 or 0.72, lit and 0 or id == "run" and on.winded and 0.75 or 0.35 -- выдохся: бег бледнеет
 		end
 		buttons.throw.count.Text = (on.bottles or 0) > 1 and tostring(on.bottles) or ""
 	end
 	if held then
-		local v = Touch.vector(push)
+		local v = Touch.vector(push, running)
 		plr:Move(Vector3.new(v.X, 0, v.Y), true)
 	end
 end
 
-function Touch.start(act: { [string]: () -> () }, released: () -> ())
-	onRelease = released
+function Touch.start(act: { [string]: () -> () })
 	zone = UI.make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(0.36, 0.6), BackgroundTransparency = 1, Active = true, ZIndex = 2 }, UI.gui)
 	ring, ringEdge = UI.round("Frame", R * 2, { ZIndex = 2 }, zone)
 	knob = UI.round("Frame", 46, { BackgroundColor3 = Color3.fromRGB(222, 214, 196), ZIndex = 3 }, ring)
@@ -11855,6 +11867,7 @@ local gui = layer("Horror", 5, Enum.ScreenInsets.DeviceSafeInsets) -- панел
 local full = layer("HorrorFull", 10, Enum.ScreenInsets.None) -- записка, журнал, чёрный экран
 UI.top = layer("HorrorTop", 110, Enum.ScreenInsets.None) -- обучение: оно бывает и поверх экрана загрузки (его слой 100)
 
+local windows = {} -- окна, которым нужна мышь: у них у всех Modal
 local function make(class: string, props: { [string]: any }, parent: Instance?): any
 	local i = Instance.new(class) :: any
 	if i:IsA("GuiObject") then
@@ -11873,7 +11886,18 @@ local function make(class: string, props: { [string]: any }, parent: Instance?):
 		i[k] = v
 	end
 	i.Parent = parent or gui
+	if props.Modal then
+		table.insert(windows, i)
+	end
 	return i
+end
+function UI.windowOpen(): boolean
+	for _, w in windows do
+		if w.Parent and w.Visible then
+			return true
+		end
+	end
+	return false
 end
 local function tween(i: Instance, t: number, props: { [string]: any })
 	local tw = TweenService:Create(i, TweenInfo.new(t, Enum.EasingStyle.Sine), props)
@@ -11937,10 +11961,16 @@ end
 -- Середина экрана всегда свободна. Слева вверху дневник, сердечки и вещи; справа вверху задачи и под ними события;
 -- у нижнего края полоска дыхания и название места.
 local hud = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 2 })
-make("Frame", {
+local DOT = {
 	Size = UDim2.fromOffset(4, 4), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
 	BackgroundColor3 = PAPER, BackgroundTransparency = 0.5, ZIndex = 2,
-}, hud)
+}
+make("Frame", DOT, hud)
+local lodgeDot = make("Frame", DOT) -- тот же прицел в сторожке, где остальной панели нет
+lodgeDot.Visible = false
+function UI.aim(on: boolean)
+	lodgeDot.Visible = on
+end
 function UI.showHud(on: boolean)
 	hud.Visible = on
 end

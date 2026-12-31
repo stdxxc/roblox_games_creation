@@ -37,6 +37,7 @@ local gui = layer("Horror", 5, Enum.ScreenInsets.DeviceSafeInsets) -- панел
 local full = layer("HorrorFull", 10, Enum.ScreenInsets.None) -- записка, журнал, чёрный экран
 UI.top = layer("HorrorTop", 110, Enum.ScreenInsets.None) -- обучение: оно бывает и поверх экрана загрузки (его слой 100)
 
+local windows = {} -- окна, которым нужна мышь: у них у всех Modal
 local function make(class: string, props: { [string]: any }, parent: Instance?): any
 	local i = Instance.new(class) :: any
 	if i:IsA("GuiObject") then
@@ -55,7 +56,18 @@ local function make(class: string, props: { [string]: any }, parent: Instance?):
 		i[k] = v
 	end
 	i.Parent = parent or gui
+	if props.Modal then
+		table.insert(windows, i)
+	end
 	return i
+end
+function UI.windowOpen(): boolean
+	for _, w in windows do
+		if w.Parent and w.Visible then
+			return true
+		end
+	end
+	return false
 end
 local function tween(i: Instance, t: number, props: { [string]: any })
 	local tw = TweenService:Create(i, TweenInfo.new(t, Enum.EasingStyle.Sine), props)
@@ -119,10 +131,16 @@ end
 -- Середина экрана всегда свободна. Слева вверху дневник, сердечки и вещи; справа вверху задачи и под ними события;
 -- у нижнего края полоска дыхания и название места.
 local hud = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 2 })
-make("Frame", {
+local DOT = {
 	Size = UDim2.fromOffset(4, 4), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
 	BackgroundColor3 = PAPER, BackgroundTransparency = 0.5, ZIndex = 2,
-}, hud)
+}
+make("Frame", DOT, hud)
+local lodgeDot = make("Frame", DOT) -- тот же прицел в сторожке, где остальной панели нет
+lodgeDot.Visible = false
+function UI.aim(on: boolean)
+	lodgeDot.Visible = on
+end
 function UI.showHud(on: boolean)
 	hud.Visible = on
 end

@@ -11,7 +11,7 @@ end
 local function module(path, env) return luau.load(luau.compile(fs.readFile(path)), { debugName = path, environment = env or {}, injectGlobals = true })() end
 function Obj:Destroy()
 	local up = rawget(self, "p").Parent
-	if up then local k = rawget(up, "kids") table.remove(k, table.find(k, self)) end
+	if up then local k = rawget(up, "kids") table.remove(k, table.find(k, self)) rawget(self, "p").Parent = nil end
 end
 function Obj:IsA(c) local n = self.ClassName return c == "GuiObject" and (n == "Frame" or n == "TextLabel" or n == "TextButton" or n == "ImageLabel") or c == n end
 
@@ -142,7 +142,7 @@ for _, k in KINDS do for _, locale in { "ru-ru", "en-us" } do
 	w.Tasks.start(st)
 	local acts = {}
 	for _, n in { "run", "crouch", "light", "throw", "leave", "next" } do acts[n] = function() table.insert(sent, n) end end
-	if touch then w.Touch.start(acts, function() table.insert(sent, "stop") end) end
+	if touch then w.Touch.start(acts) end
 	local function show(mode, on) if touch then w.Touch.show(mode, on or {}) end end
 	show("walk", {})
 	audit(w, screen, tag .. "hub")
@@ -215,7 +215,7 @@ do
 	local log = {}
 	local acts = {}
 	for _, n in { "run", "crouch", "light", "throw", "leave", "next" } do acts[n] = function() table.insert(log, n) end end
-	w.Touch.start(acts, function() table.insert(log, "stop") end)
+	w.Touch.start(acts)
 	measure(w, "phone")
 	local zone, buttons
 	buttons = {}
@@ -233,7 +233,19 @@ do
 	f.Position = V3.new(185, 280, 0) w.uis.InputChanged:Fire(f) w.Touch.show("walk", { garden = true, bottles = 1 })
 	check(w.me.moved.X > 0.2 and w.me.moved.X < 0.8, "слабое отклонение должно быть медленным шагом")
 	w.uis.InputEnded:Fire(f)
-	check(w.me.moved.Magnitude == 0 and log[#log] == "stop", "отпустили джойстик, а игрок идёт")
+	check(w.me.moved.Magnitude == 0, "отпустили джойстик, а игрок идёт")
+	f.Position = V3.new(160, 280, 0) zone.InputBegan:Fire(f) f.Position = V3.new(185, 280, 0) w.uis.InputChanged:Fire(f) w.Touch.show("walk", { run = true })
+	check(w.me.moved.Magnitude > 0.99, "бег при слабом отклонении не быстрее шага")
+	w.uis.InputEnded:Fire(f)
+	local function stood(sec, run, moving) local off = false for _ = 1, sec * 20 do off = w.Touch.rested(0.05, run, moving) or off end return off end
+	check(not stood(9, false, false) and not stood(1, true, false), "постоял, включил бег, а он сразу выключился")
+	check(not stood(5, true, true) and not stood(1, true, false), "бег пропал от короткой остановки")
+	check(stood(2, true, false), "стоит на месте, а бег всё включён")
+	local function run() for _, b in buttons do if b.Visible and b.Position.X.Offset == -68 then for _, c in b:GetChildren() do if c.ClassName == "ImageLabel" then return c.ImageTransparency end end end end end
+	w.Touch.show("walk", { run = true }) local on = run()
+	w.Touch.show("walk", {}) local off = run()
+	w.Touch.show("walk", { winded = true }) local tired = run()
+	check(on < off and off < tired, "по кнопке бега не видно, включён он или игрок выдохся")
 	zone.InputBegan:Fire(f) f.Position = V3.new(160, 200, 0) w.uis.InputChanged:Fire(f) w.Touch.show("walk", {})
 	local slid = finger(0, 0) slid.UserInputState = "Change"
 	table.clear(log)
@@ -252,6 +264,19 @@ do
 		table.sort(log)
 		check(table.concat(log, " ") == m[3], `{m[1]}: не те кнопки: {table.concat(log, " ")}`)
 	end
+end
+print("Курсор: только для окон")
+do
+	local w = build(false, "ru-ru")
+	check(not w.UI.windowOpen(), "окон нет, а курсор показан")
+	w.Guide.open(false, function() end)
+	check(w.UI.windowOpen(), "открыто обучение, а курсора нет")
+	for _, g in w.pg:GetChildren() do if g.Name == "HorrorTop" then for _, o in g:GetChildren() do o:Destroy() end end end
+	check(not w.UI.windowOpen(), "обучение закрыто, а курсор остался")
+	w.UI.note("Т", "т", "Hand")
+	check(w.UI.windowOpen(), "открыта записка, а курсора нет")
+	w.UI.closeNote()
+	check(not w.UI.windowOpen(), "записка убрана, а курсор остался")
 end
 print("Подсказки у предметов: нажать или держать")
 for _, touch in { true, false } do for _, locale in { "ru-ru", "en-us" } do

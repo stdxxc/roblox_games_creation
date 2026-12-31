@@ -593,9 +593,7 @@ if touch then
 		end,
 		leave = leaveHide,
 		next = nextMate,
-	}, function() -- палец отпустил джойстик: бег сам не продолжится
-		sprinting = false
-	end)
+	})
 end
 
 ---------------------------------------------------------------- запуск мира
@@ -747,10 +745,17 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 		end
 	end
 	UI.stamina(stamina / Config.StaminaMax)
+	-- стрелка мыши нужна только окнам; когда ходите, целит точка в середине экрана
+	local booted, window = plr:GetAttribute("BootDone") == true, UI.windowOpen()
+	UserInputService.MouseIconEnabled = window or not booted
+	UI.aim(not touch and booted and not inRun() and not warm and not window)
 	if touch then
+		if Touch.rested(dt, sprinting, h ~= nil and h.MoveDirection.Magnitude > 0.1) then
+			sprinting = false
+		end
 		local quiet = not plr:GetAttribute("BootDone") or warm or scareCam or scene or Journal.isOpen() or Guide.isOpen() or plr:GetAttribute("Pad")
 		Touch.show(quiet and "none" or view and (canLeave and "hide" or "none") or watching and "watch" or "walk", {
-			run = sprinting, crouch = crouching, light = torchOn, garden = inRun(), bottles = plr:GetAttribute("Bottles") or 0, many = watching and #mates() > 1,
+			run = sprinting, winded = winded, crouch = crouching, light = torchOn, garden = inRun(), bottles = plr:GetAttribute("Bottles") or 0, many = watching and #mates() > 1,
 		})
 	end
 

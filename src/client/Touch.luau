@@ -7,6 +7,7 @@ local UI = require(script.Parent.UI)
 local Touch = {}
 local plr = Players.LocalPlayer
 local R, DEAD = 56, 0.14 -- радиус круга джойстика; малые отклонения не считаются
+local REST = 1.5 -- сколько секунд постоять, чтобы бег выключился
 local HOME = Vector2.new(106, 104) -- где круг ждёт пальца: от левого нижнего угла
 
 -- где кнопка: x и y центра от правого нижнего угла, поперечник, когда видна
@@ -23,20 +24,21 @@ local mode, stamp = "none", ""
 local zone: any, ring: any, ringEdge: any, knob: any
 local held: InputObject? = nil
 local origin, push = Vector2.zero, Vector2.zero
-local onRelease: () -> () = function() end
+local running, still = false, 0
 
 -- именно нажали здесь: палец, который приехал сюда с другого места экрана, не считается
 local function pressed(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.Touch and input.UserInputState == Enum.UserInputState.Begin
 end
 
--- отклонение пальца в долях радиуса -> куда и насколько быстро идти
-function Touch.vector(d: Vector2): Vector2
+-- отклонение пальца в долях радиуса -> куда и насколько быстро идти. Бег всегда в полную силу:
+-- иначе при пальце на полпути он выходит не быстрее шага, и кажется, что кнопка не работает
+function Touch.vector(d: Vector2, run: boolean?): Vector2
 	local m = d.Magnitude
 	if m < DEAD then
 		return Vector2.zero
 	end
-	return d / m * math.min(1, (m - DEAD) / (0.85 - DEAD))
+	return d / m * (run and 1 or math.min(1, (m - DEAD) / (0.85 - DEAD)))
 end
 
 local function draw()
@@ -52,7 +54,6 @@ local function release()
 	if held then
 		held, push = nil, Vector2.zero
 		plr:Move(Vector3.zero, true)
-		onRelease()
 		draw()
 	end
 end
@@ -62,12 +63,19 @@ local function follow(input: InputObject)
 	draw()
 end
 
+-- Бег переживает короткую остановку: палец можно отпустить и поставить снова. true — стоит уже давно, пора выключать.
+function Touch.rested(dt: number, run: boolean, moving: boolean): boolean
+	still = run and not moving and still + dt or 0
+	return still > REST
+end
+
 -- каждый кадр: что сейчас показывать и что из этого включено
 function Touch.show(now: string, on: { [string]: any })
 	if now ~= "walk" then
 		release()
 	end
-	local key = `{now} {on.run} {on.crouch} {on.light} {on.garden} {on.bottles} {on.many}`
+	running = on.run == true
+	local key = `{now} {on.run} {on.winded} {on.crouch} {on.light} {on.garden} {on.bottles} {on.many}`
 	if key ~= stamp then
 		stamp, mode = key, now
 		zone.Visible = now == "walk"
@@ -76,18 +84,17 @@ function Touch.show(now: string, on: { [string]: any })
 			local id = s[1]
 			b.frame.Visible = s[6] == now and (id ~= "light" or on.garden == true) and (id ~= "throw" or (on.bottles or 0) > 0) and (id ~= "next" or on.many == true)
 			local lit = on[id :: string] == true
-			b.frame.BackgroundTransparency, b.edge.Transparency, b.icon.ImageTransparency = lit and 0.4 or 0.66, lit and 0.25 or 0.72, lit and 0.05 or 0.35
+			b.frame.BackgroundTransparency, b.edge.Transparency, b.icon.ImageTransparency = lit and 0.3 or 0.66, lit and 0.1 or 0.72, lit and 0 or id == "run" and on.winded and 0.75 or 0.35 -- выдохся: бег бледнеет
 		end
 		buttons.throw.count.Text = (on.bottles or 0) > 1 and tostring(on.bottles) or ""
 	end
 	if held then
-		local v = Touch.vector(push)
+		local v = Touch.vector(push, running)
 		plr:Move(Vector3.new(v.X, 0, v.Y), true)
 	end
 end
 
-function Touch.start(act: { [string]: () -> () }, released: () -> ())
-	onRelease = released
+function Touch.start(act: { [string]: () -> () })
 	zone = UI.make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(0.36, 0.6), BackgroundTransparency = 1, Active = true, ZIndex = 2 }, UI.gui)
 	ring, ringEdge = UI.round("Frame", R * 2, { ZIndex = 2 }, zone)
 	knob = UI.round("Frame", 46, { BackgroundColor3 = Color3.fromRGB(222, 214, 196), ZIndex = 3 }, ring)
