@@ -185,9 +185,9 @@ for _, k in KINDS do for _, locale in { "ru-ru", "en-us" } do
 	for _, r in measure(w, screen) do check(r.o.Text ~= T("The bell is ringing"), "событие не погасло") end
 	st:SetAttribute("GateOpen", true) check(w.Tasks.list()[1].hot, "открытая калитка не выделена")
 	-- укрытие и напарник
-	UI.newRun() UI.lives(2, false) UI.hide("Closet", touch) show("hide")
+	UI.newRun() UI.lives(2, false) UI.hide(true, touch) show("hide")
 	audit(w, screen, tag .. "hide")
-	UI.hide(nil) UI.showHud(false) UI.caption(T(touch and "Watching: {name}" or "Watching: {name}   [E]", { name = "xX_DarkGardener_Xx" })) show("watch", { many = true })
+	UI.hide(false) UI.showHud(false) UI.caption(T(touch and "Watching: {name}" or "Watching: {name}   [E]", { name = "xX_DarkGardener_Xx" })) show("watch", { many = true })
 	audit(w, screen, tag .. "watch") UI.caption(nil)
 	-- обучение
 	show("none")

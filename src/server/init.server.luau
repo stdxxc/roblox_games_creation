@@ -355,6 +355,7 @@ local function leaveHide(plr: Player, dragged: boolean?)
 	hideOf[plr] = nil
 	spot.occupant = nil
 	spot.prompt.Enabled = true
+	spot.model:SetAttribute("Who", nil)
 	plr:SetAttribute("Hidden", nil)
 	local root = rootOf(plr)
 	if root and plr.Character then
@@ -385,10 +386,11 @@ for _, m in CollectionService:GetTagged("HideSpot") do
 			hideOf[plr] = spot
 			spot.prompt.Enabled = false
 			plr:SetAttribute("Hidden", true)
+			model:SetAttribute("Who", plr.UserId) -- у остальных откроются дверцы
 			root.Anchored = true
 			root.CFrame = model.Inside.CFrame
 			setVisible(plr.Character :: Model, false)
-			Net:FireClient(plr, "Hide", model.View.CFrame, model:GetAttribute("Kind"))
+			Net:FireClient(plr, "Hide", model.Inside.CFrame * CFrame.new(0, -3, 0), model:GetAttribute("Kind"))
 			if brain:sawRecently(plr) then
 				local e = model.Exit.Position
 				brain:dragOut(plr, e - Vector3.new(0, 3, 0))
@@ -515,6 +517,7 @@ local function freeSpot(plr: Player)
 	if spot then
 		spot.occupant = nil
 		spot.prompt.Enabled = true
+		spot.model:SetAttribute("Who", nil)
 		hideOf[plr] = nil
 	end
 end

@@ -72,6 +72,7 @@ def mat(c, t, neon, leafy=False):
     return m
 
 
+SCENE = os.environ.get("SCENE")  # кадры из укрытий: lune run tests/hideout.luau файл
 base = {}
 for sh in ("Block", "Ball", "Cylinder", "Wedge"):
     if sh == "Ball":
@@ -100,6 +101,7 @@ def inst(me, m, material):
     o.material_slots[0].material = material
     o.matrix_world = m
     s.collection.objects.link(o)
+    return o
 
 
 def key(p):
@@ -120,10 +122,11 @@ for p in data["parts"]:
         continue
     leafy = p.get("n") in ("Hedge", "Leaves", "Ground")
     inst(base[p["sh"]], W @ M(c) @ W.inverted() @ Matrix.Diagonal((p["s"][0], p["s"][2], p["s"][1], 1)), mat(p["c"], p["t"], p["neon"], leafy))
+items = []
 if mode == "new":
     for d in deco["items"]:
         a = d["s"]
-        inst(kit[d["mesh"]], W @ M(d["cf"]) @ W.inverted() @ Matrix.Diagonal((a[0], a[2], a[1], 1)), mat(d["c"], 0, False, d["mesh"].startswith(("Hedge", "Clump", "Bush", "Pine"))))
+        items.append(inst(kit[d["mesh"]], W @ M(d["cf"]) @ W.inverted() @ Matrix.Diagonal((a[0], a[2], a[1], 1)), mat(d["c"], 0, False, d["mesh"].startswith(("Hedge", "Clump", "Bush", "Pine")))))
 print(mode, "спрятано", lost)
 lamps = [(Vector((W @ M(p["cf"])).translation), p["l"]) for p in data["parts"] if p.get("l")]
 s.render.engine = "CYCLES"
@@ -157,12 +160,36 @@ for i, d in enumerate(data["dens"]):  # из укрытия наружу: Closet
     m = M(d["cf"])
     VIEWS[d["kind"] + str(i)] = (tuple(m @ Vector((0, y, z))), tuple(m @ Vector((0.6, y - 0.6, z - 6))))
     VIEWS["to" + d["kind"] + str(i)] = (tuple(m @ Vector((2.6, 5.5, -7.5))), tuple(m @ Vector((0, 3, 0))))
-live = []
+live, scenes = [], {}
+if SCENE:
+    scenes = {f["name"]: f for f in json.load(open(SCENE))}
+    want = [n for n in scenes if any(n.startswith(w) for w in want)]
+
+
+def culled(m):  # изнутри детали Roblox не видны
+    m = m.copy()
+    t = m.node_tree
+    end = t.nodes["Material Output"].inputs[0]
+    geo, tr, mix = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader")
+    t.links.new(geo.outputs["Backfacing"], mix.inputs[0])
+    t.links.new(end.links[0].from_socket, mix.inputs[1])
+    t.links.new(tr.outputs[0], mix.inputs[2])
+    t.links.new(mix.outputs[0], end)
+    return m
+
+
+homes = {}
 for v in want:
-    a, b = (W @ Vector(q) for q in VIEWS[v])
-    cam.matrix_world = Matrix.LocRotScale(a, (b - a).to_track_quat("-Z", "Y"), None)
+    f = scenes.get(v)
+    if f:
+        cam.matrix_world = W @ M(f["cam"])
+        a = cam.matrix_world.translation.copy()
+        b = cam.matrix_world @ Vector((0, 0, -10))
+    else:
+        a, b = (W @ Vector(q) for q in VIEWS[v])
+        cam.matrix_world = Matrix.LocRotScale(a, (b - a).to_track_quat("-Z", "Y"), None)
     torch.matrix_world = cam.matrix_world @ Matrix.Translation((0.5, -0.5, 0))
-    torch.hide_render = v == "top"
+    torch.hide_render = v == "top" or bool(f and f["inside"])
     for o in live:
         bpy.data.objects.remove(o)
     live = []
@@ -175,5 +202,27 @@ for v in want:
             o.data.spot_size, o.data.spot_blend = math.radians(cone), 0.35
         s.collection.objects.link(o)
         live.append(o)
+    if f:
+        for i, (o, m) in homes.items():
+            o.matrix_world, o.hide_render = m, False
+        for m in f["moved"]:
+            o = items[m["i"]]
+            if m["i"] not in homes:
+                homes[m["i"]] = (o, o.matrix_world.copy())
+                o.material_slots[0].material = culled(o.material_slots[0].material)
+            o.hide_render = not m.get("cf")
+            if m.get("cf"):
+                k = homes[m["i"]][1].to_scale()
+                o.matrix_world = W @ M(m["cf"]) @ W.inverted() @ Matrix.Diagonal((*k, 1))
+        for e in f["extras"]:
+            leafy = bool(e.get("mesh"))
+            k = e["k"] if leafy else e["s"]
+            live.append(inst(kit[e["mesh"]] if leafy else base[e["sh"]], W @ M(e["cf"]) @ W.inverted() @ Matrix.Diagonal((k[0], k[2], k[1], 1)), mat(e["c"], 0, False, leafy)))
+        if f["inside"]:
+            o = bpy.data.objects.new("l", bpy.data.lights.new("l", "POINT"))
+            o.data.energy, o.data.color, o.data.shadow_soft_size = f["glow"] * 5 * 6, (0.75, 0.77, 0.82), 0.2
+            o.location = a + Vector((0, 0, -0.5))
+            s.collection.objects.link(o)
+            live.append(o)
     s.render.filepath = os.path.join(os.path.abspath(out), f"{v}_{mode}.png")
     bpy.ops.render.render(write_still=True)

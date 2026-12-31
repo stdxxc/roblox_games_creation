@@ -8,6 +8,7 @@ local Config = require(Shared:WaitForChild("Config")) :: any
 local Decor = {}
 Decor.busy = false -- пока true, экран загрузки ждёт
 Decor.at = -1e3 -- когда новая карта встала на место
+Decor.pieces = nil :: any -- модели набора по именам, когда он загрузился
 
 type Piece = { part: any, at: CFrame, size: Vector3 } -- at: середина детали от точки опоры модели, size: размер в стадах по осям детали
 
@@ -159,6 +160,7 @@ local function build(map: Instance, hub: Instance, phone: boolean, dark: () -> b
 		warn("Карта остаётся прежней:", why)
 		return
 	end
+	Decor.pieces = pieces
 	-- сетки и небо скачиваются сейчас, но зависшая загрузка не должна держать игру вечно
 	local fetched = false
 	task.spawn(function()

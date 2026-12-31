@@ -369,75 +369,12 @@ function UI.mark(top: string, name: string)
 	end)
 end
 
----------------------------------------------------------------- вид из укрытий
-local cover = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 4 }, under)
-local covers: { [string]: any } = {}
-local function coverOf(kind: string)
-	covers[kind] = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 4 }, cover)
-	-- тёмная панель: x, y, w, h в долях экрана, цвет, поворот; soft — с какой стороны край растворяется
-	return function(x: number, y: number, w: number, h: number, color: Color3, rot: number?, soft: number?)
-		local f = make("Frame", { Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(w, h), BackgroundColor3 = color, Rotation = rot or 0, ZIndex = 4 }, covers[kind])
-		if soft then
-			make("UIGradient", {
-				Rotation = soft,
-				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.82, 0), NumberSequenceKeypoint.new(1, 1) }),
-			}, f)
-		end
-		return f
-	end
-end
-do -- шкаф: рейки дверцы
-	local add = coverOf("Closet")
-	for i = 0, 6 do
-		add(0, i * 0.153, 1, 0.082, Color3.fromRGB(12, 8, 6))
-	end
-end
-do -- под кроватью: доски сверху со свисающим краем покрывала, пол снизу
-	local add = coverOf("Bed")
-	add(0, 0, 1, 0.36, Color3.fromRGB(9, 7, 7), 0, 90)
-	for i = 0, 15 do
-		add(i / 16, 0.28, 0.064, 0.06 + 0.035 * math.abs(math.sin(i * 2.3)), Color3.fromRGB(24, 11, 11))
-	end
-	add(0, 0.86, 1, 0.14, Color3.fromRGB(10, 8, 7), 0, -90)
-end
-do -- бочка: щель между крышкой и краем, по бокам клёпки
-	local add = coverOf("Barrel")
-	add(0, 0, 1, 0.3, Color3.fromRGB(13, 9, 6), 0, 90)
-	add(0, 0.68, 1, 0.32, Color3.fromRGB(16, 11, 7), 0, -90)
-	add(0, 0.69, 1, 0.018, Color3.fromRGB(44, 40, 38))
-	add(0, 0, 0.13, 1, Color3.fromRGB(11, 8, 6), 0, 0)
-	add(0.87, 0, 0.13, 1, Color3.fromRGB(11, 8, 6), 0, 180)
-	for i = 1, 8 do
-		add(i / 9, 0.72, 0.003, 0.28, Color3.fromRGB(4, 3, 3))
-	end
-end
-do -- саркофаг: узкий косой просвет под сдвинутой плитой
-	local add = coverOf("Tomb")
-	add(-0.2, -0.32, 1.4, 0.7, Color3.fromRGB(17, 17, 19), -3)
-	add(-0.2, 0.62, 1.4, 0.7, Color3.fromRGB(13, 13, 15), -1)
-	add(-0.2, 0.37, 1.4, 0.012, Color3.fromRGB(46, 46, 50), -3)
-end
-do -- куст: листва по краям, середина открыта
-	local add = coverOf("Bush")
-	local rng = Random.new(5)
-	for i = 1, 90 do
-		local a = i / 90 * math.pi * 2
-		local r = rng:NextNumber(0.42, 0.68)
-		local s = rng:NextNumber(0.07, 0.17)
-		local g = rng:NextNumber(0.5, 1.2)
-		add(0.5 + math.cos(a) * r - s / 2, 0.5 + math.sin(a) * r - s / 2, s, s * 0.6, Color3.new(0.04 * g, 0.085 * g, 0.035 * g), rng:NextNumber(0, 180))
-	end
-end
+---------------------------------------------------------------- в укрытии
 -- на телефоне вместо этой строки круглая кнопка (Touch)
 local leave = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -40), Size = UDim2.fromOffset(220, 24), TextSize = 17, Text = "", Visible = false, ZIndex = 5 })
--- kind: Closet | Bed | Barrel | Tomb | Bush; nil — убрать
-function UI.hide(kind: string?, touch: boolean?)
-	cover.Visible = kind ~= nil
-	leave.Visible = kind ~= nil and not touch
+function UI.hide(on: boolean, touch: boolean?)
+	leave.Visible = on and not touch
 	leave.Text = T("[E] Leave")
-	for k, f in covers do
-		f.Visible = k == kind
-	end
 end
 
 ---------------------------------------------------------------- записка

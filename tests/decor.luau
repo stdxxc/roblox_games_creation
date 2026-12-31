@@ -19,7 +19,7 @@ local Decor = module("src/client/Decor.luau", {
 	game = { GetService = function() return { WaitForChild = function() return shared end } end },
 	require = function(n) return n == "DecorData" and Data or { KitModel = 1 } end,
 })
-local Pull = module("src/client/Pull.luau", { Vector3 = V3, CFrame = CF, Color3 = roblox.Color3 })
+local Den = module("src/client/Den.luau", { Vector3 = V3, CFrame = CF, Color3 = roblox.Color3 })
 local kit = serde.decode("json", fs.readFile("tools/blender/kit.json"))
 
 ---------------------------------------------------------------- набор: любой поворот, масштаб и оси деталей
@@ -111,7 +111,7 @@ end
 print(`  старых деталей спрятано {old} из {total}, забытых кустов {left}, укрытий {#spots}`)
 check(old == total, "нашлись не все старые детали или лишние")
 check(left == 0, "осталась старая изгородь")
-local want = { Closet = { left = 2, right = 2 }, Tomb = { lid = 1 }, Barrel = {}, Bed = {}, Bush = {} }
+local want = { Closet = { left = 2, right = 2, body = 1 }, Tomb = { lid = 1, body = 1 }, Barrel = { body = 1 }, Bed = {}, Bush = { body = 1 } }
 for _, m in spots do
 	local kind, hide = m:GetAttribute("Kind"), m:FindFirstChild("Inside").CFrame * CF.new(0, -3, 0)
 	local inv, n, names = hide:Inverse(), {}, {}
@@ -119,10 +119,10 @@ for _, m in spots do
 		if (e.cf.Position - hide.Position).Magnitude < 12 then
 			local cf, size = Decor.fit(pieces[e.mesh], e.cf, e.s)
 			local p = inv * cf.Position
-			local g = (cf.Position - hide.Position).Magnitude < 9 and Pull.group(kind, p, size)
+			local g = (cf.Position - hide.Position).Magnitude < 9 and Den.group(kind, p, size)
 			if g then
 				n[g] = (n[g] or 0) + 1
-				check(e.mesh == "Door" or e.mesh == "Knob" or e.mesh == "TombLid", `{kind}: двигается {e.mesh}`)
+				check(({ left = "Door Knob", right = "Door Knob", lid = "TombLid", body = "Wardrobe TombBox Barrel Bush" })[g]:find(e.mesh, 1, true), `{kind}: в группе {g} лишняя модель {e.mesh}`)
 			end
 			if p.Magnitude < 5 then names[e.mesh] = true end
 		end

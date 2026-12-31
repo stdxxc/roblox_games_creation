@@ -1,5 +1,6 @@
 -- Клиент: загрузка, управление, камера, фонарик, реакции на события сервера.
 local ContentProvider = game:GetService("ContentProvider")
+local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -20,7 +21,9 @@ local Weather = require(script:WaitForChild("Weather"))
 local Hands = require(script.Hands)
 local Gardener = require(script:WaitForChild("GardenerView"))
 local World = require(script:WaitForChild("World"))
+local Den = require(script:WaitForChild("Den"))
 local Pull = require(script:WaitForChild("Pull"))
+local Hideout = require(script:WaitForChild("Hideout"))
 local Journal = require(script:WaitForChild("Journal"))
 local Garden = require(script:WaitForChild("Garden"))
 local Music = require(script:WaitForChild("Music"))
@@ -74,7 +77,8 @@ local sprinting, crouching = false, false
 local stamina, winded = Config.StaminaMax, false
 local bobT, offY = 0, 0
 local lastStep = 0
-local view: CFrame? = nil -- камера в укрытии
+local view: CFrame? = nil -- укрытие, в котором сидим: точка на полу
+local leaving = false -- выбирается: камера ещё не у игрока
 local yaw, pitch = 0, 0
 local canLeave = false -- из укрытия уже можно выйти
 local scareCam: CFrame? = nil
@@ -216,15 +220,52 @@ ContextActionService:BindAction("Torch", function(_, st)
 end, false, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
 
 ---------------------------------------------------------------- укрытие
-local function unhide()
-	view, canLeave = nil, false
-	UI.hide(nil)
+Den.kit = function()
+	return Decor.pieces, Decor.fit
+end
+-- тело того, чьими глазами смотрим, прячем только у себя
+local function ghost(p: Player?, k: number)
+	for _, d in p and p.Character and p.Character:GetDescendants() or {} do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = k
+		end
+	end
+end
+local function eyes(): Vector3? -- где у игрока глаза, когда камера у него
+	local root = hum and hum.RootPart
+	return root and root.Position + Vector3.new(0, 1.5, 0) + (hum :: Humanoid).CameraOffset
+end
+-- сразу и без движения; keep — мебель остаётся открытой, сейчас начнётся сцена вытаскивания
+local function unhide(keep: boolean?)
+	view, canLeave, leaving = nil, false, false
+	Hideout.stop(keep)
+	UI.hide(false)
 	ContextActionService:UnbindAction("Leave")
 	ProximityPromptService.Enabled = true
 	if not scareCam then
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 	end
 end
+-- сервер выпустил: выбираемся. Бежать можно сразу, камера догонит
+local function comeOut()
+	local at, head = view, eyes()
+	if not at or not head or scareCam or warm or (head - at.Position).Magnitude > 16 then
+		unhide()
+		return
+	end
+	view, canLeave, leaving = nil, false, true
+	UI.hide(false)
+	ContextActionService:UnbindAction("Leave")
+	ghost(plr, 1)
+	Hideout.leave()
+end
+-- поворот головы в укрытии: дальше стенок не посмотреть
+local function look(x: number, y: number)
+	local side, up, down = Hideout.limits()
+	yaw = math.clamp(yaw - x, -side, side)
+	pitch = math.clamp(pitch - y, -down, up)
+end
+local before, recent, beforeAt = CFrame.new(), CFrame.new(), 0 -- камера долю секунды назад
 local function leaveHide()
 	if view and canLeave then
 		Journal.close()
@@ -232,16 +273,25 @@ local function leaveHide()
 	end
 end
 local function enterHide(cf: CFrame, kind: string)
+	leaving = false
 	view, canLeave = cf, false
 	yaw, pitch = 0, 0
 	setCrouch(false)
-	UI.hide(kind, touch)
 	ProximityPromptService.Enabled = false
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
-	Sounds.play("Rustle", nil, 1, 1, "Hide")
-	task.delay(0.5, function() -- чтобы то же нажатие E не выгнало сразу
+	-- к приходу ответа сервера тело уже стоит в укрытии: если камера успела прыгнуть за ним, берём место до прыжка
+	local from = workspace.CurrentCamera.CFrame
+	local gap = from.Position - cf.Position
+	if Vector3.new(gap.X, 0, gap.Z).Magnitude < 1 then
+		from = before
+	end
+	Hideout.enter(kind, cf, map, from, function(name, volume, pitch)
+		Sounds.play(name, nil, volume, pitch, "Hide")
+	end)
+	task.delay(Hideout.length(kind), function() -- пока забирается, выйти нельзя
 		if view == cf then
 			canLeave = true
+			UI.hide(true, touch)
 			ContextActionService:BindAction("Leave", function(_, st)
 				if st == Enum.UserInputState.Begin then
 					leaveHide()
@@ -262,19 +312,12 @@ local function mates(): { Player }
 	end
 	return out
 end
--- тело того, чьими глазами смотрим, прячем только у себя
-local function ghost(p: Player?, k: number)
-	for _, d in p and p.Character and p.Character:GetDescendants() or {} do
-		if d:IsA("BasePart") then
-			d.LocalTransparencyModifier = k
-		end
-	end
-end
 -- вытаскивают из укрытия
 local function dragged(hid: any): boolean
 	if not hid or not Gardener.rigged() or not Pull.start(hid.kind, hid.at, map, function(name, volume, pitch)
 		Sounds.play(name, nil, volume, pitch, name ~= "Scream" and "Pull" or nil)
-	end) then
+	end, scareCam) then
+		Hideout.stop()
 		return false
 	end
 	task.wait(Pull.length(hid.kind))
@@ -442,7 +485,7 @@ end
 local handlers: { [string]: (...any) -> () } = {
 	Prepare = prepare,
 	Hide = enterHide,
-	Unhide = unhide,
+	Unhide = comeOut,
 	Toast = function(text, args, time, icon)
 		if args and args.place then
 			args.place = T(args.place)
@@ -479,7 +522,7 @@ local handlers: { [string]: (...any) -> () } = {
 		UI.showHud(false)
 		local cam = workspace.CurrentCamera
 		scareCam, scareStart = cam.CFrame, os.clock()
-		unhide()
+		unhide(hid ~= nil)
 		cam.CameraType = Enum.CameraType.Scriptable
 		if not dragged(hid) then
 			Gardener.jumpscare(scareCam :: CFrame)
@@ -641,6 +684,22 @@ do -- заголовки записок стоят в подсказках
 	end
 	Lang.prompts(workspace, titles)
 end
+for _, m in CollectionService:GetTagged("HideSpot") do -- напарник прячется: видно, как ходят дверцы
+	local last: any = nil
+	m:GetAttributeChangedSignal("Who"):Connect(function()
+		local who = m:GetAttribute("Who")
+		local mine = (who or last) == plr.UserId
+		last = who
+		local inside = m:FindFirstChild("Inside") :: BasePart?
+		if mine or not inside or (inside.Position - workspace.CurrentCamera.CFrame.Position).Magnitude > 120 then
+			return
+		end
+		local kind = m:GetAttribute("Kind")
+		Hideout.witness(kind, inside.CFrame * CFrame.new(0, -3, 0), map)
+		local name = kind == "Tomb" and "Groan" or (kind == "Bush" or kind == "Bed") and "Rustle" or "Creak"
+		Sounds.at(name, inside.Position, 0.8, 1, "Hide")
+	end)
+end
 plr.CharacterAdded:Connect(onCharacter)
 task.spawn(function() -- экран загрузки уходит, когда сторожка уже нарисована и звуки на месте
 	if not plr.Character then
@@ -674,6 +733,16 @@ local heartT, dangerK = 0, 0
 local tint = Instance.new("ColorCorrectionEffect")
 tint.Name = "Danger"
 tint.Parent = Lighting
+local focus = Instance.new("DepthOfFieldEffect") -- в укрытии взгляд наружу: доски у самого лица чуть размыты
+focus.Name = "HideFocus"
+focus.FarIntensity, focus.NearIntensity, focus.FocusDistance, focus.InFocusRadius = 0, 0.3, 22, 19
+focus.Enabled = false
+focus.Parent = Lighting
+UserInputService.TouchMoved:Connect(function(input: InputObject, taken: boolean) -- на телефоне головой крутит палец
+	if view and canLeave and not taken and not Journal.isOpen() then
+		look(input.Delta.X * 0.005, input.Delta.Y * 0.005)
+	end
+end)
 
 RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local cam = workspace.CurrentCamera
@@ -681,6 +750,14 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	Gardener.stage = scene
 	Gardener.update(dt)
 	Pull.face = scene and Gardener.face or nil
+
+	local hid, free = Hideout.step(dt, eyes())
+	focus.Enabled = Hideout.mode() == "sit"
+	if leaving and not hid then -- выбрался: камера снова у игрока
+		leaving = false
+		cam.CameraType = Enum.CameraType.Custom
+		ProximityPromptService.Enabled = true
+	end
 
 	local mate = watched
 	if warm then
@@ -702,15 +779,18 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 		local s = math.max(0, 0.12 - e * 0.05)
 		cam.CFrame = scareCam * CFrame.Angles((math.random() - 0.5) * s, (math.random() - 0.5) * s, (math.random() - 0.5) * s)
 		cam.CFrame = CFrame.lookAt(cam.CFrame.Position, cam.CFrame.Position + Vector3.new(cam.CFrame.LookVector.X, (math.random() - 0.5) * s, cam.CFrame.LookVector.Z))
-	elseif view then
+	elseif hid then
 		local reading = Journal.isOpen() -- дневник можно читать и здесь: мышь тогда нужна ему
 		UserInputService.MouseBehavior = reading and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
 		if not reading then
 			local d = UserInputService:GetMouseDelta()
-			yaw = math.clamp(yaw - d.X * 0.003, -0.75, 0.75)
-			pitch = math.clamp(pitch - d.Y * 0.003, -0.3, 0.3)
+			look(d.X * 0.003 * free, d.Y * 0.003 * free)
 		end
-		cam.CFrame = view * CFrame.new(0, math.sin(os.clock() * 1.6) * 0.03, 0) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
+		cam.CFrame = hid * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
+	else
+		if os.clock() - beforeAt > 0.12 then
+			before, recent, beforeAt = recent, cam.CFrame, os.clock()
+		end
 	end
 
 	-- движение, выносливость, покачивание
@@ -776,9 +856,9 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	local dist = (Gardener.position + Vector3.new(0, 4, 0) - c.Position).Magnitude
 	local awake = inRun() and Gardener.awake()
 	local glitch = awake and dist < 26 and math.noise(os.clock() * 9, 3.3) > 0.12
-	beam.Enabled = (torchOn and inRun() and not view and not glitch and not watching) or (scareCam ~= nil and not (scene and scene.dark))
+	beam.Enabled = (torchOn and inRun() and Hideout.lamp() and not glitch and not watching) or (scareCam ~= nil and not (scene and scene.dark))
 	spill.Enabled = beam.Enabled
-	halo.Enabled = inRun() and not view and not (scene and scene.dark)
+	halo.Enabled = inRun() and Hideout.lamp() and not (scene and scene.dark)
 
 	-- близость опасности: сердце, цвет, виньетка
 	local near = awake and math.clamp(1 - (dist - 8) / 42, 0, 1) or 0

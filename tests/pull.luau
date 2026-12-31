@@ -5,6 +5,8 @@ local env = { Vector3 = V3, CFrame = CF, Color3 = roblox.Color3 }
 local function load(path)
 	return luau.load(luau.compile(fs.readFile(path)), { debugName = path, environment = env, injectGlobals = true })()
 end
+local Den = load("src/client/Den.luau")
+env.script, env.require = { Parent = { WaitForChild = function() return nil end } }, function() return Den end
 local Rig, Pull = load("src/client/GardenerRig.luau"), load("src/client/Pull.luau")
 local save = require("@lune/process").args[1]
 local rest = serde.decode("json", fs.readFile("tests/rig.json")).rest
@@ -68,17 +70,17 @@ for n, den in map.dens do
 	for _, p in map.parts do
 		if (p.cf.Position - hide.Position).Magnitude < 9 + (save and 14 or 0) then
 			local at = inv * p.cf.Position
-			local g = (p.cf.Position - hide.Position).Magnitude < 9 and p.t < 0.95 and Pull.group(kind, at, p.size) or nil
+			local g = (p.cf.Position - hide.Position).Magnitude < 9 and p.t < 0.95 and Den.group(kind, at, p.size) or nil
 			if g then moved[g] = (moved[g] or 0) + 1 end
 			if math.abs(at.X) < 0.4 and math.abs(at.Z) < 0.4 then
 				if kind == "Bed" and at.Y > 1.7 and at.Y < 2.3 and p.size.X > 8 then edge = p.size.Z / 2
 				elseif kind == "Barrel" and p.size.X > 5 and p.size.Y < 4.3 then edge = p.size.Y / 2 end
 			end
-			if p.t < 0.95 then table.insert(near, { s = p.s, cf = { p.cf:GetComponents() }, c = p.c, sh = p.sh, g = g, at = g and { (inv * p.cf):GetComponents() } }) end
+			if p.t < 0.95 and not (g and Den.hidden(kind, g, true)) then table.insert(near, { s = p.s, cf = { p.cf:GetComponents() }, c = p.c, sh = p.sh, g = g, at = g and { (inv * p.cf):GetComponents() } }) end
 		end
 	end
 	if kind == "Closet" then check((moved.left or 0) == 8 and moved.right == 8, `шкаф {n}: двигается деталей {moved.left} и {moved.right}, должно быть по 8`) end
-	if kind == "Barrel" then check(moved.gone == 3, `бочка {n}: обручей {moved.gone}`) end
+	if kind == "Barrel" then check(moved.body == 4, `бочка {n}: спрятано деталей {moved.body}`) end
 	if kind == "Tomb" then check((moved.lid or 0) >= 1, "у саркофага не нашлась крышка") end
 	local out = (kind == "Bed" or kind == "Barrel") and edge + 0.3 or kind == "Tomb" and 2.6 or 1.9
 	local free = cast(hide * V3.new(0, 3.2, -out), hide.LookVector, 8)
@@ -124,7 +126,7 @@ for n, den in map.dens do
 		print(string.format("  %-7s %.2f с, до лица %.2f, рука в %.2f от цели, самый быстрый сдвиг %.2f, стоит в %.1f", kind, s.stop, gap, reach, jump, stand))
 		if save then
 			local extra = {}
-			for _, e in Pull.extras(kind, edge) do
+			for _, e in Den.extras(kind, edge) do
 				table.insert(extra, { s = { e.size.X, e.size.Y, e.size.Z }, cf = { (hide * e.cf):GetComponents() }, c = { e.color.R, e.color.G, e.color.B }, sh = e.shape or "Block", g = e.group, at = { e.cf:GetComponents() } })
 			end
 			dump[kind] = { hide = { hide:GetComponents() }, near = near, extra = extra, frames = frames }
