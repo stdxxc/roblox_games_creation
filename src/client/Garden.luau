@@ -25,11 +25,11 @@ local function part(size: Vector3, color: Color3, material: Enum.Material, shape
 	return p
 end
 -- звук, который слышно дальше обычного
-local function loud(name: string, pos: Vector3, volume: number, pitch: number, far: number)
+local function loud(name: string, pos: Vector3, volume: number, pitch: number, far: number, key: string?)
 	local a = Instance.new("Attachment")
 	a.WorldPosition = pos
 	a.Parent = workspace.Terrain
-	local s = Sounds.play(name, a, volume, pitch)
+	local s = Sounds.play(name, a, volume, pitch, key)
 	s.RollOffMinDistance, s.RollOffMaxDistance = far * 0.12, far
 	Debris:AddItem(a, name == "BoxTune" and 38 or 16)
 end
@@ -59,8 +59,8 @@ function handlers.Bell(pos)
 	end
 	for i = 0, 5 do
 		task.delay(i * 1.35, function()
-			loud("Key", pos + Vector3.new(0, 14, 0), 3.4, 0.24 + (i % 2) * 0.02, 420)
-			loud("Knock", pos + Vector3.new(0, 14, 0), 1.2, 0.5, 300)
+			loud("Key", pos + Vector3.new(0, 14, 0), 3.4, 0.24 + (i % 2) * 0.02, 420, "Toll")
+			loud("Knock", pos + Vector3.new(0, 14, 0), 1.2, 0.5, 300, "Toll")
 		end)
 	end
 end
@@ -72,18 +72,18 @@ function handlers.Box(pos)
 	end
 	for i, n in TUNE do
 		task.delay(i * 0.42 * (1 + i * 0.012), function() -- завод кончается, мелодия замедляется
-			loud("Key", pos, 0.8, 1.9 * 2 ^ (n / 12), 130)
+			loud("Key", pos, 0.8, 1.9 * 2 ^ (n / 12), 130, "BoxTune")
 		end)
 	end
 end
 function handlers.Took(kind)
-	Sounds.play(kind == "Scrap" and "Rustle" or "Key", nil, 0.5, kind == "Bottle" and 1.7 or 1.2)
+	Sounds.play(kind == "Scrap" and "Rustle" or "Key", nil, 0.5, kind == "Bottle" and 1.7 or 1.2, "Take")
 end
 function handlers.Bottle(from, vel, time, at)
 	local b = part(Vector3.new(1, 0.45, 0.45), Color3.fromRGB(78, 112, 72), Enum.Material.Glass, Enum.PartType.Cylinder)
 	b.CFrame = CFrame.new(from)
 	b.Parent = workspace
-	Sounds.at("Gust", from, 0.4, 2)
+	Sounds.at("Gust", from, 0.4, 2, "Bottle")
 	local t = 0
 	local c
 	c = RunService.Heartbeat:Connect(function(dt)
@@ -94,17 +94,17 @@ function handlers.Bottle(from, vel, time, at)
 		end
 		c:Disconnect()
 		b:Destroy()
-		loud("Key", at, 1.6, 2.4, 160)
-		loud("Knock", at, 1, 1.8, 120)
+		loud("Key", at, 1.6, 2.4, 160, "Bottle")
+		loud("Knock", at, 1, 1.8, 120, "Bottle")
 		crumbs(at, Color3.fromRGB(78, 112, 72), Enum.Material.Glass, 9, 0.22, 10)
 	end)
 end
 function handlers.Burrow(at)
 	local d = (workspace.CurrentCamera.CFrame.Position - at).Magnitude
-	loud("Groan", at, 2.2, 0.62, 150)
+	loud("Groan", at, 2.2, 0.62, 150, "Burrow")
 	for i = 0, 7 do
 		task.delay(i * 0.28, function()
-			loud("Rustle", at, 1.6, 0.5 + math.random() * 0.2, 120)
+			loud("Rustle", at, 1.6, 0.5 + math.random() * 0.2, 120, "Burrow")
 			crumbs(at, Color3.fromRGB(74, 54, 40), Enum.Material.Mud, 5, 0.5, 18)
 		end)
 	end
@@ -114,12 +114,12 @@ function handlers.Burrow(at)
 	end
 end
 function handlers.Filled(at)
-	Sounds.at("Rustle", at, 1.4, 0.5)
+	Sounds.at("Rustle", at, 1.4, 0.5, "Dirt")
 	crumbs(at, Color3.fromRGB(74, 54, 40), Enum.Material.Mud, 8, 0.5, 8)
 end
 function handlers.Flashed(who, at)
-	Sounds.at("Thunder", at + Vector3.new(0, 5, 0), 0.5, 2.6)
-	Sounds.at("Alert", at + Vector3.new(0, 5, 0), 1, 0.7)
+	Sounds.at("Thunder", at + Vector3.new(0, 5, 0), 0.5, 2.6, "Flash")
+	Sounds.at("Alert", at + Vector3.new(0, 5, 0), 1, 0.7, "Flash")
 	local d = (workspace.CurrentCamera.CFrame.Position - at).Magnitude
 	if who == plr or d < 40 then
 		UI.flash(who == plr and 1 or 0.4)
@@ -128,7 +128,7 @@ end
 function handlers.Mark(id)
 	for _, m in Config.Marks do
 		if m.Id == id then
-			Sounds.play("Key", nil, 0.5, 0.8)
+			Sounds.play("Key", nil, 0.5, 0.8, "Mark")
 			UI.mark(T("Achievement"), Lang.of(m.Name))
 		end
 	end
@@ -161,7 +161,7 @@ function handlers.Moths(points)
 		end
 		table.insert(swarm, { l = wing(), r = wing(), seed = i * 7.3 })
 	end
-	Sounds.play("Rustle", nil, 0.35, 1.9)
+	Sounds.play("Rustle", nil, 0.35, 1.9, "Moths")
 end
 local function flyMoths(dt: number, eye: Vector3)
 	local f = flight

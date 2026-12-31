@@ -6,6 +6,7 @@ local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local Pack = require(ReplicatedStorage.Shared:WaitForChild("SoundPack")) :: any
 local MusicPack = require(ReplicatedStorage.Shared:WaitForChild("MusicPack")) :: any
+local Kit = require(ReplicatedStorage.Shared:WaitForChild("SoundKit")) :: any
 
 local Sounds = {}
 local packReady, musicReady, musicPending = false, false, Config.MusicPack ~= ""
@@ -66,7 +67,8 @@ function Sounds.has(name: string): boolean
 	return musicReady and MusicPack[name] ~= nil
 end
 
-function Sounds.make(name: string, parent: Instance?): Sound
+-- key — чьим ползунком в SoundKit настраивается, если одна запись звучит в разных местах
+function Sounds.make(name: string, parent: Instance?, key: string?): Sound
 	local def = Config.Sounds[name]
 	local s = Instance.new("Sound")
 	s.Name = name
@@ -82,7 +84,8 @@ function Sounds.make(name: string, parent: Instance?): Sound
 		s.LoopRegion = r
 	end
 	s.Volume = own and def.Pack or def.Volume or 0
-	s.PlaybackSpeed = own and 1 or def.Speed or 1
+	s.PlaybackSpeed = (own and 1 or def.Speed or 1) * Kit.pitch(key or name)
+	s.SoundGroup = Kit.group(key or name)
 	s.Looped = def.Loop == true
 	s.RollOffMode = Enum.RollOffMode.InverseTapered
 	s.RollOffMinDistance = 8
@@ -94,8 +97,8 @@ function Sounds.make(name: string, parent: Instance?): Sound
 	return s
 end
 
-function Sounds.play(name: string, parent: Instance?, volume: number?, pitch: number?): Sound
-	local s = Sounds.make(name, parent)
+function Sounds.play(name: string, parent: Instance?, volume: number?, pitch: number?, key: string?): Sound
+	local s = Sounds.make(name, parent, key)
 	s.Volume *= volume or 1
 	s.PlaybackSpeed *= pitch or 1
 	s:Play()
@@ -104,11 +107,11 @@ function Sounds.play(name: string, parent: Instance?, volume: number?, pitch: nu
 end
 
 -- звук в точке мира
-function Sounds.at(name: string, pos: Vector3, volume: number?, pitch: number?)
+function Sounds.at(name: string, pos: Vector3, volume: number?, pitch: number?, key: string?)
 	local a = Instance.new("Attachment")
 	a.WorldPosition = pos
 	a.Parent = workspace.Terrain
-	Sounds.play(name, a, volume, pitch)
+	Sounds.play(name, a, volume, pitch, key)
 	Debris:AddItem(a, 14)
 end
 

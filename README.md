@@ -71,6 +71,10 @@
 
 Пока ID нет, играют простые звуки самого движка.
 
+### SoundKit: громкость каждого звука
+
+Панель SoundKit в Studio (вкладка Plugins, кнопка «Звук»): ползунок у каждого звука, у раздела и у всего сразу, ▶ — послушать. Работает и во время теста. Настройки — атрибуты `ReplicatedStorage.SoundSettings`, это множители поверх `Pack` из Config. Список звуков — `src/shared/SoundList.luau`, код — `src/shared/SoundKit.luau`, панель — `sound-kit/`; готовый файл `build/SoundKit.rbxmx` кладётся в папку плагинов (Plugins → Plugins Folder).
+
 ## Настройка
 
 Баланс, скорости, число ключей, тексты записок, общая яркость (`Brightness`), руки за окнами во время молний (`WindowHands`), дождь и вспышки молний (`LightningFlashes`) — в `src/shared/Config.luau`.

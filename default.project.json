@@ -30,7 +30,8 @@
     },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },
-      "Props": { "$path": "assets/Props.rbxmx" }
+      "Props": { "$path": "assets/Props.rbxmx" },
+      "SoundSettings": { "$className": "Configuration" }
     },
     "ServerScriptService": { "Server": { "$path": "src/server" } },
     "StarterPlayer": {

@@ -44,7 +44,7 @@ local function button(x: number, y: number, w: number, h: number, size: number, 
 	}, parent or sheet)
 	make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 	b.Activated:Connect(function()
-		Sounds.play("Rustle", nil, 0.5, 1.5)
+		Sounds.play("Rustle", nil, 0.5, 1.5, "Paper")
 		act()
 	end)
 	return b
@@ -262,7 +262,7 @@ function Journal.toggle()
 			GuiService.SelectedObject = tabs.Garden
 		end
 	end
-	Sounds.play("Rustle", nil, 0.6, 1.2)
+	Sounds.play("Rustle", nil, 0.6, 1.2, "Paper")
 end
 
 function Journal.start(state: Instance, can: () -> boolean, touch: boolean)

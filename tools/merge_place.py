@@ -228,6 +228,11 @@ def main(old, lit, src0, src1, new, ready=None, build=None, roots="Hub"):
                 at = min(p for k, p in starts.items() if k.startswith(root) and k.endswith(":ModuleScript#0") and "/" not in k[len(root):])  # перед первым соседом
                 edits.append((at, at, f'<Item class="ModuleScript" referent="RBX{uuid.uuid4().hex.upper()}">{nl}<Properties>{nl}<string name="Name">{name}</string>{nl}<ProtectedString name="Source">{source(fresh)}</ProtectedString>{nl}</Properties>{nl}</Item>{nl}'))
                 print("новый скрипт", folder, f)
+    # папка настроек SoundKit: появляется один раз, дальше в ней только то, что настроили в Studio
+    if "/ReplicatedStorage:ReplicatedStorage/SoundSettings:Configuration#0" not in mine:
+        at = starts["/ReplicatedStorage:ReplicatedStorage/Shared:Folder#0"]
+        edits.append((at, at, f'<Item class="Configuration" referent="RBX{uuid.uuid4().hex.upper()}">{nl}<Properties>{nl}<string name="Name">SoundSettings</string>{nl}</Properties>{nl}</Item>{nl}'))
+        print("новая папка SoundSettings")
     for k, n in sorted(moved.items()):
         print(f"свет ×{n}: {k}")
     edits.sort()

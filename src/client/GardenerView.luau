@@ -156,7 +156,7 @@ function View.start()
 	audio.Transparency = 1
 	audio.Size = Vector3.one
 	audio.Parent = workspace
-	breath, chase = Sounds.make("Breath", audio), Sounds.make("Chase")
+	breath, chase = Sounds.make("Breath", audio), Sounds.make("Chase", nil, "Pursuit")
 	breath.RollOffMaxDistance = 45
 	breathSpeed = breath.PlaybackSpeed
 	chase.Volume = 0
@@ -278,7 +278,7 @@ function View.update(dt: number)
 	local shake = 0
 	if (act == "Dig" or act == "Flowers" or act == "Trim") and t > nextRustle then
 		nextRustle = t + 1.5 + math.random() * 1.8
-		Sounds.play("Rustle", audio, act == "Trim" and 1 or 0.7, 0.8 + math.random() * 0.35)
+		Sounds.play("Rustle", audio, act == "Trim" and 1 or 0.7, 0.8 + math.random() * 0.35, "Shears")
 	end
 	if scare then
 		-- вплотную к камере, лицом к игроку

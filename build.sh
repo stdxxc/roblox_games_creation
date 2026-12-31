@@ -19,5 +19,7 @@ lune run tests/lang.luau & pids+=($!)
 lune run tests/hub.luau & pids+=($!)
 lune run tests/ui.luau & pids+=($!)
 lune run tests/music.luau & pids+=($!)
+lune run tests/soundkit.luau & pids+=($!)
+rojo build sound-kit/plugin.project.json -o build/SoundKit.rbxmx # панель для Studio
 if command -v ffmpeg >/dev/null; then python3 -B tests/loud.py & pids+=($!); fi
 for p in "${pids[@]}"; do wait "$p"; done

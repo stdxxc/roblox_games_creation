@@ -205,7 +205,7 @@ ContextActionService:BindAction("Crouch", function(_, st)
 end, false, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
 local function switchTorch()
 	torchOn = not torchOn
-	Sounds.play("Unlock", nil, 0.3, 2.2)
+	Sounds.play("Unlock", nil, 0.3, 2.2, "Torch")
 	Act:FireServer("Flash", torchOn)
 end
 ContextActionService:BindAction("Torch", function(_, st)
@@ -238,7 +238,7 @@ local function enterHide(cf: CFrame, kind: string)
 	UI.hide(kind, touch)
 	ProximityPromptService.Enabled = false
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
-	Sounds.play("Rustle")
+	Sounds.play("Rustle", nil, 1, 1, "Hide")
 	task.delay(0.5, function() -- чтобы то же нажатие E не выгнало сразу
 		if view == cf then
 			canLeave = true
@@ -273,7 +273,7 @@ end
 -- вытаскивают из укрытия
 local function dragged(hid: any): boolean
 	if not hid or not Gardener.rigged() or not Pull.start(hid.kind, hid.at, map, function(name, volume, pitch)
-		Sounds.play(name, nil, volume, pitch)
+		Sounds.play(name, nil, volume, pitch, name ~= "Scream" and "Pull" or nil)
 	end) then
 		return false
 	end
@@ -451,7 +451,7 @@ local handlers: { [string]: (...any) -> () } = {
 	end,
 	Note = function(id)
 		ProximityPromptService.Enabled = false
-		Sounds.play("Rustle", nil, 0.7, 1.4)
+		Sounds.play("Rustle", nil, 0.7, 1.4, "Paper")
 		UI.note(Lang.of(Config.Notes[id].Title), Lang.of(Config.Notes[id].Text), Config.Notes[id].Look, function()
 			ProximityPromptService.Enabled = view == nil
 		end)
@@ -744,7 +744,7 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 		if sp > 6.5 and bobT - lastStep > 6.28 then
 			lastStep = bobT
 			if World.inHouse(h.RootPart.Position) and math.random() < (run and 0.35 or 0.14) then
-				Sounds.at("Creak", h.RootPart.Position - Vector3.new(0, 2, 0), 0.6, 0.9 + math.random() * 0.5)
+				Sounds.at("Creak", h.RootPart.Position - Vector3.new(0, 2, 0), 0.6, 0.9 + math.random() * 0.5, "Floor")
 			end
 		end
 	end

@@ -75,7 +75,7 @@ local function button(x: number, y: number, w: number, h: number, size: number, 
 	make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 	local edge = make("UIStroke", { Color = DIM, Transparency = 0.5, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 	b.Activated:Connect(function()
-		Sounds.play("Rustle", nil, 0.5, 1.5)
+		Sounds.play("Rustle", nil, 0.5, 1.5, "Paper")
 		act()
 	end)
 	return b, edge
@@ -219,7 +219,7 @@ local function moved()
 	end
 	mine = pad
 	menu.Visible = pad ~= nil
-	Sounds.play("Rustle", nil, 0.6, pad and 1.2 or 0.9)
+	Sounds.play("Rustle", nil, 0.6, pad and 1.2 or 0.9, "Paper")
 	if pad then
 		fit()
 		refresh()
