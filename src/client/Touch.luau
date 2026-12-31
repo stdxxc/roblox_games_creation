@@ -1,5 +1,5 @@
 -- Управление на телефоне: свой джойстик и круглые кнопки со значками. Вид общий с остальным интерфейсом (UI.round).
--- Стандартное управление Roblox выключается штатной настройкой Scriptable: вместе с ним уходит и кнопка прыжка, прыгать тут нельзя.
+-- Стандартное управление Roblox выключает сервер (DevTouchMovementMode = Scriptable, с клиента это запрещено): вместе с ним уходит и кнопка прыжка, прыгать тут нельзя.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local UI = require(script.Parent.UI)
@@ -88,7 +88,6 @@ end
 
 function Touch.start(act: { [string]: () -> () }, released: () -> ())
 	onRelease = released
-	plr.DevTouchMovementMode = Enum.DevTouchMovementMode.Scriptable
 	zone = UI.make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(0.36, 0.6), BackgroundTransparency = 1, Active = true, ZIndex = 2 }, UI.gui)
 	ring, ringEdge = UI.round("Frame", R * 2, { ZIndex = 2 }, zone)
 	knob = UI.round("Frame", 46, { BackgroundColor3 = Color3.fromRGB(222, 214, 196), ZIndex = 3 }, ring)

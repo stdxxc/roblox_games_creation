@@ -20,7 +20,10 @@ Obj.__index = function(t, k)
 	if k == "Activated" or k == "AttributeChanged" or k == "PlayerAdded" or k == "PlayerRemoving" or k == "InputBegan" or k == "InputEnded" or k == "InputChanged" then p[k] = signal() return p[k] end
 	return nil
 end
+-- эти настройки игрока Roblox принимает только от сервера: LocalScript на них падает
+local LOCKED = { DevTouchMovementMode = true, DevTouchCameraMode = true, DevComputerMovementMode = true, DevComputerCameraMode = true, DevEnableMouseLock = true }
 Obj.__newindex = function(t, k, v)
+	if LOCKED[k] and rawget(t, "p").ClassName == "Player" then error(`{k} можно менять только на сервере`) end
 	rawget(t, "p")[k] = v
 	local ch = rawget(t, "ch")[k]
 	if ch then ch:Fire() end

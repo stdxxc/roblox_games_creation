@@ -90,6 +90,8 @@ return {
 	["Close the journal"] = "Закрыть дневник",
 	["Keys"] = "Ключи",
 	["Things to do"] = "Дела в саду",
+	["press"] = "нажать",
+	["hold"] = "держать",
 	["You are here"] = "Вы здесь",
 	["Key"] = "Ключ",
 	["Burrows: {n}"] = "Норы: {n}",

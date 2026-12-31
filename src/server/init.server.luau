@@ -876,6 +876,7 @@ local function playedBefore(plr: Player): number
 end
 
 local function onPlayer(plr: Player)
+	plr.DevTouchMovementMode = Enum.DevTouchMovementMode.Scriptable -- на телефоне ходят нашим джойстиком (client/Touch); менять это можно только здесь
 	task.spawn(Progress.load, plr)
 	Analytics.join(plr, playedBefore(plr))
 	plr:SetAttribute("Night", Rules.night(Config.DefaultNight))

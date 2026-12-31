@@ -41,9 +41,11 @@ local function build(touch, locale)
 	for _, n in { "Config", "Icons", "UI", "Sounds", "Lang", "Shared", "Tasks" } do names[n] = { Name = n } end
 	local shared = { WaitForChild = function(_, n) return names[n] end }
 	local uis = new("UserInputService", { TouchEnabled = touch, KeyboardEnabled = not touch })
+	local shown = Fake.signal()
+	uis.p.GetStringForKeyCode = function(_, k) return k end
 	local services = {
 		Players = { LocalPlayer = me }, ReplicatedFirst = { WaitForChild = function() return names.Lang end }, ReplicatedStorage = { WaitForChild = function() return shared end },
-		UserInputService = uis, GuiService = {},
+		UserInputService = uis, GuiService = {}, ProximityPromptService = { PromptShown = shown },
 		TweenService = { Create = function(_, i, info, props) return { Play = function() for k, v in props do i[k] = v end end, Cancel = function() end } end },
 		LocalizationService = { RobloxLocaleId = locale },
 	}
@@ -61,7 +63,7 @@ local function build(touch, locale)
 	}
 	mods.UI = module("src/client/UI.luau", env)
 	mods.Tasks = module("src/client/Tasks.luau", env)
-	return { me = me, pg = pg, UI = mods.UI, Tasks = mods.Tasks, Touch = module("src/client/Touch.luau", env), Guide = module("src/client/Guide.luau", env), T = mods.Lang.t, uis = uis, touch = touch, Config = mods.Config }
+	return { me = me, pg = pg, UI = mods.UI, Tasks = mods.Tasks, Touch = module("src/client/Touch.luau", env), Guide = module("src/client/Guide.luau", env), Prompts = module("src/client/Prompts.luau", env), shown = shown, pg = pg, T = mods.Lang.t, uis = uis, touch = touch, Config = mods.Config }
 end
 
 -- экраны: размер, отступы под вырез слева-справа и снизу
@@ -214,7 +216,6 @@ do
 	local acts = {}
 	for _, n in { "run", "crouch", "light", "throw", "leave", "next" } do acts[n] = function() table.insert(log, n) end end
 	w.Touch.start(acts, function() table.insert(log, "stop") end)
-	check(w.me.DevTouchMovementMode == "Scriptable", "стандартный джойстик не выключен")
 	measure(w, "phone")
 	local zone, buttons
 	buttons = {}
@@ -252,5 +253,42 @@ do
 		check(table.concat(log, " ") == m[3], `{m[1]}: не те кнопки: {table.concat(log, " ")}`)
 	end
 end
+print("Подсказки у предметов: нажать или держать")
+for _, touch in { true, false } do for _, locale in { "ru-ru", "en-us" } do
+	local w = build(touch, locale)
+	w.Prompts.start()
+	local layer
+	for _, g in w.pg:GetChildren() do if g.Name == "Prompts" then layer = g end end
+	local function open(hold)
+		local p = new("ProximityPrompt", { Name = "p", Style = "Custom", ActionText = "Открыть", ObjectText = "Дверь", HoldDuration = hold, KeyboardKeyCode = "E", PromptButtonHoldBegan = Fake.signal(), PromptButtonHoldEnded = Fake.signal(), PromptHidden = { Wait = function() coroutine.yield(1e9) end } })
+		later(0, function() w.shown:Fire(p, touch and "Touch" or "Keyboard") end) go(0.1)
+		local kids = layer:GetChildren()
+		return p, kids[#kids]
+	end
+	local function texts(g) -- подписи под кругом сверху вниз
+		local list = {}
+		for _, o in g:GetChildren() do if o.ClassName == "TextLabel" then table.insert(list, o) end end
+		table.sort(list, function(a, b) return a.Position.Y.Offset < b.Position.Y.Offset end)
+		return list
+	end
+	local press, hold = w.T("press"), w.T("hold")
+	check(press ~= hold and (locale == "en-us" or press == "нажать" and hold == "держать"), "нет перевода «нажать» или «держать»")
+	local tap, a = open(0)
+	local gate, b = open(2.5)
+	check(texts(a)[1].Text == press, "у двери не сказано, что её надо нажать")
+	check(texts(b)[1].Text == hold, "у калитки не сказано, что надо держать")
+	for _, g in { a, b } do
+		local button
+		for _, o in g:GetChildren() do if o.ClassName == "TextButton" then button = o end end
+		local y = button.Position.Y.Offset + button.Size.Y.Offset / 2
+		for i, l in texts(g) do
+			check(l.Position.Y.Offset >= y, "подпись налезла на то, что выше") y = l.Position.Y.Offset + l.Size.Y.Offset
+			check(i > 1 or l.TextTransparency >= 0.4 and l.TextSize < texts(g)[2].TextSize, "приписка должна быть мелкой и полупрозрачной")
+		end
+		check(y <= g.Size.Y.Offset, "подпись вылезла из рамки")
+	end
+	tap.HoldDuration = 1
+	check(texts(a)[1].Text == hold, "удержание поменялось, а приписка нет")
+end end
 print(fails == 0 and "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" or `ОШИБОК: {fails}`)
 if fails > 0 then process.exit(1) end
