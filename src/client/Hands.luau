@@ -46,23 +46,22 @@ local function show(glass: BasePart)
 	back.Color = DARK -- гаснет цветом: полупрозрачное за стеклом Roblox не рисует
 	back.Parent = model
 	local items = {}
-	local function add(name: string, x: number, y: number, scale: number, roll: number, delay: number)
+	local function add(name: string, x: number, y: number, scale: number, roll: number, delay: number, slap: number?)
 		local m = props[name]:Clone()
 		m:ScaleTo(scale)
 		m.Parent = model
-		table.insert(items, { m = m, x = x, y = y, roll = roll, delay = delay, seed = math.random() * 99 })
+		table.insert(items, { m = m, x = x, y = y, roll = roll, delay = delay, seed = math.random() * 99, slap = slap })
 	end
 	add("Shade", -w * 0.24, -h * 0.36, 0.95, 0, 0)
 	add("Shade", w * 0.26, -h * 0.42, 1.05, 0, 0.15)
 	local n = math.random(4, 5)
 	for i = 1, n do
 		local x = ((i - 0.5) / n - 0.5) * (w - 0.9)
-		add("Hand", x, h * (math.random() * 0.42 - 0.12), 0.9 + math.random() * 0.25, (math.random() - 0.5) * 0.8, math.random() * 0.7)
+		add("Hand", x, h * (math.random() * 0.42 - 0.12), 0.9 + math.random() * 0.25, (math.random() - 0.5) * 0.8, math.random() * 0.7, 0.65 + math.random() * 0.35)
 	end
 	local moon = glass:FindFirstChild("Moon", true) :: SurfaceLight?
 	local base = moon and moon.Brightness or 0
 	model.Parent = workspace
-	Sounds.at("Knock", glass.Position, 1.3, 0.8)
 	local t0, conn = os.clock(), nil
 	conn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
@@ -73,6 +72,10 @@ local function show(glass: BasePart)
 			moon.Brightness = base * (1 + 2 * (1 - fade) * flick)
 		end
 		for _, it in items do
+			if it.slap and t > it.delay + 0.15 then -- каждая ладонь ударяет сама, когда долетела до стекла
+				Sounds.at("Glass", glass.CFrame * Vector3.new(it.x, it.y, 0), it.slap, 0.92 + math.random() * 0.16)
+				it.slap = nil
+			end
 			local k = 1 - (1 - math.clamp((t - it.delay) / 0.45, 0, 1)) ^ 3
 			local shake = math.noise(t * 5, it.seed) * 0.07
 			local y = it.y - (1 - k) * h * 0.7 - math.max(0, t - 1.6) * 0.12 -- прижались и медленно сползают

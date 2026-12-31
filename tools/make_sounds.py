@@ -214,6 +214,23 @@ def mix(*xs):
     for x in xs: y[:len(x)] += x
     return y
 
+def palm(src, rate, f0, seed):
+    """Ладонь по оконному стеклу: глухой прогиб листа, звон записи, опущенный до размера окна, дребезг в раме."""
+    r = np.random.default_rng(seed); t = T(.55); x = np.zeros(len(t))
+    for m in range(1, 9):  # собственные частоты листа; мягкая ладонь почти не будит верхние и сразу их глушит
+        for k in range(1, 9):
+            f = f0 * (m * m + 1.7 * k * k) / 2.7
+            if f < 5200:
+                x += r.uniform(.5, 1) / (1 + (f / 420) ** 1.25) * np.sin(2 * np.pi * f * t + r.uniform(0, 6)) * np.exp(-t * (17 + f / 48))
+    x = norm(x) * (1 - np.exp(-t * 900))
+    slap = norm(band(r.standard_normal(len(t)), 500, 3800) * np.exp(-t * 95))  # шлепок кожи
+    ring = norm(band(trim(rec(src, rate)), 350, 5200)); n = min(len(ring), len(t))
+    x += .3 * slap; x[:n] += .75 * ring[:n] * np.exp(-t[:n] * 9)
+    for at, g in ((.026, .2), (.047, .13), (.074, .07)):  # лист стучит о раму
+        i = int((at + r.uniform(-.004, .004)) * SR); q = t[:len(t) - i]
+        x[i:] += g * norm(band(r.standard_normal(len(q)), 900, 3200) * np.exp(-q * 170))
+    return norm(fades(tail(np.tanh(1.2 * x), .5, .1), .0005, .3), .8)
+
 crack = synth["Thunder"][:int(SR * .9)]  # сухой треск разряда поверх настоящего грома
 near = fades(rec("thunder_near"), .002, 3)
 pack = {
@@ -245,6 +262,8 @@ pack = {
     "Key": [norm(mix(trim(rec("keys")), .35 * synth["Key"]), .7)],
     "Unlock": [norm(np.concatenate([rec("lock_open"), rec("lock")]), .85)],
     "Rustle": [norm(fades(rec("cloth")), .6), norm(fades(rec("leaves2", .8)), .6)],
+    # новое — только в конец: места остальных звуков в файле не сдвигаются
+    "Glass": [palm("glass1", .42, 92, 1), palm("glass2", .4, 104, 2), palm("glass3", .3, 84, 3)],
 }
 
 # ---------------------------------------------------------------- сборка одного файла

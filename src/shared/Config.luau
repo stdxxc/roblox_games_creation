@@ -210,6 +210,7 @@ local Config = {
 		Door = { Pack = 0.7, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Speed = 0.55 },
 		Groan = { Pack = 0.6, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.5, Speed = 0.2 },
 		Knock = { Pack = 0.6, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.5, Speed = 0.8 },
+		Glass = { Pack = 0.25, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.12, Speed = 1.6 }, -- ладонь по окну
 		Drip = { Pack = 0.4, Fallback = "rbxasset://sounds/volume_slider.ogg", Volume = 0.25, Speed = 1.3 },
 		Owl = { Pack = 0.35, Fallback = "", Volume = 0.35, Speed = 1 },
 		Gust = { Pack = 0.5, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.4, Speed = 0.8 },

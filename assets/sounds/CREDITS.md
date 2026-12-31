@@ -16,5 +16,6 @@
 | Крик, дыхание, рык | horror-scream1, horror-breathing, 80-cc0-creature-sfx |
 | Сердце | heartbeat-sounds |
 | Стук, отпирание, ткань | 100-cc0-metal-and-wood-sfx, 50-rpg-sound-effects |
+| Ладони по стеклу | 100-cc0-sfx, 100-cc0-sfx-2 |
 
 Погоня, сова, капли, треск разряда и часть слоёв синтезированы в `tools/make_sounds.py`.

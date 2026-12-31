@@ -3121,6 +3121,7 @@ local Config = {
 		Door = { Pack = 0.7, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, Speed = 0.55 },
 		Groan = { Pack = 0.6, Fallback = "rbxasset://sounds/action_get_up.mp3", Volume = 0.5, Speed = 0.2 },
 		Knock = { Pack = 0.6, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.5, Speed = 0.8 },
+		Glass = { Pack = 0.25, Fallback = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.12, Speed = 1.6 }, -- ладонь по окну
 		Drip = { Pack = 0.4, Fallback = "rbxasset://sounds/volume_slider.ogg", Volume = 0.25, Speed = 1.3 },
 		Owl = { Pack = 0.35, Fallback = "", Volume = 0.35, Speed = 1 },
 		Gust = { Pack = 0.5, Fallback = "rbxasset://sounds/action_falling.ogg", Volume = 0.4, Speed = 0.8 },
@@ -4730,6 +4731,7 @@ return {
 	Key = { { 181.081, 183.881 } },
 	Unlock = { { 184.281, 185.944 } },
 	Rustle = { { 186.344, 187.005 }, { 187.405, 187.998 } },
+	Glass = { { 188.398, 189.448 }, { 189.848, 190.898 }, { 191.298, 192.348 } },
 }
 ]]></string>
         </Properties>
@@ -10233,23 +10235,22 @@ local function show(glass: BasePart)
 	back.Color = DARK -- гаснет цветом: полупрозрачное за стеклом Roblox не рисует
 	back.Parent = model
 	local items = {}
-	local function add(name: string, x: number, y: number, scale: number, roll: number, delay: number)
+	local function add(name: string, x: number, y: number, scale: number, roll: number, delay: number, slap: number?)
 		local m = props[name]:Clone()
 		m:ScaleTo(scale)
 		m.Parent = model
-		table.insert(items, { m = m, x = x, y = y, roll = roll, delay = delay, seed = math.random() * 99 })
+		table.insert(items, { m = m, x = x, y = y, roll = roll, delay = delay, seed = math.random() * 99, slap = slap })
 	end
 	add("Shade", -w * 0.24, -h * 0.36, 0.95, 0, 0)
 	add("Shade", w * 0.26, -h * 0.42, 1.05, 0, 0.15)
 	local n = math.random(4, 5)
 	for i = 1, n do
 		local x = ((i - 0.5) / n - 0.5) * (w - 0.9)
-		add("Hand", x, h * (math.random() * 0.42 - 0.12), 0.9 + math.random() * 0.25, (math.random() - 0.5) * 0.8, math.random() * 0.7)
+		add("Hand", x, h * (math.random() * 0.42 - 0.12), 0.9 + math.random() * 0.25, (math.random() - 0.5) * 0.8, math.random() * 0.7, 0.65 + math.random() * 0.35)
 	end
 	local moon = glass:FindFirstChild("Moon", true) :: SurfaceLight?
 	local base = moon and moon.Brightness or 0
 	model.Parent = workspace
-	Sounds.at("Knock", glass.Position, 1.3, 0.8)
 	local t0, conn = os.clock(), nil
 	conn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
@@ -10260,6 +10261,10 @@ local function show(glass: BasePart)
 			moon.Brightness = base * (1 + 2 * (1 - fade) * flick)
 		end
 		for _, it in items do
+			if it.slap and t > it.delay + 0.15 then -- каждая ладонь ударяет сама, когда долетела до стекла
+				Sounds.at("Glass", glass.CFrame * Vector3.new(it.x, it.y, 0), it.slap, 0.92 + math.random() * 0.16)
+				it.slap = nil
+			end
 			local k = 1 - (1 - math.clamp((t - it.delay) / 0.45, 0, 1)) ^ 3
 			local shake = math.noise(t * 5, it.seed) * 0.07
 			local y = it.y - (1 - k) * h * 0.7 - math.max(0, t - 1.6) * 0.12 -- прижались и медленно сползают
