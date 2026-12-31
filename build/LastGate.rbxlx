@@ -8559,7 +8559,11 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	if h and h.Parent and h.RootPart and not view and not scareCam then
 		local v = h.RootPart.AssemblyLinearVelocity
 		local sp = Vector3.new(v.X, 0, v.Z).Magnitude
-		local run = sprinting and not crouching and not winded and h.MoveDirection.Magnitude > 0.1
+		local moving = h.MoveDirection.Magnitude > 0.1
+		if touch then
+			moving = Touch.moving()
+		end
+		local run = sprinting and not crouching and not winded and moving
 		if run then
 			stamina = math.max(0, stamina - dt)
 			if stamina <= 0 then
@@ -8591,7 +8595,7 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	UserInputService.MouseIconEnabled = window or not booted
 	UI.aim(not touch and booted and not inRun() and not warm and not window)
 	if touch then
-		if Touch.rested(dt, sprinting, h ~= nil and h.MoveDirection.Magnitude > 0.1) then
+		if Touch.rested(dt, sprinting, Touch.moving()) then
 			sprinting = false
 		end
 		local quiet = not plr:GetAttribute("BootDone") or warm or scareCam or scene or Journal.isOpen() or Guide.isOpen() or plr:GetAttribute("Pad")
@@ -11750,6 +11754,11 @@ local function follow(input: InputObject)
 	draw()
 end
 
+-- идёт ли игрок. Спрашиваем сам джойстик: Humanoid.MoveDirection при своём управлении может оставаться нулём
+function Touch.moving(): boolean
+	return held ~= nil and push.Magnitude >= DEAD
+end
+
 -- Бег переживает короткую остановку: палец можно отпустить и поставить снова. true — стоит уже давно, пора выключать.
 function Touch.rested(dt: number, run: boolean, moving: boolean): boolean
 	still = run and not moving and still + dt or 0
@@ -11806,9 +11815,11 @@ function Touch.start(act: { [string]: () -> () })
 	zone:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
 	for _, s in SPEC do
 		local id = s[1] :: string
+		local last = -1
 		local b, edge = UI.round("TextButton", s[5], { Position = UDim2.new(1, s[3], 1, s[4]), Visible = false, ZIndex = 5 }, UI.gui)
 		b.InputBegan:Connect(function(input: InputObject) -- по касанию, а не по отпусканию: так быстрее и не мешает второй палец
-			if pressed(input) then
+			if pressed(input) and os.clock() - last > 0.15 then -- одно касание не должно сработать дважды
+				last = os.clock()
 				act[id]()
 			end
 		end)

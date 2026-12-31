@@ -63,6 +63,11 @@ local function follow(input: InputObject)
 	draw()
 end
 
+-- идёт ли игрок. Спрашиваем сам джойстик: Humanoid.MoveDirection при своём управлении может оставаться нулём
+function Touch.moving(): boolean
+	return held ~= nil and push.Magnitude >= DEAD
+end
+
 -- Бег переживает короткую остановку: палец можно отпустить и поставить снова. true — стоит уже давно, пора выключать.
 function Touch.rested(dt: number, run: boolean, moving: boolean): boolean
 	still = run and not moving and still + dt or 0
@@ -119,9 +124,11 @@ function Touch.start(act: { [string]: () -> () })
 	zone:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
 	for _, s in SPEC do
 		local id = s[1] :: string
+		local last = -1
 		local b, edge = UI.round("TextButton", s[5], { Position = UDim2.new(1, s[3], 1, s[4]), Visible = false, ZIndex = 5 }, UI.gui)
 		b.InputBegan:Connect(function(input: InputObject) -- по касанию, а не по отпусканию: так быстрее и не мешает второй палец
-			if pressed(input) then
+			if pressed(input) and os.clock() - last > 0.15 then -- одно касание не должно сработать дважды
+				last = os.clock()
 				act[id]()
 			end
 		end)

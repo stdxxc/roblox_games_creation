@@ -259,11 +259,52 @@ do
 	table.sort(log)
 	check(table.concat(log, " ") == "crouch light run throw", "в саду не те кнопки: " .. table.concat(log, " "))
 	for _, m in { { "hide", {}, "leave" }, { "watch", { many = true }, "next" }, { "watch", {}, "" }, { "walk", {}, "crouch run" } } do
-		w.Touch.show(m[1], m[2]) table.clear(log)
+		clock += 1 w.Touch.show(m[1], m[2]) table.clear(log)
 		for _, b in buttons do if b.Visible then b.InputBegan:Fire(finger(0, 0)) end end
 		table.sort(log)
 		check(table.concat(log, " ") == m[3], `{m[1]}: не те кнопки: {table.concat(log, " ")}`)
 	end
+end
+print("Бег на телефоне: от кнопки до скорости")
+for _, engine in { false, true } do -- engine — сообщает ли движок, что персонаж идёт (MoveDirection); бег не должен от этого зависеть
+	local w = build(true, "ru-ru")
+	local src = fs.readFile("src/client/init.client.luau")
+	local function cut(a, b) local i = assert(string.find(src, a, 1, true), a) return string.sub(src, i, assert(string.find(src, b, i, true), b) - 1) end
+	local hum = { Parent = true, MoveDirection = V3.new(), RootPart = { AssemblyLinearVelocity = V3.new(), Position = V3.new() } }
+	local no = function() return false end
+	local plr = { GetAttribute = function(_, k) return k == "BootDone" end }
+	local step = luau.load(luau.compile([[
+		local hum, Touch, UI, plr, Config, no, touch = ...
+		local sprinting, crouching, winded, stamina = false, false, false, Config.StaminaMax
+		local view, scareCam, warm, scene, watching, torchOn, canLeave, bobT, offY, lastStep = nil, nil, nil, nil, false, false, false, 0, 0, 0
+		local World, Journal, Guide, inRun, mates = { inHouse = no }, { isOpen = no }, { isOpen = no }, function() return true end, function() return {} end
+		local UserInputService, Act, Garden = {}, { FireServer = no }, { throw = no }
+		local function switchTorch() end
+		local function leaveHide() end
+		local function nextMate() end
+		]] .. cut("local function setCrouch(", "local Pass, Sink") .. cut("if touch then\n	Touch.start({", "---------------------------------------------------------------- запуск мира") .. [[
+		return function(dt)
+		]] .. cut("	-- движение, выносливость, покачивание", "	Garden.update(dt") .. " end"), { environment = { Vector3 = V3 }, injectGlobals = true })(hum, w.Touch, w.UI, plr, w.Config, no, true)
+	local zone, run
+	for _, o in rawget(w.UI.gui, "kids") do
+		if o.Active then zone = o elseif o.ClassName == "TextButton" and o.Position and o.Position.X.Offset == -68 and not run then run = o end
+	end
+	zone.AbsoluteSize, zone.AbsolutePosition = V2.new(261, 221), V2.new(59, 148)
+	local function finger(x, y) return { UserInputType = "Touch", UserInputState = "Begin", Position = V3.new(x, y, 0) } end
+	local function frames(sec) for _ = 1, sec * 20 do clock += 0.05 step(0.05) if engine then hum.MoveDirection = w.me.moved end end return hum.WalkSpeed end
+	check(frames(0.5) == w.Config.WalkSpeed, "без кнопки скорость не шаг")
+	local f = finger(160, 280) zone.InputBegan:Fire(f) f.Position = V3.new(185, 280, 0) w.uis.InputChanged:Fire(f)
+	check(frames(0.5) == w.Config.WalkSpeed, "без кнопки уже бежит")
+	run.InputBegan:Fire(finger(700, 320))
+	check(frames(1) == w.Config.SprintSpeed, "нажали «Бег» на ходу, а скорость прежняя")
+	w.uis.InputEnded:Fire(f)
+	frames(0.5)
+	f = finger(160, 280) zone.InputBegan:Fire(f) f.Position = V3.new(160, 200, 0) w.uis.InputChanged:Fire(f)
+	check(frames(0.5) == w.Config.SprintSpeed, "переставили палец, а бег пропал")
+	run.InputBegan:Fire(finger(700, 320))
+	check(frames(0.5) == w.Config.WalkSpeed, "второе нажатие не выключает бег")
+	run.InputBegan:Fire(finger(700, 320)) run.InputBegan:Fire(finger(700, 320)) -- одно касание, о котором сообщили дважды
+	check(frames(0.5) == w.Config.SprintSpeed, "двойное сообщение об одном касании гасит бег")
 end
 print("Курсор: только для окон")
 do

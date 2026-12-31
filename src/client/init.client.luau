@@ -718,7 +718,11 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	if h and h.Parent and h.RootPart and not view and not scareCam then
 		local v = h.RootPart.AssemblyLinearVelocity
 		local sp = Vector3.new(v.X, 0, v.Z).Magnitude
-		local run = sprinting and not crouching and not winded and h.MoveDirection.Magnitude > 0.1
+		local moving = h.MoveDirection.Magnitude > 0.1
+		if touch then
+			moving = Touch.moving()
+		end
+		local run = sprinting and not crouching and not winded and moving
 		if run then
 			stamina = math.max(0, stamina - dt)
 			if stamina <= 0 then
@@ -750,7 +754,7 @@ RunService:BindToRenderStep("HorrorCamera", Enum.RenderPriority.Camera.Value + 1
 	UserInputService.MouseIconEnabled = window or not booted
 	UI.aim(not touch and booted and not inRun() and not warm and not window)
 	if touch then
-		if Touch.rested(dt, sprinting, h ~= nil and h.MoveDirection.Magnitude > 0.1) then
+		if Touch.rested(dt, sprinting, Touch.moving()) then
 			sprinting = false
 		end
 		local quiet = not plr:GetAttribute("BootDone") or warm or scareCam or scene or Journal.isOpen() or Guide.isOpen() or plr:GetAttribute("Pad")
