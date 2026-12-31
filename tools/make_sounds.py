@@ -218,19 +218,13 @@ def shelf(x, f0, db):
     """убавить всё, что ниже f0"""
     f = np.fft.rfftfreq(len(x), 1 / SR); g = 10 ** (db / 20)
     return np.fft.irfft(np.fft.rfft(x) * (g + (1 - g) * f ** 4 / (f ** 4 + f0 ** 4)), len(x))
-def roll(x, seed, rise):
-    """Дальний гром без глухих толчков: выравнивает удары, убирает гул и размазывает остаток эхом в ровный раскат."""
-    n = len(x); r = np.random.default_rng(seed)
-    def env(y, sec):
-        k = np.hanning(int(sec * SR)); m = 2 ** int(np.ceil(np.log2(len(y) + len(k))))
-        return np.sqrt(np.maximum(np.fft.irfft(np.fft.rfft(y * y, m) * np.fft.rfft(k / k.sum(), m), m)[len(k) // 2:][:len(y)], 1e-9))
-    x = norm(shelf(x, 150, -14)); t = T(2.6)
-    x = norm(x * np.minimum(env(x, 1.6) / (env(x, .09) + .02), 3))
-    echo = band(r.standard_normal(len(t)), 60, 1500) * np.exp(-t * 2.2) * (1 - np.exp(-t * 14)); m = 2 ** int(np.ceil(np.log2(n + len(t))))
-    y = np.fft.irfft(np.fft.rfft(x, m) * np.fft.rfft(echo, m), m)[:n]
-    y = .25 * x + norm(y); y *= np.minimum(1.5, .5 / (env(y, .5) / env(y, .5).max() + .15))
-    k = np.arange(n) / SR
-    return y * (1 - np.exp(-k / rise)) * np.clip((n / SR - k) / (n / SR * .6), 0, 1) ** 1.3
+def bolt(src, rate, n, low, top):
+    """Молния: рвущийся треск настоящего разряда, поднятый по тону и без гула; top — где глохнет верх (дальше — ниже)."""
+    x = norm(shelf(shelf(trim(rec(src, rate)), 260, low), 110, -18))
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    x = np.fft.irfft(np.fft.rfft(x) * (1 + .9 * (f > 900)) / (1 + (f / top) ** 4) ** .5, len(x))
+    x = np.tanh(2.2 * norm(x))[:n]; x = np.pad(x, (0, n - len(x)))
+    return fades(x, .002, n / SR * .55)
 
 def palm(src, rate, f0, seed):
     """Ладонь по оконному стеклу: глухой прогиб листа, звон записи, опущенный до размера окна, дребезг в раме."""
@@ -249,16 +243,15 @@ def palm(src, rate, f0, seed):
         x[i:] += g * norm(band(r.standard_normal(len(q)), 900, 3200) * np.exp(-q * 170))
     return norm(fades(tail(np.tanh(1.2 * x), .5, .1), .0005, .3), .8)
 
-crack = synth["Thunder"][:int(SR * .9)]  # сухой треск разряда поверх настоящего грома
-near = fades(rec("thunder_near"), .002, 3)
+NEAR, FAR1, FAR2 = 520380, 257972, 650475  # длина записей в отсчётах: прежняя, чтобы остальные звуки не сдвигались
 pack = {
     "Rain": [lift(seamless(rec("rain")), .2)],
     "RoofRain": [lift(seamless(band(rec("rain_window"), 90, 2600)) , .13) + .22 * np.resize(synth["RoofRain"], int(len(rec("rain_window")) - 2 * SR))],
     "Wind": [lift(seamless(band(rec("storm_wind"), 60, 3000), 3), .16)],
     "Drone": [lift(seamless(rec("eerie"), 3), .13)],
     "Chase": [synth["Chase"]],
-    "Thunder": [np.clip(np.tanh(1.5 * mix(shelf(near, 130, -9), .75 * fades(crack, .001, .5))), -.97, .97)],
-    "ThunderFar": [norm(fades(roll(rec("thunder_far", .9), 7, .35), .01, .8), .9), norm(fades(roll(band(rec("thunder_near", .8), 25, 900), 8, .7), .5, 3), .9)],
+    "Thunder": [norm(bolt("bolt_near", 1.12, NEAR, -16, 9000), .95)],
+    "ThunderFar": [norm(bolt("bolt_far1", 1.05, FAR1, -16, 3800), .9), norm(bolt("bolt_far2", 1.1, FAR2, -16, 3000), .6)],
     "Creak": [norm(fades(rec(f"floor_creak{i}")), .8) for i in (1, 2, 3)],
     "Groan": [norm(tail(fades(rec("tree_creak", .7)), 1.6, .3), .8), norm(tail(fades(rec("floor_creak3", .6)), 1.6, .35), .8)],
     "Door": [norm(fades(rec("door_open")), .8), norm(fades(rec("door_close")), .8)],
