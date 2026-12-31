@@ -7,6 +7,7 @@
 
 | Версия | Дата | Код | Что изменилось |
 |---|---|---|---|
+| v32 | 31.12.2026 | [3619943](https://github.com/stdxxc/roblox_games_creation/tree/3619943) | SoundKit: панель в Studio, у каждого звука свой ползунок громкости и высоты |
 | v31 | 31.12.2026 | [c94eddc](https://github.com/stdxxc/roblox_games_creation/tree/c94eddc) | Молния: настоящие записи с треском, выше тоном и тише, без глухих толчков |
 | v30 | 31.12.2026 | [ccc8c69](https://github.com/stdxxc/roblox_games_creation/tree/ccc8c69) | Ладони за окном: свой звук удара по стеклу, тише, каждая ладонь бьёт отдельно |
 | v29 | 31.12.2026 | [0eddf6d](https://github.com/stdxxc/roblox_games_creation/tree/0eddf6d) | Бег на телефоне включается по своему джойстику и не зависит от того, что сообщает движок |
